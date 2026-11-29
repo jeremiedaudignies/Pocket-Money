@@ -74,8 +74,11 @@
   .op{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;align-items:baseline;font-size:14px;padding:10px 0;border-top:1px solid var(--line)}
   .op .d{color:var(--ink3);font-size:12px} .op .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .op .t small{color:var(--ink3);margin-left:4px}
   .op .m{white-space:nowrap;text-align:right;font-weight:600}
-  .op .act{grid-column:1 / -1;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:6px}
-  .op .act.court{grid-template-columns:minmax(0,1fr)}
+  .acc .man2{grid-column:1 / -1;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink3);margin:-2px 0 6px}
+  .acc .man2 input{width:auto;flex:1;min-width:0;font-size:14px;padding:5px 7px} .acc .man2 button{padding:4px 9px}
+  .op .act{grid-column:1 / -1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:6px}
+  .op .act .selGrp{grid-column:1 / 2} .op .act .selCat{grid-column:2 / -1} .op .act .code{grid-column:1 / 3}
+  .op .act.court{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)} .op .act.court .chgCat{grid-column:auto}
   .op .act select,.op .act input{font-size:15px;padding:7px 8px}
   .sheetBox.large{max-width:min(1400px,96vw)}
   @media (min-width:820px){ .sheetBox.large{resize:horizontal;min-width:480px;width:min(1100px,96vw)} }
@@ -85,7 +88,8 @@
   .fltr input,.fltr select{font-size:15px;padding:7px 8px}
   .fltr .q{grid-column:1 / -1}
   .fltRes{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--ink2);margin:2px 4px 8px}
-  @media (min-width:1000px){ .sheetBox.large .op{grid-template-columns:52px minmax(0,1fr) auto} .sheetBox.large .op .act{grid-template-columns:minmax(0,1.2fr) minmax(0,.9fr) auto} }
+  @media (min-width:1000px){ .sheetBox.large .op{grid-template-columns:52px minmax(0,1fr) auto} .sheetBox.large .op .act{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,.9fr) auto}
+    .sheetBox.large .op .act .selGrp,.sheetBox.large .op .act .selCat,.sheetBox.large .op .act .code{grid-column:auto} .sheetBox.large .op .act.court{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)} }
   .op .man{grid-column:1 / -1;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2)} .op .man input{width:20px;height:20px}
   /* Barre d'onglets */
   .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:rgba(255,255,255,.92);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line);
@@ -324,7 +328,11 @@ const roleDe = a => (CFG.accounts[a.id]||{}).role || roleDefaut(a);
 const MOBILISABLE = ['courant','carte','securite','ldd'];
 const SUIVIS = ['courant','carte'];   // comptes dont les mouvements sont catégorisés
 
+// Solde actuel : solde réel saisi à la main (recalé avec les mouvements postérieurs) sinon solde Wallet
+const soldeManuel = a => { const m = CFG.accounts?.[a.id]?.manuel; return m && m.date && m.solde!=='' && m.solde!=null && Number.isFinite(Number(m.solde)) ? m : null; };
 function soldeActuel(a){
+  const m = soldeManuel(a);
+  if(m) return Number(m.solde) + Object.values(CACHE.records).reduce((s,r)=> r[0]===a.id && r[1]>m.date ? s+r[2] : s, 0);
   return a.balance ?? Object.values(CACHE.records).reduce((s,r)=> r[0]===a.id ? s+r[2] : s, a.initial);
 }
 
@@ -371,11 +379,28 @@ function ensureIds(){
       if(l.t!=='env' || !(String(l.cle||'').trim() || aff.has(l.id))) continue;
       const prov = {id:nouvelId(), nom:'Provision '+(l.nom||''), t:'env', m:l.m, g:l.g, ...(l.poche?{poche:l.poche}:{}), ...(l.sg?{sg:l.sg}:{}), ...(l.fin?{fin:l.fin}:{})};
       l.t = 'libre'; l.m = 0; B.depenses.splice(j, 0, prov); } }
+  if(!B.migCarburant){ B.migCarburant = 1; fusionnerCarburant(B); }
   if(!B.migSousGroupes){ B.migSousGroupes = 1;   // « Loisirs - Papa » → Loisirs › Papa › Divers ; Restaurant / Voyage → Loisirs › Famille
     B.depenses.forEach(l=>{ const m = String(l.nom||'').match(/^\s*Loisirs\s*-\s*(.+?)\s*$/i); if(!m || (l.sg||'').trim()) return;
       const x = m[1], perso = /^(papa|maman|cl[ée]ment|juliette)$/i.test(x);
       l.sg = perso ? x : 'Famille'; l.nom = perso ? 'Divers' : x; }); }
   B.depenses.forEach(l=>{ if(l.poche){ const p = CFG.poches.find(x=>x.id===l.poche); if(p) l.g = p.nom; else delete l.poche; } });
+}
+// Une seule catégorie carburant : provisions additionnées, dépenses regroupées (codes réunis, classements manuels repris)
+function fusionnerCarburant(B){
+  const estCarb = l => /carburant|essence/i.test(sansAccent(l.nom||''));
+  const provs = B.depenses.filter(l=>estCarb(l) && l.t==='env'), deps = B.depenses.filter(l=>estCarb(l) && l.t!=='env' && l.t!=='epargne');
+  if(provs.length + deps.length < 2) return;
+  const modele = provs[0] || deps[0];
+  const codes = [...new Set([...provs, ...deps].flatMap(l=>String(l.cle||'').split(',').map(c=>c.trim()).filter(Boolean)))].join(', ');
+  const garder = [];
+  if(provs.length){ const p = provs[0]; p.nom = 'Provision Carburant'; p.m = provs.reduce((s,l)=>s+parMois(l),0); delete p.f; p.cle = ''; garder.push(p); }
+  let d = deps[0];
+  if(!d){ d = {id:nouvelId(), nom:'Carburant', t:'libre', m:0, g:modele.g, ...(modele.poche?{poche:modele.poche}:{}), ...(modele.sg?{sg:modele.sg}:{})}; B.depenses.splice(B.depenses.indexOf(modele)+1, 0, d); }
+  d.nom = 'Carburant'; d.t = 'libre'; d.m = 0; d.cle = codes; garder.push(d);
+  const retirees = [...provs, ...deps].filter(l=>!garder.includes(l)), ids = new Set(retirees.map(l=>l.id));
+  Object.keys(CFG.affect||{}).forEach(k=>{ if(ids.has(CFG.affect[k]) || (provs[0] && CFG.affect[k]===provs[0].id)) CFG.affect[k] = d.id; });
+  B.depenses = B.depenses.filter(l=>!ids.has(l.id));
 }
 // Réorganisation (une seule fois) : une poche « Loisirs » et ses sous-catégories, à la place des poches loisirs individuelles
 function migrerLoisirs(B){
@@ -508,6 +533,7 @@ function modele(){
     plafSecu: compte('securite').length*PLAFOND.securite, plafLdd: compte('ldd').length*PLAFOND.ldd,
     encours: compte('carte').reduce((s,a)=>s+balAt(a, fins[11].date),0),
     comptesMob: accs.filter(a=>MOBILISABLE.includes(roleDe(a))).map(a=>a.name),
+    detailMob: accs.filter(a=>MOBILISABLE.includes(roleDe(a))).map(a=>({nom:a.name, role:roleDe(a), v:balAt(a, fins[11].date), manuel:!!soldeManuel(a)})),
     nonmob: serie(['nonmob']), comptesNonmob: compte('nonmob').map(a=>a.name),
     enfants: serie(['enfants']), comptesEnfants: compte('enfants').map(a=>a.name),
     revenus, opsRevenus, fixes, poches, libres, libReel, aClasser, mvts, debut3: debut(2), catById, nomCompte: Object.fromEntries(accs.map(a=>[a.id, a.name])),
@@ -576,12 +602,38 @@ function ligneOp(M, o, todo){
     <span class="d">${r[1].slice(8,10)}/${r[1].slice(5,7)}${r[1].slice(0,4)!==String(new Date().getFullYear())?'/'+r[1].slice(2,4):''}</span>
     <span class="t">${esc(r[6]||'Opération')}<small>· ${esc(M.nomCompte[r[0]]||'')}</small></span>
     <span class="m ${r[2]>0?'pos':''}">${r[2]>0?'+':''}${eur2(r[2])}</span>
-    ${todo ? `<div class="act"><select class="selCat" aria-label="Catégorie">${optionsCategories('')}</select>
+    ${todo ? `<div class="act">${selecteurCat('selCat', '')}
         <input class="code" value="${esc(suggestionCode(r))}" aria-label="Code NOM" placeholder="Code NOM"><button class="okCat pri">OK</button>
         <label class="man"><input type="checkbox" class="manuel"> Classement manuel (ce mouvement seulement, sans code NOM)</label></div>`
-      : `<div class="act court"><select class="chgCat" aria-label="Catégorie">${optionsCategories(o.cat)}</select></div>`}</div>`;
+      : `<div class="act court">${selecteurCat('chgCat', o.cat)}</div>`}</div>`;
 }
 const vide = t => `<p class="hint">${t}</p>`;
+// Arborescence à 2 niveaux : groupe / poche → catégorie (sous-groupe en préfixe)
+let ARBRE = null;
+function arbreCats(){
+  if(ARBRE) return ARBRE;
+  const m = new Map();
+  categories().forEach(c=>{ const k = c.type==='rev' ? 'revenus' : 'depenses', cle = cleGP(k, c.l), key = k+'|'+cle;
+    if(!m.has(key)) m.set(key, {key, k, cle, label: libelleGP(cle), cats: []}); m.get(key).cats.push(c); });
+  const rang = g => g.k==='revenus' ? [2, groupesDe('revenus').indexOf(g.cle.slice(2))] : g.cle.startsWith('p:') ? [0, CFG.poches.findIndex(p=>'p:'+p.id===g.cle)] : [1, groupesDe('depenses').indexOf(g.cle.slice(2))];
+  const L = [...m.values()].sort((a,b)=>{ const ra = rang(a), rb = rang(b); return ra[0]-rb[0] || ra[1]-rb[1] || a.label.localeCompare(b.label,'fr'); });
+  L.forEach(g=>g.cats.sort((a,b)=>String(a.l.sg||'').localeCompare(String(b.l.sg||''),'fr')));
+  L.push({key:'_excl', k:'', cle:'', label:'⛔ Exclus du calcul', cats:[{id:INTERNE, nom:'Transfert interne', l:{}}, {id:PRELCARTE, nom:'Prélèvement mensuel des cartes', l:{}}, {id:DOUBLON, nom:'Doublon (déjà compté sur la carte)', l:{}}]});
+  return ARBRE = L;
+}
+const TYPE_COURT = {env:'provision', epargne:'épargne', fixe:'fixe', libre:'', rev:''};
+function optionsNiveau2(key, sel){
+  const g = arbreCats().find(x=>x.key===key);
+  if(!g) return '<option value="">← choisis le groupe</option>';
+  return '<option value="">Catégorie…</option>' + g.cats.map(c=>{ const t = TYPE_COURT[c.type] || '';
+    return `<option value="${esc(c.id)}" ${c.id===sel?'selected':''}>${esc((c.l.sg ? c.l.sg+' › ' : '') + c.nom + (t ? ' · '+t : ''))}</option>`; }).join('');
+}
+function selecteurCat(cls, sel){
+  const A = arbreCats(), gk = sel ? (A.find(g=>g.cats.some(c=>c.id===sel))?.key || '') : '';
+  const og = (titre, f) => { const l = A.filter(f); return l.length ? `<optgroup label="${titre}">${l.map(g=>`<option value="${esc(g.key)}" ${g.key===gk?'selected':''}>${esc(g.label)}</option>`).join('')}</optgroup>` : ''; };
+  return `<select class="selGrp" data-cible="${cls}" aria-label="Groupe ou poche"><option value="">Groupe…</option>${og('Poches', g=>g.cle.startsWith('p:'))}${og('Dépenses', g=>g.k==='depenses' && g.cle.startsWith('g:'))}${og('Revenus', g=>g.k==='revenus')}${og('Exclus', g=>g.key==='_excl')}</select>
+    <select class="${cls}" aria-label="Catégorie">${optionsNiveau2(gk, sel)}</select>`;
+}
 
 function vueAccueil(M){
   const sorties = M.fixReel + M.envReel + M.epReel + M.libReel, reste = M.revReel - sorties, restePrevu = M.revPrevu - (M.fixPrevu + M.envPrevu + M.epPrevu);
@@ -600,7 +652,10 @@ function vueAccueil(M){
       ${M.aClasser.length ? `<p class="hint">⚠️ ${M.aClasser.length} mouvement(s) à classer ne sont pas encore comptés. <button class="more" data-open="todo">Classer</button></p>` : ''}</section>
     <section class="card"><h2>Richesse mobilisable <button class="more" data-info="mob">Détail</button></h2>
       <div class="big num">${eur(M.mob[11])}</div><div class="sub">${finTexte(der)}</div>
-      <div class="hint" id="infoMob" hidden>${M.comptesMob.map(esc).join(' + ')} · encours cartes déduit : ${eur(M.encours)}</div>
+      <div class="hint" id="infoMob" hidden><div class="list num" style="margin:4px 0">${['courant','carte','securite','ldd'].flatMap(ro=>M.detailMob.filter(x=>x.role===ro)).map(x=>
+          `<div style="display:flex;justify-content:${'space-between'};gap:8px;padding:3px 0;border-top:1px solid var(--line)"><span>${esc(x.nom)}${x.manuel?' ✎':''} <small style="color:var(--ink3)">· ${esc(ROLES[x.role].replace(/ \(.*\)/,''))}</small></span><b>${eur(x.v)}</b></div>`).join('')}
+        <div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px solid var(--line)"><span>Total au ${finTexte(M.fins[11]).replace(/^au /,'')}</span><b>${eur(M.detailMob.reduce((s,x)=>s+x.v,0))}</b></div></div>
+        Encours cartes déduit : ${eur(M.encours)} · ✎ = solde réel saisi (Réglages → Comptes).</div>
       <div class="stats num" style="margin-top:8px"><div class="stat"><span>🛟 Épargne de sécurité</span><b>${eur(M.secu[11])} <small class="hint">/ ${eur(M.plafSecu)}</small></b></div>
         <div class="stat"><span>🧺 Poche de dépenses</span><b>${eur(M.ldd[11])} <small class="hint">/ ${eur(M.plafLdd)}</small></b></div></div>
       ${courbes(M.fins, [{nom:'Mobilisable', v:M.mob, c:'#0e7c66', fill:'rgba(14,124,102,.08)'}, {nom:'Épargne de sécurité', v:M.secu, c:'#3d7dd8'}, {nom:'Poche de dépenses', v:M.ldd, c:'#e09f3e'}],
@@ -828,7 +883,7 @@ const POCHES_HTML = () => `<section class="card"><h2>Poches</h2>
    ------------------------------------------------------------------ */
 let DERNIER_M = null;
 function render(){
-  ensureIds(); REGLES = null;
+  ensureIds(); REGLES = null; ARBRE = null;
   const now = new Date(), dm = new Date(now.getFullYear(), now.getMonth()-MOIS_SEL, 1);
   $('mLabel').textContent = MOIS_LONG[dm.getMonth()] + ' ' + dm.getFullYear();
   $('mNext').disabled = MOIS_SEL===0;
@@ -943,8 +998,11 @@ function renderAccList(){
   const box = $('accList');
   if(!CACHE || !CACHE.accounts){ box.innerHTML=''; return; }
   box.innerHTML = `<div class="ed"><h4>Comptes Wallet</h4><div class="acc"><span class="h">Compte</span><span class="h" style="text-align:right">Solde</span><span class="h">Rôle</span>
-    ${CACHE.accounts.map(a=>{ const r = roleDe(a); return `<span>${esc(a.name)}</span><span class="num" style="text-align:right;white-space:nowrap">${eur(soldeActuel(a))}</span>
-      <select data-acc="${esc(a.id)}">${Object.entries(ROLES).map(([k,v])=>`<option value="${k}" ${k===r?'selected':''}>${v}</option>`).join('')}</select>`; }).join('')}</div>
+    ${CACHE.accounts.map(a=>{ const r = roleDe(a), m = CFG.accounts?.[a.id]?.manuel || {}; return `<span>${esc(a.name)}${soldeManuel(a)?' <small title="solde réel saisi">✎</small>':''}</span><span class="num" style="text-align:right;white-space:nowrap">${eur(soldeActuel(a))}</span>
+      <select data-acc="${esc(a.id)}">${Object.entries(ROLES).map(([k,v])=>`<option value="${k}" ${k===r?'selected':''}>${v}</option>`).join('')}</select>
+      <div class="man2"><span>Solde réel</span><input type="number" inputmode="decimal" step="any" data-man="${esc(a.id)}" data-f="solde" value="${esc(m.solde ?? '')}" placeholder="Wallet : ${esc(a.balance==null?'—':String(Math.round(a.balance)))}">
+        <span>au</span><input type="date" data-man="${esc(a.id)}" data-f="date" value="${esc(m.date||'')}">${m.solde!=null && m.solde!=='' ? `<button type="button" data-mandel="${esc(a.id)}" aria-label="Revenir au solde Wallet">✕</button>`:''}</div>`; }).join('')}</div>
+    <p class="muted">« Solde réel » : saisis le solde lu sur ton relevé à une date donnée (utile pour les livrets non synchronisés). L'app part de ce chiffre et ajoute les mouvements Wallet postérieurs ; vide = solde Wallet.</p>
     <p class="muted">Mobilisable = comptes courants + cartes à débit différé (encours déduit) + Livrets A + LDD. Les mouvements des comptes courants et des cartes sont catégorisés.</p></div>`;
 }
 async function doSync(full){
@@ -1048,6 +1106,10 @@ $('sheetBody').addEventListener('input', e=>{
 });
 $('sheetBody').addEventListener('click', e=>{ if(e.target.id==='plusOps'){ LIMITE += 200; dessinerListe(); } });
 $('sheetBody').addEventListener('change', e=>{
+  if(e.target.classList.contains('selGrp')){ ARBRE = null; const s2 = e.target.parentNode.querySelector('.'+e.target.dataset.cible);
+    s2.innerHTML = optionsNiveau2(e.target.value, ''); const g = arbreCats().find(x=>x.key===e.target.value);
+    if(g && g.cats.length===1 && e.target.dataset.cible==='selCat') s2.value = g.cats[0].id;
+    s2.focus(); return; }
   const f = FILTRES_IDS[e.target.id];
   if(f && f!=='q'){ FILTRE[f] = e.target.value; LIMITE = 200;
     if(f==='mois' && e.target.value && e.target.value!=='3m'){ FILTRE.du = FILTRE.au = ''; $('fDu').value = $('fAu').value = ''; }
@@ -1064,7 +1126,16 @@ $('saveToken').addEventListener('click', ()=>{ CFG.token=$('token').value.replac
 $('fullSync').addEventListener('click', ()=>doSync(true));
 $('wipe').addEventListener('click', ()=>{ try{ localStorage.removeItem(K_CFG); localStorage.removeItem(K_CACHE); }catch(e){}
   CFG={token:'',accounts:{}}; CACHE=null; $('token').value=''; $('relais').value=''; renderAccList(); setStatus(''); render(); });
-$('accList').addEventListener('change', e=>{ const id = e.target.dataset.acc; if(!id) return;
+$('accList').addEventListener('click', e=>{ const id = e.target.dataset.mandel; if(!id) return;
+  if(CFG.accounts[id]) delete CFG.accounts[id].manuel; enregistrer(); renderAccList(); render(); });
+$('accList').addEventListener('change', e=>{
+  const mid = e.target.dataset.man;
+  if(mid){ const a = CFG.accounts[mid] = {...(CFG.accounts[mid]||{})}; const m = a.manuel = {...(a.manuel||{})};
+    m[e.target.dataset.f] = e.target.dataset.f==='solde' ? (e.target.value==='' ? '' : Number(e.target.value)) : e.target.value;
+    if(e.target.dataset.f==='solde' && m.solde!=='' && !m.date) m.date = new Date().toISOString().slice(0,10);
+    if(m.solde==='' || m.solde==null) delete a.manuel;
+    enregistrer(); clearTimeout(window.__accT); window.__accT = setTimeout(()=>{ renderAccList(); render(); }, 0); return; }
+  const id = e.target.dataset.acc; if(!id) return;
   CFG.accounts[id] = {...(CFG.accounts[id]||{}), role: e.target.value}; enregistrer(); render(); });
 // Code sans guillemets ni accents (base64) : résiste aux Notes, Mots de passe, messageries
   const codeReglages = () => { const {token, ...rest} = CFG;
