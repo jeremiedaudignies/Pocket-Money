@@ -76,6 +76,15 @@
   .op .act{grid-column:1 / -1;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:6px}
   .op .act.court{grid-template-columns:minmax(0,1fr)}
   .op .act select,.op .act input{font-size:15px;padding:7px 8px}
+  .sheetBox.large{max-width:min(1400px,96vw)}
+  @media (min-width:820px){ .sheetBox.large{resize:horizontal;min-width:480px;width:min(1100px,96vw)} }
+  .sheetBox.large .op .t{white-space:normal;overflow:visible;word-break:break-word}
+  .fltr{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin:0 0 10px}
+  .fltr label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--ink3);margin:0}
+  .fltr input,.fltr select{font-size:15px;padding:7px 8px}
+  .fltr .q{grid-column:1 / -1}
+  .fltRes{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--ink2);margin:2px 4px 8px}
+  @media (min-width:1000px){ .sheetBox.large .op{grid-template-columns:52px minmax(0,1fr) auto} .sheetBox.large .op .act{grid-template-columns:minmax(0,1.2fr) minmax(0,.9fr) auto} }
   .op .man{grid-column:1 / -1;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2)} .op .man input{width:20px;height:20px}
   /* Barre d'onglets */
   .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:rgba(255,255,255,.92);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line);
@@ -418,7 +427,7 @@ function modele(){
     comptesMob: accs.filter(a=>MOBILISABLE.includes(roleDe(a))).map(a=>a.name),
     nonmob: serie(['nonmob']), comptesNonmob: compte('nonmob').map(a=>a.name),
     enfants: serie(['enfants']), comptesEnfants: compte('enfants').map(a=>a.name),
-    revenus, opsRevenus, fixes, poches, aClasser, catById, nomCompte: Object.fromEntries(accs.map(a=>[a.id, a.name])),
+    revenus, opsRevenus, fixes, poches, aClasser, mvts, debut3: debut(2), catById, nomCompte: Object.fromEntries(accs.map(a=>[a.id, a.name])),
     revReel, revPrevu, fixReel, fixPrevu, envReel, envPrevu, epReel, epPrevu};
 }
 
@@ -480,7 +489,7 @@ function optionsCategories(sel){
 function ligneOp(M, o, todo){
   const r = o.r;
   return `<div class="op num" data-id="${esc(o.id)}">
-    <span class="d">${r[1].slice(8,10)}/${r[1].slice(5,7)}</span>
+    <span class="d">${r[1].slice(8,10)}/${r[1].slice(5,7)}${r[1].slice(0,4)!==String(new Date().getFullYear())?'/'+r[1].slice(2,4):''}</span>
     <span class="t">${esc(r[6]||'Opération')}<small>· ${esc(M.nomCompte[r[0]]||'')}</small></span>
     <span class="m ${r[2]>0?'pos':''}">${r[2]>0?'+':''}${eur2(r[2])}</span>
     ${todo ? `<div class="act"><select class="selCat" aria-label="Catégorie">${optionsCategories('')}</select>
@@ -679,15 +688,63 @@ function render(){
 
 /* Feuilles du bas */
 let FEUILLE = null;
-function ouvrirFeuille(type, arg){ FEUILLE = {type, arg}; $('sheetBg').hidden = false; dessinerFeuille(); }
+function ouvrirFeuille(type, arg){ FEUILLE = {type, arg}; $('sheetBody').innerHTML = ''; $('sheetBg').hidden = false; dessinerFeuille(); }
+
+/* Liste des mouvements : recherche, filtres et tri */
+const FILTRE = {q:'', statut:'non', cat:'', mois:'3m', du:'', au:'', tri:'date-desc'};
+let LIMITE = 200;
+function barreFiltres(M){
+  const moisDispo = [...new Set(M.mvts.map(o=>o.r[1].slice(0,7)))].sort().reverse();
+  const nomMois = k => MOIS_LONG[Number(k.slice(5,7))-1] + ' ' + k.slice(0,4);
+  const optCat = optionsCategories(FILTRE.cat).replace('<option value="">Choisir une catégorie…</option>', '<option value="">Toutes</option>');
+  const o = (v,t,cur) => `<option value="${v}" ${cur===v?'selected':''}>${t}</option>`;
+  return `<p class="hint" style="margin-top:0">Choisis la catégorie et garde (ou corrige) le code NOM : les mouvements dont le libellé contient ce code seront classés automatiquement. « Classement manuel » : ce mouvement seulement (ex. Apple, qui peut aller dans plusieurs poches).</p>
+  <div class="fltr">
+    <label class="q">Recherche (libellé, compte, montant)<input type="search" id="fQ" value="${esc(FILTRE.q)}" placeholder="ex. Leclerc, Vinted, 13,60…"></label>
+    <label>Statut<select id="fStatut">${o('non','Non classés',FILTRE.statut)}${o('oui','Classés',FILTRE.statut)}${o('tous','Tous',FILTRE.statut)}</select></label>
+    <label>Catégorie<select id="fCat">${optCat}</select></label>
+    <label>Mois<select id="fMois">${o('3m','3 derniers mois',FILTRE.mois)}${o('','Tous les mois',FILTRE.mois)}${moisDispo.map(k=>o(k, nomMois(k), FILTRE.mois)).join('')}</select></label>
+    <label>Du<input type="date" id="fDu" value="${esc(FILTRE.du)}"></label>
+    <label>Au<input type="date" id="fAu" value="${esc(FILTRE.au)}"></label>
+    <label>Trier par<select id="fTri">${o('date-desc','Date : plus récent',FILTRE.tri)}${o('date-asc','Date : plus ancien',FILTRE.tri)}${o('montant-asc','Montant croissant',FILTRE.tri)}${o('montant-desc','Montant décroissant',FILTRE.tri)}</select></label>
+  </div>`;
+}
+function mouvementsFiltres(M){
+  const q = sansAccent(FILTRE.q).trim(), mots = q ? q.split(/\s+/) : [];
+  const liste = M.mvts.filter(o=>{
+    const r = o.r;
+    if(FILTRE.statut==='non' && o.cat) return false;
+    if(FILTRE.statut==='oui' && !o.cat) return false;
+    if(FILTRE.cat && o.cat!==FILTRE.cat) return false;
+    if(FILTRE.mois==='3m' ? r[1] < M.debut3 : FILTRE.mois && r[1].slice(0,7)!==FILTRE.mois) return false;
+    if(FILTRE.du && r[1] < FILTRE.du) return false;
+    if(FILTRE.au && r[1] > FILTRE.au) return false;
+    if(mots.length){
+      const txt = sansAccent([r[6], r[5], M.nomCompte[r[0]], M.catById[o.cat]?.nom, String(Math.abs(r[2])).replace('.',','), String(Math.abs(r[2]))].join(' '));
+      if(!mots.every(m=>txt.includes(m))) return false;
+    }
+    return true;
+  });
+  const [cle, sens] = FILTRE.tri.split('-'), k = sens==='asc' ? 1 : -1;
+  return liste.sort((a,b)=> cle==='montant' ? k*(a.r[2]-b.r[2]) || b.r[1].localeCompare(a.r[1]) : k*a.r[1].localeCompare(b.r[1]));
+}
+function dessinerListe(){
+  const M = DERNIER_M, box = $('opsList'); if(!M || !box) return;
+  const liste = mouvementsFiltres(M), total = liste.reduce((s,o)=>s+o.r[2],0);
+  $('opsRes').innerHTML = `<span>${liste.length} mouvement(s)${liste.length>LIMITE?` · ${LIMITE} affichés`:''}</span><span class="num">Total : <b>${eur2(total)}</b></span>`;
+  box.innerHTML = liste.slice(0,LIMITE).map(o=>ligneOp(M,o,!o.cat)).join('')
+    + (liste.length>LIMITE ? `<div style="text-align:center;padding:10px"><button id="plusOps">Afficher 200 de plus</button></div>` : '')
+    || vide(FILTRE.statut==='non' && !FILTRE.q ? 'Tout est classé 🎉' : 'Aucun mouvement ne correspond.');
+}
 function fermerFeuille(){ FEUILLE = null; $('sheetBg').hidden = true; }
 function dessinerFeuille(){
   if(!FEUILLE || !DERNIER_M) return;
   const M = DERNIER_M;
+  $('sheetBg').querySelector('.sheetBox').classList.toggle('large', FEUILLE.type==='todo');
   if(FEUILLE.type==='todo'){
     $('sheetTitle').textContent = `À classer (${M.aClasser.length})`;
-    $('sheetBody').innerHTML = `<p class="hint" style="margin-top:0">Choisis la catégorie et garde (ou corrige) le code NOM : les mouvements dont le libellé contient ce code seront classés automatiquement. « Classement manuel » : ce mouvement seulement (ex. Apple, qui peut aller dans plusieurs poches).</p>
-      <section class="card">${M.aClasser.map(o=>ligneOp(M,o,true)).join('') || vide('Tout est classé 🎉')}</section>`;
+    if(!$('opsList')) $('sheetBody').innerHTML = barreFiltres(M) + `<div class="fltRes" id="opsRes"></div><section class="card" id="opsList"></section>`;
+    dessinerListe();
   } else if(FEUILLE.type==='env'){
     const x = M.poches.find(z=>z.p.id===FEUILLE.arg); if(!x){ fermerFeuille(); return; }
     $('sheetTitle').textContent = x.p.emo + ' ' + x.p.nom;
@@ -769,7 +826,20 @@ $('sheetBody').addEventListener('click', e=>{
   } else CFG.affect[id] = cat;
   enregistrer(); render(); dessinerFeuille();
 });
+// Filtres de la liste des mouvements
+const FILTRES_IDS = {fQ:'q', fStatut:'statut', fCat:'cat', fMois:'mois', fDu:'du', fAu:'au', fTri:'tri'};
+let minuteurRecherche = null;
+$('sheetBody').addEventListener('input', e=>{
+  if(e.target.id!=='fQ') return;
+  FILTRE.q = e.target.value; LIMITE = 200; clearTimeout(minuteurRecherche); minuteurRecherche = setTimeout(dessinerListe, 200);
+});
+$('sheetBody').addEventListener('click', e=>{ if(e.target.id==='plusOps'){ LIMITE += 200; dessinerListe(); } });
 $('sheetBody').addEventListener('change', e=>{
+  const f = FILTRES_IDS[e.target.id];
+  if(f && f!=='q'){ FILTRE[f] = e.target.value; LIMITE = 200;
+    if(f==='mois' && e.target.value && e.target.value!=='3m'){ FILTRE.du = FILTRE.au = ''; $('fDu').value = $('fAu').value = ''; }
+    if((f==='du'||f==='au') && e.target.value && FILTRE.mois==='3m'){ FILTRE.mois = ''; $('fMois').value = ''; }
+    dessinerListe(); return; }
   if(e.target.classList.contains('manuel')){ const c = e.target.closest('.op').querySelector('.code'); c.disabled = e.target.checked; c.style.opacity = e.target.checked ? .4 : 1; return; }
   if(!e.target.classList.contains('chgCat')) return;
   const id = e.target.closest('.op').dataset.id; if(e.target.value) CFG.affect[id] = e.target.value; else delete CFG.affect[id];
