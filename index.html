@@ -54,6 +54,7 @@
   button.stat.sep{border-top:1px dashed var(--line)!important;border-radius:0;margin-top:4px;padding-top:7px}
   .stat.sep{border-top:1px dashed var(--line);margin-top:4px;padding-top:7px}
   .full{grid-column:1 / -1}
+  .j7val{margin-top:10px} .j7val summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--ink2);padding:6px 0;list-style:revert}
   .j7{width:100%;border-collapse:collapse;font-size:14px} .j7 td,.j7 th{padding:7px 6px;border-top:1px solid var(--line);text-align:left;vertical-align:middle}
   .j7 th{font-size:11px;color:var(--ink3);font-weight:600;border-top:0} .j7 .mt{text-align:right;white-space:nowrap;font-weight:600}
   .j7 .lib b{display:block} .j7 .lib small{color:var(--ink3);font-size:12px} .j7 .cat small{display:none;color:var(--ink3);font-size:12px}
@@ -700,6 +701,8 @@ function selecteurCat(cls, sel, qui){
 }
 
 // Mouvements des 7 derniers jours : ✓ pour valider le classement, ✏️ pour le modifier
+let J7_OUVERT = false;
+document.addEventListener('toggle', e=>{ if(e.target.classList && e.target.classList.contains('j7val')) J7_OUVERT = e.target.open; }, true);
 function tableau7j(M){
   const lim = new Date(Date.now() - 7*864e5).toISOString().slice(0,10);
   const L = M.mvts.filter(o=>o.r[1]>=lim && o.cat!==DOUBLON).sort((a,b)=>b.r[1].localeCompare(a.r[1]) || a.id.localeCompare(b.id));
@@ -707,15 +710,19 @@ function tableau7j(M){
   const nonVal = L.filter(o=>o.cat && !(CFG.valide||{})[o.id]).length;
   return `<section class="card full"><h2>7 derniers jours <span class="sub" style="margin-left:8px">${L.length} mouvement(s)${nonVal?` · ${nonVal} à valider`:''}</span>
       ${nonVal ? `<button class="more" data-valtout="1">Tout valider ✓</button>` : ''}</h2>
-    ${L.length ? `<table class="j7"><thead><tr><th>Date</th><th>Intitulé</th><th>Catégorie</th><th>Pour qui</th><th style="text-align:right">Montant</th><th></th></tr></thead><tbody>
-      ${L.map(o=>{ const r = o.r, n = noteOp(o.id), v = (CFG.valide||{})[o.id];
+    ${(()=>{ const val = L.filter(o=>o.cat && (CFG.valide||{})[o.id]), aTraiter = L.filter(o=>!(o.cat && (CFG.valide||{})[o.id]));
+      const table = liste => `<table class="j7"><thead><tr><th>Date</th><th>Intitulé</th><th>Catégorie</th><th>Pour qui</th><th style="text-align:right">Montant</th><th></th></tr></thead><tbody>
+      ${liste.map(o=>{ const r = o.r, n = noteOp(o.id), v = (CFG.valide||{})[o.id];
         return `<tr class="${v?'val':''}"><td class="d">${r[1].slice(8,10)}/${r[1].slice(5,7)}</td>
           <td class="lib">${n ? `<b>${esc(n)}</b><small>${esc(r[6]||'')} · ${esc(M.nomCompte[r[0]]||'')}</small>` : `<b style="font-weight:500">${esc(r[6]||'Opération')}</b><small>${r[1].slice(8,10)}/${r[1].slice(5,7)} · ${esc(M.nomCompte[r[0]]||'')}</small>`}</td>
           <td class="cat">${o.cat ? esc(nomCat(o.cat)) : '<span class="tagc">À classer</span>'}${o.qui ? `<small>👤 ${esc(o.qui)}</small>` : ''}</td>
           <td class="qui">${esc(o.qui||'')}</td>
           <td class="mt ${r[2]>0?'pos':''}">${r[2]>0?'+':''}${eur2(r[2])}</td>
           <td class="ac">${o.cat ? `<button class="ok" data-valide="${esc(o.id)}" title="${v?'Annuler la validation':'Valider le classement'}">✓</button>` : ''}<button data-editop="${esc(o.id)}" title="Modifier le classement">✏️</button></td></tr>`; }).join('')}
-      </tbody></table>` : vide('Aucun mouvement ces 7 derniers jours.')}</section>`;
+      </tbody></table>`;
+      if(!L.length) return vide('Aucun mouvement ces 7 derniers jours.');
+      return (aTraiter.length ? table(aTraiter) : vide('Tout est validé pour ces 7 derniers jours ✓'))
+        + (val.length ? `<details class="j7val" ${J7_OUVERT?'open':''}><summary>Classés (${val.length})</summary>${table(val)}</details>` : ''); })()}</section>`;
 }
 function vueAccueil(M){
   const sorties = M.fixReel + M.envReel + M.epReel + M.libReel, reste = M.revReel - sorties, restePrevu = M.revPrevu - (M.fixPrevu + M.envPrevu + M.epPrevu);
