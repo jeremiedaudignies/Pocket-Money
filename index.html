@@ -119,6 +119,8 @@
   .chip button{border:0;background:none;padding:2px 6px;font-size:11px;color:inherit;border-radius:999px;line-height:1}
   .chip button:hover{background:rgba(11,94,78,.15)}
   .chips .addcode{flex:1;min-width:64px;border:0!important;padding:4px!important;font-size:13px!important;background:transparent;outline:none;box-shadow:none}
+  .cl.h .th{background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cl.h .th:hover,.cl.h .th.on{color:var(--brand,#0e7c66)} .cl.h .th.on{font-weight:700}
   .cl.h{font-size:11px;color:var(--ink3);border-top:0;padding-bottom:0}
   .cl .tag{font-size:13px;color:var(--pos,#0e7c66);padding-left:8px}
   .cl.fini input{color:var(--ink3);text-decoration:line-through}
@@ -781,7 +783,17 @@ const optionsGP = (k, cle) => (k==='depenses' ? `<optgroup label="Poches">${CFG.
   + `<optgroup label="Groupes">${groupesDe(k).map(g=>`<option value="g:${esc(g)}" ${cle==='g:'+g?'selected':''}>${esc(g)}</option>`).join('')}</optgroup>`
   + `<optgroup label="Créer">${k==='depenses'?'<option value="+p">＋ Nouvelle poche…</option>':''}<option value="+g">＋ Nouveau groupe…</option></optgroup>`;
 const optPoche = sel => `<option value="">Sans poche</option>` + CFG.poches.map(p=>`<option value="${esc(p.id)}" ${p.id===sel?'selected':''}>${esc(p.emo+' '+p.nom)}</option>`).join('');
+// Ordre figé : tant que l'utilisateur ne change ni filtre ni tri, les lignes restent à leur place (même modifiées)
+let FIGE = null, DERNIER_ONGLET = '';
+const cleLigne = x => x.k+'|'+x.l.id;
 function lignesCats(){
+  const L = lignesCatsTriees();
+  if(!FIGE) return L;
+  const B = budget(), toutes = new Map([...B.revenus.map((l,i)=>({k:'revenus',i,l,type:'rev'})), ...B.depenses.map((l,i)=>({k:'depenses',i,l,type:l.t||'fixe'}))].map(x=>[cleLigne(x), x]));
+  const dans = new Set(FIGE);
+  return [...FIGE.map(k=>toutes.get(k)).filter(Boolean), ...L.filter(x=>!dans.has(cleLigne(x)))];
+}
+function lignesCatsTriees(){
   const B = budget(), q = sansAccent(CF.q).trim().split(/\s+/).filter(Boolean);
   const ordreP = id => CFG.poches.findIndex(p=>p.id===id), ordreG = (k,g) => groupesDe(k).indexOf(g);
   const rang = x => { const c = cleGP(x.k,x.l); return c.startsWith('p:') ? [0, ordreP(c.slice(2))] : [1, ordreG(x.k, c.slice(2))]; };
@@ -796,6 +808,17 @@ function lignesCats(){
     if(CF.sg && CF.sg!=='_aucun' && (x.l.sg||'').trim()!==CF.sg) return false;
     if(q.length){ const t = sansAccent([x.l.nom, x.l.g, x.l.cle, TYPES[x.type]||'revenu', libelleGP(cleGP(x.k,x.l)), x.l.sg, x.l.m].join(' ')); if(!q.every(m=>t.includes(m))) return false; }
     return true; });
+  if(CF.tri==='nom') CF.tri = 'nom-asc';
+  const [col, sens] = CF.tri.split('-');
+  if(col!=='groupe'){
+    const cleTri = {nom:x=>sansAccent(x.l.nom||''), gp:x=>sansAccent(libelleGP(cleGP(x.k,x.l)).replace(/^\S+\s/,'')), sg:x=>sansAccent(x.l.sg||''),
+      type:x=>sansAccent(x.type==='rev'?'Revenu':TYPES[x.type]||''), montant:x=>parMois(x.l),
+      freq:x=>x.k==='revenus' ? (x.l.f==='an'?'2 an':'1 mois') : (x.l.fin ? '3 '+x.l.fin : ''), code:x=>sansAccent(listeCodes(x.l)[0]||'')}[col];
+    if(cleTri){ const k = sens==='desc' ? -1 : 1;
+      return L.sort((a,b)=>{ const va = cleTri(a), vb = cleTri(b), ea = va==='' || va==null, eb = vb==='' || vb==null;
+        if(ea!==eb) return ea ? 1 : -1;                       // valeurs vides toujours en fin de liste
+        return k*(typeof va==='number' ? va-vb : String(va).localeCompare(String(vb),'fr')) || a.i-b.i; }); }
+  }
   const cmp = {groupe:(a,b)=> { if(a.k!==b.k) return a.k==='revenus'?-1:1; const ra = rang(a), rb = rang(b); return ra[0]-rb[0] || ra[1]-rb[1] || String(a.l.sg||'').localeCompare(String(b.l.sg||''),'fr') || a.i-b.i; },
     nom:(a,b)=> String(a.l.nom||'').localeCompare(String(b.l.nom||''),'fr'),
     'montant-desc':(a,b)=> parMois(b.l)-parMois(a.l), 'montant-asc':(a,b)=> parMois(a.l)-parMois(b.l)}[CF.tri];
@@ -819,7 +842,7 @@ function redessinerCodes(k, i, focus){
 }
 function ligneCat(x){
   const {k,i,l} = x, rev = k==='revenus', d = `data-r="${k}" data-i="${i}"`;
-  return `<div class="cl ${finie(l)?'fini':''}">
+  return `<div class="cl ${finie(l)?'fini':''}" data-id="${esc(l.id)}">
     <input class="c-nom" value="${esc(l.nom)}" ${d} data-f="nom" aria-label="Nom" placeholder="Nom de la catégorie">
     <select class="c-g" ${d} data-f="gp" aria-label="Groupe ou poche">${optionsGP(k, cleGP(k,l))}</select>
     <input class="c-sg" list="dlSG" value="${esc(l.sg||'')}" ${d} data-f="sg" placeholder="—" aria-label="Sous-groupe">
@@ -832,8 +855,10 @@ function ligneCat(x){
 }
 function dessinerCats(){
   const box = $('catList'); if(!box) return;
-  const L = lignesCats();
-  box.innerHTML = `<div class="cl h"><span class="c-nom">Catégorie</span><span class="c-g">Groupe / Poche</span><span class="c-sg">Sous-groupe</span><span class="c-t">Type</span><span class="c-m" style="text-align:right">Montant</span><span class="c-f">Fréquence / fin</span><span class="c-code">Codes NOM</span><span class="c-x"></span></div>`
+  const L = lignesCats(); FIGE = L.map(cleLigne);
+  const [col, sens] = CF.tri.split('-');
+  const th = (c, cls, txt, st='') => `<button type="button" class="${cls} th ${col===c?'on':''}" data-tri="${c}" ${st}>${txt}${col===c ? (sens==='desc'?' ▼':' ▲') : ''}</button>`;
+  box.innerHTML = `<div class="cl h">${th('nom','c-nom','Catégorie')}${th('gp','c-g','Groupe / Poche')}${th('sg','c-sg','Sous-groupe')}${th('type','c-t','Type')}${th('montant','c-m','Montant','style="text-align:right"')}${th('freq','c-f','Fréquence / fin')}${th('code','c-code','Codes NOM')}<span class="c-x"></span></div>`
     + (L.map(ligneCat).join('') || vide('Aucune catégorie ne correspond.'));
   majTotauxCats(L);
 }
@@ -858,7 +883,8 @@ function vueProfil(){
         <label>Groupe / Poche<select id="cGP">${o('','Tous',CF.gp)}${o('_poches','Toutes les poches',CF.gp)}${o('_groupes','Tous les groupes simples',CF.gp)}
           <optgroup label="Poches">${CFG.poches.map(p=>o('p:'+p.id,p.emo+' '+p.nom,CF.gp)).join('')}</optgroup><optgroup label="Groupes">${tousGroupes.map(g=>o('g:'+g,g,CF.gp)).join('')}</optgroup></select></label>
         <label>Sous-groupe<select id="cSG">${o('','Tous',CF.sg)}${o('_aucun','(aucun)',CF.sg)}${sousGroupes.map(g=>o(g,g,CF.sg)).join('')}</select></label>
-        <label>Trier par<select id="cTri">${o('groupe','Groupe',CF.tri)}${o('nom','Nom (A → Z)',CF.tri)}${o('montant-desc','Montant décroissant',CF.tri)}${o('montant-asc','Montant croissant',CF.tri)}</select></label>
+        <label>Trier par<select id="cTri">${o('groupe','Groupe (par défaut)',CF.tri)}${[['nom','Nom'],['gp','Groupe / poche'],['sg','Sous-groupe'],['type','Type'],['montant','Montant'],['freq','Fréquence / fin'],['code','Codes NOM']]
+          .map(([c,t])=>o(c+'-asc', t+(c==='montant'?' croissant':' (A → Z)'), CF.tri)+o(c+'-desc', t+(c==='montant'?' décroissant':' (Z → A)'), CF.tri)).join('')}</select></label>
       </div>
       <div class="fltRes" id="catRes"></div>
       <datalist id="dlSG">${sousGroupes.map(g=>`<option value="${esc(g)}">`).join('')}</datalist>
@@ -891,7 +917,8 @@ function render(){
   document.querySelectorAll('.tabbar button').forEach(b=>b.setAttribute('aria-selected', b.dataset.tab===ONGLET));
   $('monthBar').hidden = ONGLET==='profil';
   document.body.classList.toggle('large', ONGLET==='profil');
-  if(ONGLET==='profil'){ $('view').innerHTML = vueProfil(); dessinerCats(); return; }
+  if(ONGLET==='profil'){ if(DERNIER_ONGLET!=='profil') FIGE = null; DERNIER_ONGLET = ONGLET; $('view').innerHTML = vueProfil(); dessinerCats(); return; }
+  DERNIER_ONGLET = ONGLET;
   const pret = !!(CFG.token && CACHE && CACHE.accounts);
   if(!pret){ $('view').innerHTML = `<section class="card"><h2>Bienvenue</h2>${vide('Renseigne ton jeton Wallet pour afficher tes données.')}<div class="acts"><button class="pri" id="openSettings">Connexion Wallet</button></div></section>`; $('todoN').hidden = true; return; }
   const M = DERNIER_M = modele();
@@ -1045,7 +1072,7 @@ $('view').addEventListener('click', e=>{
     const ty = k==='depenses' && CF.type && CF.type!=='rev' ? CF.type : (poche ? 'env' : 'fixe');
     const sg = CF.sg && CF.sg!=='_aucun' ? {sg:CF.sg} : {};
     budget()[k].push({id:nouvelId(), g, nom:'', m:0, ...sg, ...(k==='revenus'?{f:'mois'}:{t:ty, ...(poche ? {poche} : {})})});
-    CF.q = ''; if(CF.sens && CF.sens!==k) CF.sens = ''; enregistrer(); render();
+    if(FIGE) FIGE.push(k+'|'+budget()[k][budget()[k].length-1].id); enregistrer(); render();
     const champs = document.querySelectorAll(`#catList [data-r="${k}"][data-i="${budget()[k].length-1}"][data-f="nom"]`); if(champs[0]){ champs[0].scrollIntoView({block:'center'}); champs[0].focus(); }
     return; }
   else if(t.dataset.del){ budget()[t.dataset.del].splice(+t.dataset.i,1); }
@@ -1059,10 +1086,24 @@ $('view').addEventListener('keydown', e=>{
 });
 const CF_IDS = {cQ:'q', cSens:'sens', cType:'type', cGP:'gp', cSG:'sg', cTri:'tri'};
 let minuteurCats = null;
-$('view').addEventListener('input', e=>{ if(e.target.id==='cQ'){ CF.q = e.target.value; clearTimeout(minuteurCats); minuteurCats = setTimeout(dessinerCats, 200); } });
+$('view').addEventListener('input', e=>{ if(e.target.id==='cQ'){ CF.q = e.target.value; clearTimeout(minuteurCats); minuteurCats = setTimeout(()=>{ FIGE = null; dessinerCats(); }, 200); } });
+// Clic sur un en-tête de colonne : tri croissant puis décroissant
+$('view').addEventListener('click', e=>{ const b = e.target.closest('[data-tri]'); if(!b) return;
+  const c = b.dataset.tri, [col, sens] = CF.tri.split('-');
+  CF.tri = col===c ? c+'-'+(sens==='asc'?'desc':'asc') : c+'-'+(c==='montant'?'desc':'asc');
+  FIGE = null; const s = $('cTri'); if(s) s.value = CF.tri; dessinerCats(); });
+// Après une modification : on redessine sans déplacer la ligne et on rend le curseur au champ où il était
+function renderGardeFocus(){
+  setTimeout(()=>{
+    const a = document.activeElement, row = a && a.closest ? a.closest('#catList .cl[data-id]') : null;
+    const cible = row && a.dataset.f ? {id: row.dataset.id, f: a.dataset.f} : null, y = window.scrollY;
+    render(); window.scrollTo(0, y);
+    if(cible){ const el = document.querySelector(`#catList .cl[data-id="${cible.id}"] [data-f="${cible.f}"]`); if(el) el.focus({preventScroll:true}); }
+  }, 0);
+}
 $('view').addEventListener('change', e=>{
   const t = e.target;
-  if(CF_IDS[t.id]){ if(t.id!=='cQ'){ CF[CF_IDS[t.id]] = t.value; dessinerCats(); } return; }
+  if(CF_IDS[t.id]){ if(t.id!=='cQ'){ CF[CF_IDS[t.id]] = t.value; FIGE = null; dessinerCats(); } return; }
   if(t.id==='prenom'){ CFG.prenom = t.value.trim(); enregistrer(); $('hello').firstChild.textContent = 'Bonjour'+(CFG.prenom?' '+CFG.prenom:'')+','; return; }
   if(t.dataset.pk!==undefined){ const p = CFG.poches[+t.dataset.pk]; p[t.dataset.f] = ['initial','objectif'].includes(t.dataset.f) ? (t.value===''?'':Number(t.value)||0) : t.value; enregistrer(); return; }
   const k = t.dataset.r; if(!k) return;
@@ -1078,12 +1119,12 @@ $('view').addEventListener('change', e=>{
     }
     if(v.startsWith('p:')){ l.poche = v.slice(2); if(l.t==='fixe' && !l.m) l.t = 'env'; }
     else { delete l.poche; l.g = v.slice(2); }
-    enregistrer(); render(); return;
+    enregistrer(); renderGardeFocus(); return;
   }
   l[t.dataset.f] = t.dataset.f==='m' ? (t.value==='' ? 0 : Number(t.value)) : t.value;
   enregistrer(); renderBalance(); majTotauxCats();
   if(t.dataset.f==='sg') l.sg = t.value.trim();
-  if(['t','f','fin','sg'].includes(t.dataset.f)) render();
+  if(['t','f','fin','sg'].includes(t.dataset.f)) renderGardeFocus();
 });
 // Catégorisation (feuille du bas)
 $('sheetBody').addEventListener('click', e=>{
