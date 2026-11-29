@@ -335,7 +335,7 @@ const GR_REV = ['Salaires','Allocations','Primes','Autres revenus'];
 const GR_DEP = ['Santé','Impôts','Prêt immobilier','Prêt voiture','Prêt travaux','Assurance maison','Assurance voiture','Assurance scolaire',
   'Mutuelles','Électricité','Gaz','Eau','Alimentaire','Internet et portable','Crédits en cours','Cotisations banque','Essence',
   'Épargne retraite','Épargne sécurité','Poche travaux','Poche vacances','Poche loisirs','Loisirs','Autres'];
-const TYPES = {fixe:'Dépense fixe', env:'Enveloppe', epargne:'Épargne', libre:'Dépense variable / imprévue'};
+const TYPES = {fixe:'Dépense fixe', env:'Provision', epargne:'Épargne', libre:'Dépense variable / imprévue'};
 const GR_EPARGNE = ['Épargne retraite','Épargne sécurité','Poche travaux','Poche vacances','Poche loisirs'], GR_ENV = ['Alimentaire','Essence','Loisirs'];
 const BUDGET_DEFAUT = () => ({
   revenus: [...GR_REV.slice(0,3).map(g=>({g, nom:g==='Salaires'?'Salaire':g==='Primes'?'Prime annuelle':'Allocations', m:0, f:g==='Primes'?'an':'mois'}))],
@@ -560,7 +560,7 @@ const emoCat = c => (c.l.poche && CFG.poches.find(p=>p.id===c.l.poche)?.emo) || 
 const etiquetteCat = c => { const p = c.l.poche && CFG.poches.find(x=>x.id===c.l.poche); const pre = [p ? p.emo+' '+p.nom : c.g, (c.l.sg||'').trim()].filter(x=>x && x!==c.nom).join(' › '); return pre ? pre+' › '+c.nom : c.nom; };
 function optionsCategories(sel){
   const cats = categories(), og = (titre, liste) => liste.length ? `<optgroup label="${titre}">${liste.map(c=>`<option value="${esc(c.id)}" ${c.id===sel?'selected':''}>${esc(etiquetteCat(c))}</option>`).join('')}</optgroup>` : '';
-  return `<option value="">Choisir une catégorie…</option>` + og('Dépenses fixes', cats.filter(c=>c.type==='fixe')) + og('Enveloppes', cats.filter(c=>c.type==='env'))
+  return `<option value="">Choisir une catégorie…</option>` + og('Dépenses fixes', cats.filter(c=>c.type==='fixe')) + og('Provisions', cats.filter(c=>c.type==='env'))
     + og('Épargne (versements)', cats.filter(c=>c.type==='epargne')) + og('Dépenses variables / imprévues', cats.filter(c=>c.type==='libre')) + og('Revenus', cats.filter(c=>c.type==='rev'))
     + `<optgroup label="Exclus"><option value="${INTERNE}" ${sel===INTERNE?'selected':''}>Transfert interne</option><option value="${PRELCARTE}" ${sel===PRELCARTE?'selected':''}>Prélèvement mensuel des cartes</option><option value="${DOUBLON}" ${sel===DOUBLON?'selected':''}>Doublon (déjà compté sur la carte)</option></optgroup>`;
 }
@@ -602,7 +602,7 @@ function vueAccueil(M){
     <section class="card"><h2>Enveloppes du mois <button class="more" data-tab-go="enveloppes">Tout voir ›</button></h2>
       ${M.poches.filter(x=>x.env.length).slice(0,4).map(x=>{ const over = x.budget && x.depense>x.budget;
         return `<div class="it"><div class="ico" style="background:${x.p.coul}">${esc(x.p.emo)}</div><div><div class="t">${esc(x.p.nom)}</div><div class="pb ${over?'over':''}"><i style="width:${x.budget?Math.min(100,x.depense/x.budget*100):0}%"></i></div></div>
-          <div class="m num">${eur(x.budget - x.depense)}<small>restant</small></div></div>`; }).join('') || vide('Rattache des catégories « Enveloppe » à tes poches (Profil → Répartition).')}</section>
+          <div class="m num">${eur(x.budget - x.depense)}<small>restant</small></div></div>`; }).join('') || vide('Rattache des catégories « Provision » à tes poches (Profil → Catégories).')}</section>
     <section class="card"><h2>Dépenses fixes <button class="more" data-tab-go="fixes">Tout voir ›</button></h2>
       <div class="stats num"><div class="stat"><span>Prélevé</span><b>${eur(M.fixReel)}</b></div><div class="stat"><span>Prévu</span><b>${eur(M.fixPrevu)}</b></div>
       <div class="stat"><span>Reste à prélever</span><b>${eur(M.fixes.reduce((s,x)=>s+Math.max(0,x.prevu-x.reel),0))}</b></div></div></section>
@@ -651,7 +651,7 @@ function vueEnveloppes(M){
         <div class="ico">${emoCat(x.c)}</div><div><div class="t">${esc(x.c.nom)}</div><div class="s">${x.ops.length} mouvement(s) ce mois-ci</div></div>
         <div class="m num">${eur(x.reel)}<small>ce mois</small></div></button>`).join('')}</div>
       <p class="hint">Suivies sans montant prévu : elles comptent dans le reste à vivre, pas dans le prévisionnel.</p></section>` : ''}
-    ${envs.length ? '' : `<section class="card">${vide('Aucune enveloppe : dans Profil → Répartition, mets des catégories en type « Enveloppe » et rattache-les à une poche.')}</section>`}
+    ${envs.length ? '' : `<section class="card">${vide('Aucune enveloppe : dans Profil → Catégories, crée une ligne de type « Provision » (budget mensuel) rangée dans une poche, puis les dépenses de la poche en « Dépense variable / imprévue ».')}</section>`}
   </div>`;
 }
 
@@ -803,7 +803,7 @@ function vueProfil(){
       <datalist id="dlSG">${sousGroupes.map(g=>`<option value="${esc(g)}">`).join('')}</datalist>
       <div id="catList"></div>
       <div class="radd"><button data-addcat="revenus">＋ Revenu</button><button data-addcat="depenses">＋ Dépense</button></div>
-      <p class="hint">Les lignes barrées sont terminées (date de fin passée) et ne comptent plus. Une ligne rangée dans une poche alimente (Épargne) ou consomme (Enveloppe, Dépense variable / imprévue) son solde. « Dépense variable / imprévue » : sans montant mensuel prévu.</p></section>
+      <p class="hint">Les lignes barrées sont terminées (date de fin passée) et ne comptent plus. Dans une poche : la « Provision » fixe le budget mensuel, les « Dépenses variables / imprévues » le consomment, l'« Épargne » (virements réels) alimente son solde. « Dépense variable / imprévue » : sans montant mensuel prévu.</p></section>
     ${POCHES_HTML()}
   </div>`;
 }
@@ -815,7 +815,7 @@ const POCHES_HTML = () => `<section class="card"><h2>Poches</h2>
               <div><label>À la date du</label><input type="date" value="${esc(p.depuis||'')}" data-pk="${i}" data-f="depuis"></div><div></div></div>
             <div class="sw">${COULEURS.map(c=>`<button style="background:${c}" class="${c===p.coul?'on':''}" data-pcoul="${i}" data-c="${c}" aria-label="Couleur"></button>`).join('')}</div></div>`).join('')}
           <div class="radd"><button id="addPoche">Ajouter une poche</button></div>
-          <p class="hint">Solde = montant initial + versements (catégories « Épargne ») − dépenses (catégories « Enveloppe ») de la poche.</p></section>`;
+          <p class="hint">Solde = montant initial + versements (catégories « Épargne ») − dépenses (catégories « Provision » et « Dépense variable / imprévue ») de la poche.</p></section>`;
 
 /* ------------------------------------------------------------------
    RENDU GÉNÉRAL
