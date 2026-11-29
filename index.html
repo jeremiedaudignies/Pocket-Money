@@ -109,6 +109,12 @@
       grid-template-areas:"nom g sg t m f code x";gap:6px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
   .cl > *{min-width:0} .cl input,.cl select{font-size:14px;padding:7px 8px}
   .cl .c-nom{grid-area:nom} .cl .c-g{grid-area:g} .cl .c-sg{grid-area:sg} .cl .c-t{grid-area:t} .cl .c-p{grid-area:p} .cl .c-m{grid-area:m;text-align:right} .cl .c-f{grid-area:f} .cl .c-code{grid-area:code} .cl .c-x{grid-area:x;padding:0;width:38px;height:36px;color:var(--ink3)}
+  .chips{display:flex;flex-wrap:wrap;gap:4px;align-items:center;min-height:36px;padding:3px 4px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:text}
+  .chip{display:inline-flex;align-items:center;max-width:100%;background:#e3f2ed;color:#0b5e4e;border-radius:999px;padding:1px 2px 1px 9px;font-size:12.5px;font-weight:600}
+  .chip > span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .chip button{border:0;background:none;padding:2px 6px;font-size:11px;color:inherit;border-radius:999px;line-height:1}
+  .chip button:hover{background:rgba(11,94,78,.15)}
+  .chips .addcode{flex:1;min-width:64px;border:0!important;padding:4px!important;font-size:13px!important;background:transparent;outline:none;box-shadow:none}
   .cl.h{font-size:11px;color:var(--ink3);border-top:0;padding-bottom:0}
   .cl .tag{font-size:13px;color:var(--pos,#0e7c66);padding-left:8px}
   .cl.fini input{color:var(--ink3);text-decoration:line-through}
@@ -734,6 +740,22 @@ function lignesCats(){
     'montant-desc':(a,b)=> parMois(b.l)-parMois(a.l), 'montant-asc':(a,b)=> parMois(a.l)-parMois(b.l)}[CF.tri];
   return L.sort(cmp);
 }
+// Codes NOM affichés en étiquettes (stockés en texte séparé par des virgules)
+const listeCodes = l => String(l.cle||'').split(',').map(c=>c.trim()).filter(Boolean);
+const celluleCodes = (k,i,l) => `<div class="c-code chips" data-r="${k}" data-i="${i}">${listeCodes(l).map((c,j)=>
+  `<span class="chip" title="${esc(c)}"><span>${esc(c)}</span><button type="button" data-ccode="${j}" aria-label="Retirer le code ${esc(c)}">✕</button></span>`).join('')}
+  <input class="addcode" data-r="${k}" data-i="${i}" data-f="addcode" placeholder="+ code" aria-label="Ajouter un code NOM"></div>`;
+function ajouterCodes(k, i, texte){
+  const l = budget()[k][i], codes = listeCodes(l), vus = new Set(codes.map(sansAccent));
+  String(texte||'').split(/[,;\n]/).map(c=>c.trim()).filter(c=>c.length>=2 && !vus.has(sansAccent(c))).forEach(c=>{ codes.push(c); vus.add(sansAccent(c)); });
+  l.cle = codes.join(', '); enregistrer(); redessinerCodes(k, i, true);
+}
+function redessinerCodes(k, i, focus){
+  const cell = document.querySelector(`#catList .chips[data-r="${k}"][data-i="${i}"]`); if(!cell || !cell.isConnected) return;
+  const tmp = document.createElement('div'); tmp.innerHTML = celluleCodes(k, i, budget()[k][i]);
+  try{ cell.replaceWith(tmp.firstElementChild); }catch(e){ return; }
+  if(focus) document.querySelector(`#catList .chips[data-r="${k}"][data-i="${i}"] .addcode`)?.focus();
+}
 function ligneCat(x){
   const {k,i,l} = x, rev = k==='revenus', d = `data-r="${k}" data-i="${i}"`;
   return `<div class="cl ${finie(l)?'fini':''}">
@@ -744,7 +766,7 @@ function ligneCat(x){
     ${l.t==='libre' && !rev ? '<input class="c-m" disabled placeholder="—" title="Dépense variable / imprévue : sans montant prévu">' : `<input class="c-m" type="number" inputmode="decimal" step="any" value="${l.m ?? ''}" ${d} data-f="m" aria-label="Montant">`}
     ${rev ? `<select class="c-f" ${d} data-f="f" aria-label="Fréquence"><option value="mois" ${l.f!=='an'?'selected':''}>/ mois</option><option value="an" ${l.f==='an'?'selected':''}>/ an</option></select>`
           : `<input class="c-f" type="date" value="${esc(l.fin||'')}" ${d} data-f="fin" aria-label="Date de fin (facultatif)" title="Date de fin (facultatif)">`}
-    <input class="c-code" value="${esc(l.cle||'')}" ${d} data-f="cle" placeholder="Codes NOM (séparés par des virgules)" aria-label="Codes NOM">
+    ${celluleCodes(k,i,l)}
     <button class="x c-x" data-del="${k}" data-i="${i}" aria-label="Supprimer">✕</button></div>`;
 }
 function dessinerCats(){
@@ -946,6 +968,8 @@ $('view').addEventListener('click', e=>{
   if(t.dataset.env) return ouvrirFeuille('env', t.dataset.env);
   if(t.dataset.libre) return ouvrirFeuille('libre', t.dataset.libre);
   if(t.dataset.cat) return ouvrirFeuille('cat', t.dataset.cat);
+  if(t.dataset.ccode!==undefined){ const cell = t.closest('.chips'), k = cell.dataset.r, i = +cell.dataset.i, l = budget()[k][i];
+    const codes = listeCodes(l); codes.splice(+t.dataset.ccode, 1); l.cle = codes.join(', '); enregistrer(); redessinerCodes(k, i, false); return; }
   if(t.dataset.info==='mob'){ const i = $('infoMob'); i.hidden = !i.hidden; return; }
   // Profil : poches et catégories
   if(t.id==='addPoche') CFG.poches.push({id:nouvelId(), nom:'Nouvelle poche', emo:'💰', coul:COULEURS[CFG.poches.length%COULEURS.length], initial:0, depuis:iso(new Date().getFullYear(), new Date().getMonth(), 1)});
@@ -964,6 +988,11 @@ $('view').addEventListener('click', e=>{
   else return;
   enregistrer(); render();
 });
+$('view').addEventListener('keydown', e=>{
+  const t = e.target; if(!t.classList || !t.classList.contains('addcode')) return;
+  if(e.key==='Enter' || e.key===','){ e.preventDefault(); const v = t.value; t.value = ''; if(v.trim()) ajouterCodes(t.dataset.r, +t.dataset.i, v); }
+  else if(e.key==='Backspace' && !t.value){ const l = budget()[t.dataset.r][+t.dataset.i], c = listeCodes(l); if(c.length){ c.pop(); l.cle = c.join(', '); enregistrer(); redessinerCodes(t.dataset.r, +t.dataset.i, true); } }
+});
 const CF_IDS = {cQ:'q', cSens:'sens', cType:'type', cGP:'gp', cSG:'sg', cTri:'tri'};
 let minuteurCats = null;
 $('view').addEventListener('input', e=>{ if(e.target.id==='cQ'){ CF.q = e.target.value; clearTimeout(minuteurCats); minuteurCats = setTimeout(dessinerCats, 200); } });
@@ -973,6 +1002,7 @@ $('view').addEventListener('change', e=>{
   if(t.id==='prenom'){ CFG.prenom = t.value.trim(); enregistrer(); $('hello').firstChild.textContent = 'Bonjour'+(CFG.prenom?' '+CFG.prenom:'')+','; return; }
   if(t.dataset.pk!==undefined){ const p = CFG.poches[+t.dataset.pk]; p[t.dataset.f] = ['initial','objectif'].includes(t.dataset.f) ? (t.value===''?'':Number(t.value)||0) : t.value; enregistrer(); return; }
   const k = t.dataset.r; if(!k) return;
+  if(t.dataset.f==='addcode'){ const v = t.value; t.value = ''; if(v.trim()) ajouterCodes(k, +t.dataset.i, v); return; }
   const l = budget()[k][+t.dataset.i];
   if(t.dataset.f==='gp'){
     let v = t.value;
