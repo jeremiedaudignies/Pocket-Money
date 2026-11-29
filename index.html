@@ -90,6 +90,8 @@
   .fltRes{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--ink2);margin:2px 4px 8px}
   @media (min-width:1000px){ .sheetBox.large .op{grid-template-columns:52px minmax(0,1fr) auto} .sheetBox.large .op .act{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,.9fr) auto}
     .sheetBox.large .op .act .selGrp,.sheetBox.large .op .act .selCat,.sheetBox.large .op .act .code{grid-column:auto} .sheetBox.large .op .act.court{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)} }
+  .op .act .note{grid-column:1 / -1;font-size:14px!important;background:#fffdf5}
+  .op .t .nt{font-weight:700} .op .t small.imp{display:block;margin-left:0;font-size:12px;white-space:normal}
   .op .man{grid-column:1 / -1;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2)} .op .man input{width:20px;height:20px}
   /* Barre d'onglets */
   .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:rgba(255,255,255,.92);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line);
@@ -232,7 +234,7 @@ const save=(k,v)=>{ try{ localStorage.setItem(k, JSON.stringify(v)); return true
 let CFG = load(K_CFG, {token:'', accounts:{}});
 let CACHE = load(K_CACHE, null);
 // Toute modification des réglages partagés est datée puis envoyée au foyer (si activé)
-const PARTAGE = ['accounts','budget','poches','affect','codesInternes','groupes'];
+const PARTAGE = ['accounts','budget','poches','affect','codesInternes','groupes','notes'];
 const partage = () => JSON.stringify(PARTAGE.map(k=>CFG[k] ?? null));
 let signature = '';
 const enregistrer = () => { const s = partage();
@@ -598,16 +600,22 @@ function optionsCategories(sel){
     + og('Épargne (versements)', cats.filter(c=>c.type==='epargne')) + og('Dépenses variables / imprévues', cats.filter(c=>c.type==='libre')) + og('Revenus', cats.filter(c=>c.type==='rev'))
     + `<optgroup label="Exclus"><option value="${INTERNE}" ${sel===INTERNE?'selected':''}>Transfert interne</option><option value="${PRELCARTE}" ${sel===PRELCARTE?'selected':''}>Prélèvement mensuel des cartes</option><option value="${DOUBLON}" ${sel===DOUBLON?'selected':''}>Doublon (déjà compté sur la carte)</option></optgroup>`;
 }
+// Intitulé d'un mouvement : la précision / le commentaire saisi s'il existe, sinon le libellé de l'import
+const noteOp = id => (CFG.notes && CFG.notes[id]) || '';
+const titreOp = (M, id, r) => { const n = noteOp(id), cpt = esc(M.nomCompte[r[0]]||'');
+  return n ? `<b class="nt">${esc(n)}</b><small class="imp">${esc(r[6]||'Opération')} · ${cpt}</small>` : `${esc(r[6]||'Opération')}<small>· ${cpt}</small>`; };
+const champNote = id => `<input class="note" value="${esc(noteOp(id))}" placeholder="Précision – commentaire (remplace l'intitulé)" aria-label="Précision – commentaire">`;
 function ligneOp(M, o, todo){
   const r = o.r;
   return `<div class="op num" data-id="${esc(o.id)}">
     <span class="d">${r[1].slice(8,10)}/${r[1].slice(5,7)}${r[1].slice(0,4)!==String(new Date().getFullYear())?'/'+r[1].slice(2,4):''}</span>
-    <span class="t">${esc(r[6]||'Opération')}<small>· ${esc(M.nomCompte[r[0]]||'')}</small></span>
+    <span class="t">${titreOp(M, o.id, r)}</span>
     <span class="m ${r[2]>0?'pos':''}">${r[2]>0?'+':''}${eur2(r[2])}</span>
     ${todo ? `<div class="act">${selecteurCat('selCat', '')}
         <input class="code" value="${esc(suggestionCode(r))}" aria-label="Code NOM" placeholder="Code NOM"><button class="okCat pri">OK</button>
+        ${champNote(o.id)}
         <label class="man"><input type="checkbox" class="manuel"> Classement manuel (ce mouvement seulement, sans code NOM)</label></div>`
-      : `<div class="act court">${selecteurCat('chgCat', o.cat)}</div>`}</div>`;
+      : `<div class="act court">${selecteurCat('chgCat', o.cat)}${champNote(o.id)}</div>`}</div>`;
 }
 const vide = t => `<p class="hint">${t}</p>`;
 // Arborescence à 2 niveaux : groupe / poche → catégorie (sous-groupe en préfixe)
@@ -684,7 +692,7 @@ function vueRevenus(M){
           <div style="margin-top:6px"><span class="hint">Prévu : ${eur(M.revPrevu)}</span></div></div></div></section>
     <section class="card"><h2>Historique des revenus</h2>
       <div class="list">${M.opsRevenus.map(o=>{ const c = M.catById[o.cat]; return `<button class="it" data-cat="${esc(c.id)}" ${bt}><div class="ico">${emoCat(c)}</div>
-        <div><div class="t">${esc(c.nom)}</div><div class="s">${esc(o.r[6])} · ${o.r[1].slice(8,10)}/${o.r[1].slice(5,7)}</div></div><div class="m num pos">+${eur2(o.r[2])}</div></button>`; }).join('') || vide('Aucun revenu classé ce mois-ci.')}</div></section>
+        <div><div class="t">${esc(c.nom)}</div><div class="s">${noteOp(o.id) ? '<b>'+esc(noteOp(o.id))+'</b> · ' : ''}${esc(o.r[6])} · ${o.r[1].slice(8,10)}/${o.r[1].slice(5,7)}</div></div><div class="m num pos">+${eur2(o.r[2])}</div></button>`; }).join('') || vide('Aucun revenu classé ce mois-ci.')}</div></section>
     <section class="card"><h2>Dépenses fixes</h2>
       <div class="hero">${anneau(M.fixReel, M.fixPrevu, eur(reste), 'reste à prélever', '#3d7dd8')}
         <div class="stats num"><div class="stat"><span>Total prévu</span><b>${eur(M.fixPrevu)}</b></div><div class="stat"><span>Déjà prélevé</span><b>${eur(M.fixReel)}</b></div>
@@ -961,7 +969,7 @@ function mouvementsFiltres(M){
     if(FILTRE.du && r[1] < FILTRE.du) return false;
     if(FILTRE.au && r[1] > FILTRE.au) return false;
     if(mots.length){
-      const txt = sansAccent([r[6], r[5], M.nomCompte[r[0]], M.catById[o.cat]?.nom, String(Math.abs(r[2])).replace('.',','), String(Math.abs(r[2]))].join(' '));
+      const txt = sansAccent([noteOp(o.id), r[6], r[5], M.nomCompte[r[0]], M.catById[o.cat]?.nom, String(Math.abs(r[2])).replace('.',','), String(Math.abs(r[2]))].join(' '));
       if(!mots.every(m=>txt.includes(m))) return false;
     }
     return true;
@@ -1145,6 +1153,7 @@ $('sheetBody').addEventListener('input', e=>{
   if(e.target.id!=='fQ') return;
   FILTRE.q = e.target.value; LIMITE = 200; clearTimeout(minuteurRecherche); minuteurRecherche = setTimeout(dessinerListe, 200);
 });
+$('sheetBody').addEventListener('keydown', e=>{ if(e.key==='Enter' && e.target.classList.contains('note')){ e.preventDefault(); e.target.blur(); } });
 $('sheetBody').addEventListener('click', e=>{ if(e.target.id==='plusOps'){ LIMITE += 200; dessinerListe(); } });
 $('sheetBody').addEventListener('change', e=>{
   if(e.target.classList.contains('selGrp')){ ARBRE = null; const s2 = e.target.parentNode.querySelector('.'+e.target.dataset.cible);
@@ -1157,6 +1166,9 @@ $('sheetBody').addEventListener('change', e=>{
     if((f==='du'||f==='au') && e.target.value && FILTRE.mois==='3m'){ FILTRE.mois = ''; $('fMois').value = ''; }
     dessinerListe(); return; }
   if(e.target.classList.contains('manuel')){ const c = e.target.closest('.op').querySelector('.code'); c.disabled = e.target.checked; c.style.opacity = e.target.checked ? .4 : 1; return; }
+  if(e.target.classList.contains('note')){ const op = e.target.closest('.op'), id = op.dataset.id, v = e.target.value.trim();
+    CFG.notes ||= {}; if(v) CFG.notes[id] = v; else delete CFG.notes[id]; enregistrer();
+    const M = DERNIER_M, o = M && M.mvts.find(x=>x.id===id); if(o) op.querySelector('.t').innerHTML = titreOp(M, id, o.r); return; }
   if(!e.target.classList.contains('chgCat')) return;
   const id = e.target.closest('.op').dataset.id; if(e.target.value) CFG.affect[id] = e.target.value; else delete CFG.affect[id];
   enregistrer(); render(); dessinerFeuille();
@@ -1223,7 +1235,7 @@ $('accList').addEventListener('change', e=>{
       if(jeton || relais) o = {...(jeton?{token:jeton[0]}:{}), ...(relais?{relais:relais[0]}:{})};
     }
     if(!o){ setStatus(`Texte non reconnu (${saisi.length} caractères reçus) : recopie les réglages depuis l'autre appareil.`); return; }
-    ['accounts','budget','poches','affect','codesInternes','groupes','relais','prenom'].forEach(k=>{ if(o[k]!==undefined) CFG[k]=o[k]; });
+    ['accounts','budget','poches','affect','codesInternes','groupes','notes','relais','prenom'].forEach(k=>{ if(o[k]!==undefined) CFG[k]=o[k]; });
     const avecJeton = typeof o.token==='string' && o.token.replace(/\s+/g,'');
     if(avecJeton) CFG.token = avecJeton;
     enregistrer(); $('cfgText').value=''; $('token').value=CFG.token; $('relais').value=CFG.relais||'';
