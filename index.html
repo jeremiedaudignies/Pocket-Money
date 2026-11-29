@@ -160,6 +160,12 @@
       <textarea id="cfgText" rows="3" style="margin-top:8px" placeholder="Colle ici les réglages copiés"></textarea>
       <div class="acts" style="margin-top:6px"><button id="importCfg">Importer</button></div>
     </div>
+    <div class="ed"><h4>Synchronisation du foyer</h4>
+      <p class="muted" style="margin-top:0">Partage automatique entre vos appareils (PC, iPhone, iPad) des comptes, catégories, cibles, codes, classements et poches. Tout est chiffré sur l'appareil avec le code foyer ; le jeton et le prénom ne sont jamais partagés.</p>
+      <input type="password" id="foyerCode" autocomplete="off" placeholder="Code foyer : la même phrase sur chaque appareil">
+      <div class="acts" style="margin-top:6px"><button class="pri" id="foyerOn">Activer</button><button id="foyerOff">Désactiver sur cet appareil</button></div>
+      <p class="muted" id="foyerEtat" style="margin-bottom:0"></p>
+    </div>
     <div class="acts">
       <button id="closeSettings">Fermer</button>
       <button id="fullSync">Resynchroniser tout</button>
@@ -194,7 +200,13 @@ const load=(k,def)=>{ try{ return JSON.parse(localStorage.getItem(k)) ?? def; }c
 const save=(k,v)=>{ try{ localStorage.setItem(k, JSON.stringify(v)); return true; }catch(e){ return false; } };
 let CFG = load(K_CFG, {token:'', accounts:{}});
 let CACHE = load(K_CACHE, null);
-const enregistrer = () => save(K_CFG, CFG);
+// Toute modification des réglages partagés est datée puis envoyée au foyer (si activé)
+const PARTAGE = ['accounts','budget','poches','affect','codesInternes'];
+const partage = () => JSON.stringify(PARTAGE.map(k=>CFG[k] ?? null));
+let signature = '';
+const enregistrer = () => { const s = partage();
+  if(signature && s!==signature){ CFG.majFoyer = Date.now(); planifierEnvoi(); }
+  signature = s; return save(K_CFG, CFG); };
 
 /* ------------------------------------------------------------------
    API WALLET
@@ -813,7 +825,7 @@ $('accList').addEventListener('change', e=>{ const id = e.target.dataset.acc; if
     ['accounts','budget','poches','affect','codesInternes','relais','prenom'].forEach(k=>{ if(o[k]!==undefined) CFG[k]=o[k]; });
     const avecJeton = typeof o.token==='string' && o.token.replace(/\s+/g,'');
     if(avecJeton) CFG.token = avecJeton;
-    save(K_CFG,CFG); $('cfgText').value=''; $('token').value=CFG.token; $('relais').value=CFG.relais||'';
+    enregistrer(); $('cfgText').value=''; $('token').value=CFG.token; $('relais').value=CFG.relais||'';
     ensureIds(); renderAccList(); render();
     const partiel = !o.budget && !o.accounts;
     setStatus(partiel ? 'Seuls le jeton et/ou le relais ont pu être récupérés : synchronisation…'
@@ -821,6 +833,101 @@ $('accList').addEventListener('change', e=>{ const id = e.target.dataset.acc; if
     if(avecJeton){ CACHE=null; try{ localStorage.removeItem(K_CACHE); }catch(e){} doSync(true); }
   };
 
+
+/* ------------------------------------------------------------------
+   SYNCHRONISATION DU FOYER (chiffrée de bout en bout, via le relais)
+   ------------------------------------------------------------------ */
+let clefFoyer = null, codeClef = '', idFoyer = '', minuteurEnvoi = null;
+const enB64 = u8 => { let s=''; for(let i=0;i<u8.length;i+=0x8000) s += String.fromCharCode.apply(null, u8.subarray(i,i+0x8000)); return btoa(s); };
+const deB64 = s => Uint8Array.from(atob(s), c=>c.charCodeAt(0));
+const heure = () => new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+const etatFoyer = t => { const el = $('foyerEtat'); if(el) el.textContent = t; };
+const urlFoyer = () => (CFG.relais||'').trim().replace(/\/+$/,'') + '/sync/' + idFoyer;
+
+async function prepFoyer(){
+  const code = (CFG.foyer||'').trim();
+  if(!code || !(CFG.relais||'').trim()) return false;
+  if(!window.crypto || !crypto.subtle){ etatFoyer('Chiffrement indisponible sur ce navigateur.'); return false; }
+  if(clefFoyer && codeClef===code) return true;
+  const enc = new TextEncoder();
+  const h = await crypto.subtle.digest('SHA-256', enc.encode('pocket-money/foyer/' + code));
+  idFoyer = [...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,'0')).join('');
+  const base = await crypto.subtle.importKey('raw', enc.encode(code), 'PBKDF2', false, ['deriveKey']);
+  clefFoyer = await crypto.subtle.deriveKey({name:'PBKDF2', salt:enc.encode('pocket-money/clef/v1'), iterations:200000, hash:'SHA-256'},
+    base, {name:'AES-GCM', length:256}, false, ['encrypt','decrypt']);
+  codeClef = code; return true;
+}
+const erreurFoyer = (e, r) => {
+  if(r && r.status===501) return 'Le relais n\'a pas encore d\'espace KV relié (voir le guide).';
+  if(r && r.status===404) return 'Le relais n\'est pas à jour : remplace son code par la nouvelle version.';
+  if(r) return 'Relais : erreur ' + r.status + '.';
+  return 'Relais injoignable (réseau, ou relais pas encore mis à jour).';
+};
+async function lireFoyer(){            // → null (vide) | {u, d}
+  let r; try{ r = await fetch(urlFoyer(), {cache:'no-store'}); }catch(e){ throw new Error(erreurFoyer(e)); }
+  if(r.status===404 && (await r.text())==='Vide') return null;
+  if(!r.ok) throw new Error(erreurFoyer(null, r));
+  const o = await r.json();
+  try{ const clair = await crypto.subtle.decrypt({name:'AES-GCM', iv:deB64(o.iv)}, clefFoyer, deB64(o.ct));
+       return JSON.parse(new TextDecoder().decode(clair)); }
+  catch(e){ throw new Error('Impossible de déchiffrer : le code foyer n\'est pas le même que sur les autres appareils.'); }
+}
+async function envoyerFoyer(){
+  if(!await prepFoyer()) return;
+  if(!CFG.majFoyer){ CFG.majFoyer = Date.now(); save(K_CFG,CFG); }
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const clair = new TextEncoder().encode(JSON.stringify({u:CFG.majFoyer, d:Object.fromEntries(PARTAGE.map(k=>[k, CFG[k] ?? null]))}));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM', iv}, clefFoyer, clair));
+  let r; try{ r = await fetch(urlFoyer(), {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({v:1, iv:enB64(iv), ct:enB64(ct)})}); }
+  catch(e){ throw new Error(erreurFoyer(e)); }
+  if(!r.ok) throw new Error(erreurFoyer(null, r));
+  etatFoyer('Synchronisé : modifications envoyées à ' + heure() + '.');
+}
+function appliquerFoyer(o){
+  PARTAGE.forEach(k=>{ if(o.d && o.d[k]!==undefined && o.d[k]!==null) CFG[k] = o.d[k]; });
+  CFG.majFoyer = o.u; ensureIds(); signature = partage(); save(K_CFG, CFG);
+  renderAccList(); render();
+  etatFoyer('Synchronisé : réglages du foyer reçus à ' + heure() + '.');
+}
+function planifierEnvoi(){
+  if(!(CFG.foyer||'').trim()) return;
+  clearTimeout(minuteurEnvoi);
+  minuteurEnvoi = setTimeout(()=>{ minuteurEnvoi = null; envoyerFoyer().catch(e=>etatFoyer(e.message)); }, 1500);
+}
+async function tirerFoyer(){
+  if(minuteurEnvoi || document.hidden) return;                       // un envoi local est en attente
+  const el = document.activeElement;                                  // ne pas perturber une saisie en cours
+  if(el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && el.id!=='foyerCode') return;
+  try{
+    if(!await prepFoyer()) return;
+    const o = await lireFoyer();
+    if(!o || (o.u||0) < (CFG.majFoyer||0)) return envoyerFoyer();
+    if((o.u||0) > (CFG.majFoyer||0)) return appliquerFoyer(o);
+    etatFoyer('Synchronisé (vérifié à ' + heure() + ').');
+  }catch(e){ etatFoyer(e.message); }
+}
+// Activation : si le foyer a déjà des réglages différents, on demande lesquels garder
+$('foyerOn').addEventListener('click', async ()=>{
+  const code = $('foyerCode').value.trim();
+  if(code.length < 12){ etatFoyer('Choisis un code d\'au moins 12 caractères (idéal : 4 ou 5 mots).'); return; }
+  if(!(CFG.relais||'').trim()){ etatFoyer('Renseigne d\'abord l\'adresse du relais ci-dessus.'); return; }
+  CFG.foyer = code; save(K_CFG, CFG); etatFoyer('Connexion au foyer…');
+  try{
+    await prepFoyer();
+    const o = await lireFoyer();
+    if(!o){ CFG.majFoyer = Date.now(); save(K_CFG,CFG); await envoyerFoyer(); etatFoyer('Nouveau foyer créé avec ce code : les réglages de cet appareil servent de référence. (Si un autre appareil est déjà synchronisé, le code saisi est différent : vérifie-le.)'); return; }
+    const pareil = JSON.stringify(PARTAGE.map(k=>o.d?.[k] ?? null)) === partage();
+    if(pareil){ CFG.majFoyer = o.u; save(K_CFG,CFG); etatFoyer('Foyer rejoint : réglages déjà identiques.'); return; }
+    if(confirm('Des réglages existent déjà pour ce foyer.\n\nOK : les récupérer sur cet appareil (remplace les réglages actuels).\nAnnuler : envoyer ceux de cet appareil au foyer.'))
+      appliquerFoyer(o);
+    else { CFG.majFoyer = Date.now(); save(K_CFG,CFG); await envoyerFoyer(); }
+  }catch(e){ etatFoyer(e.message); }
+});
+$('foyerOff').addEventListener('click', ()=>{ delete CFG.foyer; delete CFG.majFoyer; clefFoyer=null; codeClef='';
+  save(K_CFG,CFG); $('foyerCode').value=''; etatFoyer('Synchronisation désactivée sur cet appareil.'); });
+if(CFG.foyer){ $('foyerCode').value = CFG.foyer; etatFoyer('Synchronisation active.'); }
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) tirerFoyer(); });
+setInterval(tirerFoyer, 30*1000);
 
 $('importCfg').addEventListener('click', ()=>importer($('cfgText').value));
 if(location.hash.startsWith('#import=')){
@@ -832,6 +939,7 @@ if(location.hash.startsWith('#import=')){
 ensureIds(); enregistrer();
 try{ const t = localStorage.getItem('budget.tab'); if(['accueil','revenus','fixes','enveloppes','epargne','profil'].includes(t)) ONGLET = t; }catch(e){}
 render();
+tirerFoyer();
 doSync(false);
 setInterval(()=>doSync(false), 60*60*1000);
 }
