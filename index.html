@@ -49,6 +49,9 @@
   .hero{display:grid;grid-template-columns:150px minmax(0,1fr);gap:16px;align-items:center}
   .ring{width:150px;height:150px}
   .stats{display:grid;gap:8px}
+  button.stat.lien{width:100%;background:none;border:0;border-radius:6px;padding:2px 4px;margin:0 -4px;font:inherit;color:inherit;cursor:pointer;text-align:left}
+  button.stat.lien:hover{background:rgba(14,124,102,.06)} button.stat.lien span{text-decoration:underline dotted;text-underline-offset:3px}
+  button.stat.sep{border-top:1px dashed var(--line)!important;border-radius:0;margin-top:4px;padding-top:7px}
   .stat.sep{border-top:1px dashed var(--line);margin-top:4px;padding-top:7px}
   .full{grid-column:1 / -1}
   .j7{width:100%;border-collapse:collapse;font-size:14px} .j7 td,.j7 th{padding:7px 6px;border-top:1px solid var(--line);text-align:left;vertical-align:middle}
@@ -722,12 +725,12 @@ function vueAccueil(M){
     <section class="card"><h2>Reste à vivre</h2>
       <div class="hero">${anneau(sorties, M.revReel, eur(reste), 'reste à vivre', reste<0?'var(--warn)':'var(--pri)')}
         <div class="stats num">
-          <div class="stat"><span>Revenus</span><b class="pos">${eur(M.revReel)}</b></div>
-          <div class="stat"><span>Dépenses récurrentes</span><b>${eur(M.recReel)}</b></div>
-          <div class="stat"><span>Crédits</span><b>${eur(M.credReel)}</b></div>
-          <div class="stat sep"><span>Provisions</span><b>${eur(M.provReel)}</b></div>
-          <div class="stat"><span>Épargne versée</span><b>${eur(M.epReel)}</b></div>
-          <div class="stat sep"><span>Dépenses variables / imprévues</span><b>${eur(M.varReel)}</b></div>
+          <button class="stat lien" data-typeops="rev"><span>Revenus</span><b class="pos">${eur(M.revReel)}</b></button>
+          <button class="stat lien" data-typeops="fixe"><span>Dépenses récurrentes</span><b>${eur(M.recReel)}</b></button>
+          <button class="stat lien" data-typeops="credit"><span>Crédits</span><b>${eur(M.credReel)}</b></button>
+          <button class="stat sep lien" data-typeops="env"><span>Provisions</span><b>${eur(M.provReel)}</b></button>
+          <button class="stat lien" data-typeops="epargne"><span>Épargne versée</span><b>${eur(M.epReel)}</b></button>
+          <button class="stat sep lien" data-typeops="libre"><span>Dépenses variables / imprévues</span><b>${eur(M.varReel)}</b></button>
           <div class="stat sep"><span>Prévu (Répartition)</span><b class="${restePrevu<0?'neg':''}">${eur(restePrevu)}</b></div>
         </div></div>
       ${M.aClasser.length ? `<p class="hint">⚠️ ${M.aClasser.length} mouvement(s) à classer ne sont pas encore comptés. <button class="more" data-open="todo">Classer</button></p>` : ''}</section>
@@ -1071,6 +1074,17 @@ function dessinerFeuille(){
     $('sheetTitle').textContent = `À classer (${M.aClasser.length})`;
     if(!$('opsList')) $('sheetBody').innerHTML = barreFiltres(M) + `<div class="fltRes" id="opsRes"></div><section class="card" id="opsList"></section>`;
     dessinerListe();
+  } else if(FEUILLE.type==='type'){
+    const T = FEUILLE.arg, rev = T==='rev', titres = {rev:'Revenus', fixe:'Dépenses récurrentes', credit:'Crédits', env:'Provisions', epargne:'Épargne versée', libre:'Dépenses variables / imprévues'};
+    const ops = M.mvts.filter(o=>M.catById[o.cat]?.type===T && o.r[1]>=M.A && o.r[1]<=M.B).sort((a,b)=>b.r[1].localeCompare(a.r[1]));
+    const val = o => rev ? o.r[2] : (T==='epargne' ? Math.abs(o.r[2]) : -o.r[2]);
+    const parCat = {}; ops.forEach(o=>{ parCat[o.cat] = (parCat[o.cat]||0) + val(o); });
+    const total = ops.reduce((s,o)=>s+val(o),0);
+    $('sheetTitle').textContent = titres[T] + ' · ' + MOIS_LONG[new Date(M.A).getUTCMonth()];
+    $('sheetBody').innerHTML = `<section class="card"><div class="stat"><span>Total du mois</span><b class="${rev?'pos':''}">${eur2(total)}</b></div>
+        <div class="list" style="margin-top:6px">${Object.entries(parCat).sort((a,b)=>b[1]-a[1]).map(([id,v])=>{ const c = M.catById[id];
+          return `<button class="it" data-cat="${esc(id)}" style="width:100%;text-align:left;background:none;font:inherit;color:inherit;cursor:pointer"><div class="ico">${emoCat(c)}</div><div><div class="t">${esc(etiquetteCat(c).replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u,""))}</div><div class="s">${ops.filter(o=>o.cat===id).length} mouvement(s)</div></div><div class="m num">${eur2(v)}</div></button>`; }).join('') || vide('Aucun mouvement classé ce mois-ci.')}</div></section>
+      ${ops.length ? `<h3 style="font-size:14px;color:var(--ink2);margin:14px 4px 6px">Mouvements · change la catégorie pour reclasser</h3><section class="card">${ops.map(o=>ligneOp(M,o,false)).join('')}</section>` : ''}`;
   } else if(FEUILLE.type==='op'){
     const o = M.mvts.find(x=>x.id===FEUILLE.arg); if(!o){ fermerFeuille(); return; }
     $('sheetTitle').textContent = o.cat ? 'Modifier le classement' : 'Classer le mouvement';
@@ -1155,6 +1169,7 @@ $('view').addEventListener('click', e=>{
   if(t.dataset.valtout){ CFG.valide ||= {}; const lim = new Date(Date.now()-7*864e5).toISOString().slice(0,10);
     (DERNIER_M?.mvts||[]).filter(o=>o.r[1]>=lim && o.cat).forEach(o=>CFG.valide[o.id] = 1); enregistrer(); render(); return; }
   if(t.dataset.editop) return ouvrirFeuille('op', t.dataset.editop);
+  if(t.dataset.typeops) return ouvrirFeuille('type', t.dataset.typeops);
   if(t.dataset.info==='mob'){ const i = $('infoMob'); i.hidden = !i.hidden; return; }
   // Profil : poches et catégories
   if(t.id==='addPoche') CFG.poches.push({id:nouvelId(), nom:'Nouvelle poche', emo:'💰', coul:COULEURS[CFG.poches.length%COULEURS.length], initial:0, depuis:iso(new Date().getFullYear(), new Date().getMonth(), 1)});
@@ -1245,6 +1260,7 @@ $('sheetBody').addEventListener('input', e=>{
   FILTRE.q = e.target.value; LIMITE = 200; clearTimeout(minuteurRecherche); minuteurRecherche = setTimeout(dessinerListe, 200);
 });
 $('sheetBody').addEventListener('keydown', e=>{ if(e.key==='Enter' && e.target.classList.contains('note')){ e.preventDefault(); e.target.blur(); } });
+$('sheetBody').addEventListener('click', e=>{ const b = e.target.closest('button[data-cat]'); if(b) ouvrirFeuille('cat', b.dataset.cat); });
 $('sheetBody').addEventListener('click', e=>{ const vf = e.target.dataset?.valideFerme; if(vf){ CFG.valide ||= {}; CFG.valide[vf] = 1; enregistrer(); fermerFeuille(); render(); return; } });
 $('sheetBody').addEventListener('click', e=>{ if(e.target.id==='plusOps'){ LIMITE += 200; dessinerListe(); } });
 $('sheetBody').addEventListener('change', e=>{
