@@ -317,10 +317,10 @@ function soldeActuel(a){
    CATÉGORIES (lignes de la Répartition) ET POCHES
    ------------------------------------------------------------------ */
 const GR_REV = ['Salaires','Allocations','Primes','Autres revenus'];
-const GR_DEP = ['Impôts','Prêt immobilier','Prêt voiture','Prêt travaux','Assurance maison','Assurance voiture','Assurance scolaire',
+const GR_DEP = ['Santé','Impôts','Prêt immobilier','Prêt voiture','Prêt travaux','Assurance maison','Assurance voiture','Assurance scolaire',
   'Mutuelles','Électricité','Gaz','Eau','Alimentaire','Internet et portable','Crédits en cours','Cotisations banque','Essence',
   'Épargne retraite','Épargne sécurité','Poche travaux','Poche vacances','Poche loisirs','Loisirs','Autres'];
-const TYPES = {fixe:'Dépense fixe', env:'Enveloppe', epargne:'Épargne'};
+const TYPES = {fixe:'Dépense fixe', env:'Enveloppe', epargne:'Épargne', libre:'Hors budget'};
 const GR_EPARGNE = ['Épargne retraite','Épargne sécurité','Poche travaux','Poche vacances','Poche loisirs'], GR_ENV = ['Alimentaire','Essence','Loisirs'];
 const BUDGET_DEFAUT = () => ({
   revenus: [...GR_REV.slice(0,3).map(g=>({g, nom:g==='Salaires'?'Salaire':g==='Primes'?'Prime annuelle':'Allocations', m:0, f:g==='Primes'?'an':'mois'}))],
@@ -329,13 +329,13 @@ const BUDGET_DEFAUT = () => ({
 const POCHES_DEFAUT = [['Alimentaire','🛒',0],['Loisirs famille','🎡',1],['Vacances','✈️',2],['Travaux','🔨',3],
   ['Loisirs papa','🎧',4],['Loisirs maman','🌸',5],['Loisirs Clément','⚽',6],['Loisirs Juliette','🎨',7]];
 const COULEURS = ['#ffe0b3','#ffd1dc','#cfe6ff','#d8f3c9','#e7dcff','#fff0a6','#c8f0ea','#ffd9c7','#e3e6ea'];
-const EMO_GROUPE = {'Impôts':'🧾','Prêt immobilier':'🏠','Prêt voiture':'🚗','Prêt travaux':'🧱','Assurance maison':'🛡️','Assurance voiture':'🛡️',
+const EMO_GROUPE = {'Santé':'🩹','Impôts':'🧾','Prêt immobilier':'🏠','Prêt voiture':'🚗','Prêt travaux':'🧱','Assurance maison':'🛡️','Assurance voiture':'🛡️',
   'Assurance scolaire':'🎒','Mutuelles':'🩺','Électricité':'⚡','Gaz':'🔥','Eau':'💧','Alimentaire':'🛒','Internet et portable':'📱',
   'Crédits en cours':'💳','Cotisations banque':'🏦','Essence':'⛽','Épargne retraite':'🌴','Épargne sécurité':'🛟','Poche travaux':'🔨',
   'Poche vacances':'✈️','Poche loisirs':'🎉','Loisirs':'🎉','Autres':'📌','Salaires':'💼','Allocations':'👪','Primes':'🎁','Autres revenus':'➕'};
 const budget = () => (CFG.budget ||= BUDGET_DEFAUT());
 const finie = l => l.fin && l.fin < new Date().toISOString().slice(0,10);
-const parMois = l => finie(l) ? 0 : (Number(l.m)||0) / (l.f==='an' ? 12 : 1);
+const parMois = l => finie(l) || l.t==='libre' ? 0 : (Number(l.m)||0) / (l.f==='an' ? 12 : 1);
 function ensureIds(){
   const B = budget();
   [...B.revenus, ...B.depenses].forEach(l=>{ l.id ||= nouvelId(); });
@@ -417,6 +417,13 @@ function modele(){
     poches.push({p:{id:'_sans', nom:'Autres dépenses', emo:'📦', coul:'#e3e6ea'}, env:envSans, ep:[], idsEnv:ids, budget: envSans.reduce((s,c)=>s+parMois(c.l),0),
       depense: somme(ids), versCible:0, verse:0, solde:0, hist:[], ops: mvts.filter(o=>ids.has(o.cat) && duMois(o))}); }
 
+  // Catégories hors budget : suivies sans montant prévu ni poche
+  const libres = cats.filter(c=>c.type==='libre').map(c=>{
+    const ops = mvts.filter(o=>o.cat===c.id && duMois(o)).sort((a,b)=>b.r[1].localeCompare(a.r[1]));
+    return {c, reel: ops.reduce((s,o)=>s-o.r[2],0), ops,
+      hist: [2,1,0].map(k=>{ const kk = k+MOIS_SEL; return {mois: new Date(y, m-kk, 1).getMonth(), x: somme(new Set([c.id]), debut(kk), fin(kk))}; })};
+  });
+  const libReel = libres.reduce((s,x)=>s+x.reel,0);
   const aClasser = mvts.filter(o=>!o.cat && o.r[1]>=debut(2)).sort((a,b)=>b.r[1].localeCompare(a.r[1]));
   const revReel = revenus.reduce((s,x)=>s+x.reel,0), revPrevu = revenus.reduce((s,x)=>s+x.prevu,0);
   const fixReel = fixes.reduce((s,x)=>s+x.reel,0), fixPrevu = fixes.reduce((s,x)=>s+x.prevu,0);
@@ -428,7 +435,7 @@ function modele(){
     comptesMob: accs.filter(a=>MOBILISABLE.includes(roleDe(a))).map(a=>a.name),
     nonmob: serie(['nonmob']), comptesNonmob: compte('nonmob').map(a=>a.name),
     enfants: serie(['enfants']), comptesEnfants: compte('enfants').map(a=>a.name),
-    revenus, opsRevenus, fixes, poches, aClasser, mvts, debut3: debut(2), catById, nomCompte: Object.fromEntries(accs.map(a=>[a.id, a.name])),
+    revenus, opsRevenus, fixes, poches, libres, libReel, aClasser, mvts, debut3: debut(2), catById, nomCompte: Object.fromEntries(accs.map(a=>[a.id, a.name])),
     revReel, revPrevu, fixReel, fixPrevu, envReel, envPrevu, epReel, epPrevu};
 }
 
@@ -484,7 +491,7 @@ const emoCat = c => EMO_GROUPE[c.g] || '📌';
 function optionsCategories(sel){
   const cats = categories(), og = (titre, liste) => liste.length ? `<optgroup label="${titre}">${liste.map(c=>`<option value="${esc(c.id)}" ${c.id===sel?'selected':''}>${esc(c.g===c.nom?c.nom:c.g+' · '+c.nom)}</option>`).join('')}</optgroup>` : '';
   return `<option value="">Choisir une catégorie…</option>` + og('Dépenses fixes', cats.filter(c=>c.type==='fixe')) + og('Enveloppes', cats.filter(c=>c.type==='env'))
-    + og('Épargne (versements)', cats.filter(c=>c.type==='epargne')) + og('Revenus', cats.filter(c=>c.type==='rev'))
+    + og('Épargne (versements)', cats.filter(c=>c.type==='epargne')) + og('Hors budget', cats.filter(c=>c.type==='libre')) + og('Revenus', cats.filter(c=>c.type==='rev'))
     + `<optgroup label="Exclus"><option value="${INTERNE}" ${sel===INTERNE?'selected':''}>Transfert interne</option><option value="${PRELCARTE}" ${sel===PRELCARTE?'selected':''}>Prélèvement mensuel des cartes</option></optgroup>`;
 }
 function ligneOp(M, o, todo){
@@ -501,7 +508,7 @@ function ligneOp(M, o, todo){
 const vide = t => `<p class="hint">${t}</p>`;
 
 function vueAccueil(M){
-  const sorties = M.fixReel + M.envReel + M.epReel, reste = M.revReel - sorties, restePrevu = M.revPrevu - (M.fixPrevu + M.envPrevu + M.epPrevu);
+  const sorties = M.fixReel + M.envReel + M.epReel + M.libReel, reste = M.revReel - sorties, restePrevu = M.revPrevu - (M.fixPrevu + M.envPrevu + M.epPrevu);
   const der = M.fins[11];
   return `<div class="grid two">
     <section class="card"><h2>Reste à vivre</h2>
@@ -511,6 +518,7 @@ function vueAccueil(M){
           <div class="stat"><span>Dépenses fixes</span><b>${eur(M.fixReel)}</b></div>
           <div class="stat"><span>Enveloppes</span><b>${eur(M.envReel)}</b></div>
           <div class="stat"><span>Épargne versée</span><b>${eur(M.epReel)}</b></div>
+          ${M.libres.length ? `<div class="stat"><span>Hors budget</span><b>${eur(M.libReel)}</b></div>` : ''}
           <div class="stat"><span>Prévu (Répartition)</span><b class="${restePrevu<0?'neg':''}">${eur(restePrevu)}</b></div>
         </div></div>
       ${M.aClasser.length ? `<p class="hint">⚠️ ${M.aClasser.length} mouvement(s) à classer ne sont pas encore comptés. <button class="more" data-open="todo">Classer</button></p>` : ''}</section>
@@ -569,6 +577,11 @@ function vueEnveloppes(M){
       return `<button class="env card" data-env="${esc(x.p.id)}" style="background:${x.p.coul}"><div class="e">${esc(x.p.emo)}</div><div class="n">${esc(x.p.nom)}</div>
         <div class="l num">Montant : <b>${eur(x.budget)}</b></div><div class="l num">Restant : <b class="${over?'neg':''}">${eur(x.budget-x.depense)}</b></div>
         <div class="pb ${over?'over':''}"><i style="width:${x.budget?Math.min(100,x.depense/x.budget*100):0}%"></i></div></button>`; }).join('')}</div>
+    ${M.libres.length ? `<section class="card"><h2>Dépenses hors budget <span class="sub" style="margin-left:auto">${eur(M.libReel)}</span></h2><div class="list">
+      ${M.libres.map(x=>`<button class="it" data-libre="${esc(x.c.id)}" style="width:100%;text-align:left;background:none;border:0;padding:8px 0;font:inherit;color:inherit">
+        <div class="ico">${emoCat(x.c)}</div><div><div class="t">${esc(x.c.nom)}</div><div class="s">${x.ops.length} mouvement(s) ce mois-ci</div></div>
+        <div class="m num">${eur(x.reel)}<small>ce mois</small></div></button>`).join('')}</div>
+      <p class="hint">Suivies sans montant prévu : elles comptent dans le reste à vivre, pas dans le prévisionnel.</p></section>` : ''}
     ${envs.length ? '' : `<section class="card">${vide('Aucune enveloppe : dans Profil → Répartition, mets des catégories en type « Enveloppe » et rattache-les à une poche.')}</section>`}
   </div>`;
 }
@@ -630,14 +643,14 @@ function vueProfil(){
   const optPoche = sel => `<option value="">Sans poche</option>` + CFG.poches.map(p=>`<option value="${esc(p.id)}" ${p.id===sel?'selected':''}>${esc(p.emo+' '+p.nom)}</option>`).join('');
   const ligne = (k,i,l) => `<div class="rr ${finie(l)?'fini':''}">
       <input value="${esc(l.nom)}" data-r="${k}" data-i="${i}" data-f="nom" aria-label="Catégorie">
-      <input type="number" inputmode="decimal" step="any" value="${l.m ?? ''}" data-r="${k}" data-i="${i}" data-f="m" aria-label="Cible">
+      ${l.t==='libre' ? '<input disabled placeholder="—" title="Hors budget : sans montant prévu" aria-label="Sans montant prévu">' : `<input type="number" inputmode="decimal" step="any" value="${l.m ?? ''}" data-r="${k}" data-i="${i}" data-f="m" aria-label="Cible">`}
       ${k==='revenus'
         ? `<select class="o3" data-r="${k}" data-i="${i}" data-f="f" aria-label="Fréquence"><option value="mois" ${l.f!=='an'?'selected':''}>/ mois</option><option value="an" ${l.f==='an'?'selected':''}>/ an</option></select>`
         : `<input class="o3" type="date" value="${esc(l.fin||'')}" data-r="${k}" data-i="${i}" data-f="fin" aria-label="Date de fin (facultatif)" title="Date de fin (facultatif)">`}
       <button class="x" data-del="${k}" data-i="${i}" aria-label="Supprimer">✕</button>
       <div class="l2">
         ${k==='depenses' ? `<select data-r="${k}" data-i="${i}" data-f="t" aria-label="Type">${Object.entries(TYPES).map(([v,t])=>`<option value="${v}" ${l.t===v?'selected':''}>${t}</option>`).join('')}</select>
-        ${l.t==='fixe' ? '<span></span>' : `<select data-r="${k}" data-i="${i}" data-f="poche" aria-label="Poche">${optPoche(l.poche)}</select>`}` : ''}
+        ${l.t==='fixe' || l.t==='libre' ? '<span></span>' : `<select data-r="${k}" data-i="${i}" data-f="poche" aria-label="Poche">${optPoche(l.poche)}</select>`}` : ''}
         <input value="${esc(l.cle||'')}" data-r="${k}" data-i="${i}" data-f="cle" placeholder="Codes NOM (séparés par des virgules)" aria-label="Codes NOM" ${k==='revenus'?'style="grid-column:1 / -1"':''}>
       </div></div>`;
   const bloc = (k, groupes, titre) => {
@@ -747,6 +760,12 @@ function dessinerFeuille(){
     $('sheetTitle').textContent = `À classer (${M.aClasser.length})`;
     if(!$('opsList')) $('sheetBody').innerHTML = barreFiltres(M) + `<div class="fltRes" id="opsRes"></div><section class="card" id="opsList"></section>`;
     dessinerListe();
+  } else if(FEUILLE.type==='libre'){
+    const x = M.libres.find(z=>z.c.id===FEUILLE.arg); if(!x){ fermerFeuille(); return; }
+    $('sheetTitle').textContent = emoCat(x.c) + ' ' + x.c.nom;
+    $('sheetBody').innerHTML = `<section class="card"><div class="list">${x.hist.map(h=>`<div class="it"><div class="ico" style="font-size:12px;font-weight:700">${MOIS[h.mois]}</div><div></div><div class="m num">${eur(h.x)}</div></div>`).join('')}</div></section>
+      <h3 style="font-size:14px;color:var(--ink2);margin:14px 4px 6px">Mouvements du mois</h3>
+      <section class="card">${x.ops.map(o=>ligneOp(M,o,false)).join('') || vide('Aucun mouvement ce mois-ci.')}</section>`;
   } else if(FEUILLE.type==='env'){
     const x = M.poches.find(z=>z.p.id===FEUILLE.arg); if(!x){ fermerFeuille(); return; }
     $('sheetTitle').textContent = x.p.emo + ' ' + x.p.nom;
@@ -796,6 +815,7 @@ $('view').addEventListener('click', e=>{
   if(t.dataset.tabGo) return allerA(t.dataset.tabGo);
   if(t.dataset.open==='todo') return ouvrirFeuille('todo');
   if(t.dataset.env) return ouvrirFeuille('env', t.dataset.env);
+  if(t.dataset.libre) return ouvrirFeuille('libre', t.dataset.libre);
   if(t.dataset.info==='mob'){ const i = $('infoMob'); i.hidden = !i.hidden; return; }
   // Profil : poches et catégories
   if(t.id==='addPoche') CFG.poches.push({id:nouvelId(), nom:'Nouvelle poche', emo:'💰', coul:COULEURS[CFG.poches.length%COULEURS.length], initial:0, depuis:iso(new Date().getFullYear(), new Date().getMonth(), 1)});
