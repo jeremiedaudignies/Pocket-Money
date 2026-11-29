@@ -77,8 +77,8 @@
   .acc .man2{grid-column:1 / -1;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink3);margin:-2px 0 6px}
   .acc .man2 input{width:auto;flex:1;min-width:0;font-size:14px;padding:5px 7px} .acc .man2 button{padding:4px 9px}
   .op .act{grid-column:1 / -1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:6px}
-  .op .act .selGrp{grid-column:1 / 2} .op .act .selCat{grid-column:2 / -1} .op .act .code{grid-column:1 / 3}
-  .op .act.court{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)} .op .act.court .chgCat{grid-column:auto}
+  .op .act .selGrp{grid-column:1 / 2} .op .act .selPQ{grid-column:2 / -1} .op .act .selCat{grid-column:1 / -1} .op .act .code{grid-column:1 / 3}
+  .op .act.court{grid-template-columns:minmax(0,1fr) minmax(0,1fr)} .op .act.court .chgCat{grid-column:1 / -1}
   .op .act select,.op .act input{font-size:15px;padding:7px 8px}
   .sheetBox.large{max-width:min(1400px,96vw)}
   @media (min-width:820px){ .sheetBox.large{resize:horizontal;min-width:480px;width:min(1100px,96vw)} }
@@ -88,8 +88,9 @@
   .fltr input,.fltr select{font-size:15px;padding:7px 8px}
   .fltr .q{grid-column:1 / -1}
   .fltRes{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--ink2);margin:2px 4px 8px}
-  @media (min-width:1000px){ .sheetBox.large .op{grid-template-columns:52px minmax(0,1fr) auto} .sheetBox.large .op .act{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,.9fr) auto}
-    .sheetBox.large .op .act .selGrp,.sheetBox.large .op .act .selCat,.sheetBox.large .op .act .code{grid-column:auto} .sheetBox.large .op .act.court{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)} }
+  @media (min-width:1000px){ .sheetBox.large .op{grid-template-columns:52px minmax(0,1fr) auto} .sheetBox.large .op .act{grid-template-columns:minmax(0,1fr) minmax(0,.75fr) minmax(0,1.4fr) minmax(0,.9fr) auto}
+    .sheetBox.large .op .act .selGrp,.sheetBox.large .op .act .selPQ,.sheetBox.large .op .act .selCat,.sheetBox.large .op .act .code{grid-column:auto}
+    .sheetBox.large .op .act.court{grid-template-columns:minmax(0,1fr) minmax(0,.75fr) minmax(0,1.4fr)} .sheetBox.large .op .act.court .chgCat{grid-column:auto} }
   .op .act .note{grid-column:1 / -1;font-size:14px!important;background:#fffdf5}
   .op .t .nt{font-weight:700} .op .t small.imp{display:block;margin-left:0;font-size:12px;white-space:normal}
   .op .man{grid-column:1 / -1;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2)} .op .man input{width:20px;height:20px}
@@ -619,6 +620,12 @@ function ligneOp(M, o, todo){
       : `<div class="act court">${selecteurCat('chgCat', o.cat)}${champNote(o.id)}</div>`}</div>`;
 }
 const vide = t => `<p class="hint">${t}</p>`;
+// « Pour qui ? » : bénéficiaire porté par la catégorie (champ sg) ; le dernier choix est retenu sur l'appareil
+const PERSONNES_BASE = ['Famille','Papa','Maman','Clément','Juliette','Tiers'];
+const personnes = () => [...new Set([...PERSONNES_BASE, ...[...budget().revenus, ...budget().depenses].map(l=>(l.sg||'').trim()).filter(Boolean)])];
+let DERNIER_PQ = (()=>{ try{ return localStorage.getItem('budget.pq') || ''; }catch(e){ return ''; } })();
+const retenirPQ = v => { DERNIER_PQ = v; try{ localStorage.setItem('budget.pq', v); }catch(e){} };
+const optionsPQ = sel => `<option value="">Pour qui ? (tous)</option>` + personnes().map(x=>`<option value="${esc(x)}" ${x===sel?'selected':''}>${esc(x)}</option>`).join('');
 // Arborescence à 2 niveaux : groupe / poche → catégorie (sous-groupe en préfixe)
 let ARBRE = null;
 function arbreCats(){
@@ -633,17 +640,21 @@ function arbreCats(){
   return ARBRE = L;
 }
 const TYPE_COURT = {env:'provision', epargne:'épargne', fixe:'fixe', libre:'', rev:''};
-function optionsNiveau2(key, sel){
+const catsFiltrees = (g, pq) => { if(!g) return []; if(!pq) return g.cats;
+  const l = g.cats.filter(c=>!(c.l.sg||'').trim() || (c.l.sg||'').trim()===pq); return l.length ? l : g.cats; };
+function optionsNiveau2(key, sel, pq=''){
   const g = arbreCats().find(x=>x.key===key);
   if(!g) return '<option value="">← choisis le groupe</option>';
-  return '<option value="">Catégorie…</option>' + g.cats.map(c=>{ const t = TYPE_COURT[c.type] || '';
-    return `<option value="${esc(c.id)}" ${c.id===sel?'selected':''}>${esc((c.l.sg ? c.l.sg+' › ' : '') + c.nom + (t ? ' · '+t : ''))}</option>`; }).join('');
+  return '<option value="">Catégorie…</option>' + catsFiltrees(g, pq).map(c=>{ const t = TYPE_COURT[c.type] || '', qui = (c.l.sg||'').trim();
+    return `<option value="${esc(c.id)}" ${c.id===sel?'selected':''}>${esc(c.nom + (t ? ' · '+t : '') + (qui && qui!==pq ? '  — '+qui : ''))}</option>`; }).join('');
 }
 function selecteurCat(cls, sel){
   const A = arbreCats(), gk = sel ? (A.find(g=>g.cats.some(c=>c.id===sel))?.key || '') : '';
+  const pq = sel ? ((A.flatMap(g=>g.cats).find(c=>c.id===sel)?.l.sg)||'').trim() : DERNIER_PQ;
   const og = (titre, f) => { const l = A.filter(f); return l.length ? `<optgroup label="${titre}">${l.map(g=>`<option value="${esc(g.key)}" ${g.key===gk?'selected':''}>${esc(g.label)}</option>`).join('')}</optgroup>` : ''; };
   return `<select class="selGrp" data-cible="${cls}" aria-label="Groupe ou poche"><option value="">Groupe…</option>${og('Poches', g=>g.cle.startsWith('p:'))}${og('Dépenses', g=>g.k==='depenses' && g.cle.startsWith('g:'))}${og('Revenus', g=>g.k==='revenus')}${og('Exclus', g=>g.key==='_excl')}</select>
-    <select class="${cls}" aria-label="Catégorie">${optionsNiveau2(gk, sel)}</select>`;
+    <select class="selPQ" aria-label="Pour qui ?">${optionsPQ(pq)}</select>
+    <select class="${cls}" aria-label="Catégorie">${optionsNiveau2(gk, sel, pq)}</select>`;
 }
 
 function vueAccueil(M){
@@ -854,7 +865,7 @@ function ligneCat(x){
   return `<div class="cl ${finie(l)?'fini':''}" data-id="${esc(l.id)}">
     <input class="c-nom" value="${esc(l.nom)}" ${d} data-f="nom" aria-label="Nom" placeholder="Nom de la catégorie">
     <select class="c-g" ${d} data-f="gp" aria-label="Groupe ou poche">${optionsGP(k, cleGP(k,l))}</select>
-    <input class="c-sg" list="dlSG" value="${esc(l.sg||'')}" ${d} data-f="sg" placeholder="—" aria-label="Sous-groupe">
+    <select class="c-sg" ${d} data-f="sg" aria-label="Pour qui ?"><option value="">—</option>${personnes().map(x=>`<option ${x===(l.sg||'').trim()?'selected':''}>${esc(x)}</option>`).join('')}<option value="+">＋ Autre…</option></select>
     ${rev ? '<span class="c-t tag">Revenu</span>' : `<select class="c-t" ${d} data-f="t" aria-label="Type">${Object.entries(TYPES).map(([v,t])=>`<option value="${v}" ${l.t===v?'selected':''}>${t}</option>`).join('')}</select>`}
     ${l.t==='libre' && !rev ? '<input class="c-m" disabled placeholder="—" title="Dépense variable / imprévue : sans montant prévu">' : `<input class="c-m" type="number" inputmode="decimal" step="any" value="${l.m ?? ''}" ${d} data-f="m" aria-label="Montant">`}
     ${rev ? `<select class="c-f" ${d} data-f="f" aria-label="Fréquence"><option value="mois" ${l.f!=='an'?'selected':''}>/ mois</option><option value="an" ${l.f==='an'?'selected':''}>/ an</option></select>`
@@ -867,7 +878,7 @@ function dessinerCats(){
   const L = lignesCats(); FIGE = L.map(cleLigne);
   const [col, sens] = CF.tri.split('-');
   const th = (c, cls, txt, st='') => `<button type="button" class="${cls} th ${col===c?'on':''}" data-tri="${c}" ${st}>${txt}${col===c ? (sens==='desc'?' ▼':' ▲') : ''}</button>`;
-  box.innerHTML = `<div class="cl h">${th('nom','c-nom','Catégorie')}${th('gp','c-g','Groupe / Poche')}${th('sg','c-sg','Sous-groupe')}${th('type','c-t','Type')}${th('montant','c-m','Montant','style="text-align:right"')}${th('freq','c-f','Fréquence / fin')}${th('code','c-code','Codes NOM')}<span class="c-x"></span></div>`
+  box.innerHTML = `<div class="cl h">${th('nom','c-nom','Catégorie')}${th('gp','c-g','Groupe / Poche')}${th('sg','c-sg','Pour qui ?')}${th('type','c-t','Type')}${th('montant','c-m','Montant','style="text-align:right"')}${th('freq','c-f','Fréquence / fin')}${th('code','c-code','Codes NOM')}<span class="c-x"></span></div>`
     + (L.map(ligneCat).join('') || vide('Aucune catégorie ne correspond.'));
   majTotauxCats(L);
 }
@@ -891,8 +902,8 @@ function vueProfil(){
         <label>Type<select id="cType">${o('','Tous',CF.type)}${o('rev','Revenu',CF.type)}${Object.entries(TYPES).map(([v,t])=>o(v,t,CF.type)).join('')}</select></label>
         <label>Groupe / Poche<select id="cGP">${o('','Tous',CF.gp)}${o('_poches','Toutes les poches',CF.gp)}${o('_groupes','Tous les groupes simples',CF.gp)}
           <optgroup label="Poches">${CFG.poches.map(p=>o('p:'+p.id,p.emo+' '+p.nom,CF.gp)).join('')}</optgroup><optgroup label="Groupes">${tousGroupes.map(g=>o('g:'+g,g,CF.gp)).join('')}</optgroup></select></label>
-        <label>Sous-groupe<select id="cSG">${o('','Tous',CF.sg)}${o('_aucun','(aucun)',CF.sg)}${sousGroupes.map(g=>o(g,g,CF.sg)).join('')}</select></label>
-        <label>Trier par<select id="cTri">${o('groupe','Groupe (par défaut)',CF.tri)}${[['nom','Nom'],['gp','Groupe / poche'],['sg','Sous-groupe'],['type','Type'],['montant','Montant'],['freq','Fréquence / fin'],['code','Codes NOM']]
+        <label>Pour qui ?<select id="cSG">${o('','Tous',CF.sg)}${o('_aucun','(non précisé)',CF.sg)}${personnes().map(g=>o(g,g,CF.sg)).join('')}</select></label>
+        <label>Trier par<select id="cTri">${o('groupe','Groupe (par défaut)',CF.tri)}${[['nom','Nom'],['gp','Groupe / poche'],['sg','Pour qui'],['type','Type'],['montant','Montant'],['freq','Fréquence / fin'],['code','Codes NOM']]
           .map(([c,t])=>o(c+'-asc', t+(c==='montant'?' croissant':' (A → Z)'), CF.tri)+o(c+'-desc', t+(c==='montant'?' décroissant':' (Z → A)'), CF.tri)).join('')}</select></label>
       </div>
       <div class="fltRes" id="catRes"></div>
@@ -1130,14 +1141,16 @@ $('view').addEventListener('change', e=>{
     else { delete l.poche; l.g = v.slice(2); }
     enregistrer(); renderGardeFocus(); return;
   }
+  if(t.dataset.f==='sg'){ let v = t.value; if(v==='+'){ v = (prompt('Pour qui ? (nom de la personne)') || '').trim(); if(!v){ renderGardeFocus(); return; } }
+    l.sg = v.trim(); enregistrer(); renderGardeFocus(); return; }
   l[t.dataset.f] = t.dataset.f==='m' ? (t.value==='' ? 0 : Number(t.value)) : t.value;
   enregistrer(); renderBalance(); majTotauxCats();
-  if(t.dataset.f==='sg') l.sg = t.value.trim();
   if(['t','f','fin','sg'].includes(t.dataset.f)) renderGardeFocus();
 });
 // Catégorisation (feuille du bas)
 $('sheetBody').addEventListener('click', e=>{
   if(!e.target.classList.contains('okCat')) return;
+  { const pq = e.target.closest('.op')?.querySelector('.selPQ'); if(pq) retenirPQ(pq.value); }
   const row = e.target.closest('.op'), id = row.dataset.id, cat = row.querySelector('.selCat').value;
   const code = row.querySelector('.manuel').checked ? '' : row.querySelector('.code').value.trim();
   if(!cat){ row.querySelector('.selCat').focus(); return; }
@@ -1157,9 +1170,11 @@ $('sheetBody').addEventListener('input', e=>{
 $('sheetBody').addEventListener('keydown', e=>{ if(e.key==='Enter' && e.target.classList.contains('note')){ e.preventDefault(); e.target.blur(); } });
 $('sheetBody').addEventListener('click', e=>{ if(e.target.id==='plusOps'){ LIMITE += 200; dessinerListe(); } });
 $('sheetBody').addEventListener('change', e=>{
-  if(e.target.classList.contains('selGrp')){ ARBRE = null; const s2 = e.target.parentNode.querySelector('.'+e.target.dataset.cible);
-    s2.innerHTML = optionsNiveau2(e.target.value, ''); const g = arbreCats().find(x=>x.key===e.target.value);
-    if(g && g.cats.length===1 && e.target.dataset.cible==='selCat') s2.value = g.cats[0].id;
+  if(e.target.classList.contains('selGrp') || e.target.classList.contains('selPQ')){ ARBRE = null;
+    const act = e.target.parentNode, sg = act.querySelector('.selGrp'), cible = sg.dataset.cible, s2 = act.querySelector('.'+cible), pq = act.querySelector('.selPQ').value;
+    if(e.target.classList.contains('selPQ')) retenirPQ(pq);
+    s2.innerHTML = optionsNiveau2(sg.value, '', pq); const l = catsFiltrees(arbreCats().find(x=>x.key===sg.value), pq);
+    if(l.length===1 && cible==='selCat') s2.value = l[0].id;
     s2.focus(); return; }
   const f = FILTRES_IDS[e.target.id];
   if(f && f!=='q'){ FILTRE[f] = e.target.value; LIMITE = 200;
