@@ -426,7 +426,8 @@ const INTERNE = '_int', PRELCARTE = '_carte', DOUBLON = '_doublon';
 const categories = () => [
   ...budget().revenus.map(l=>({id:l.id, nom:l.nom||l.g, g:l.g, type:'rev', l})),
   ...budget().depenses.map(l=>({id:l.id, nom:l.nom||l.g, g:l.g, type:l.t||'fixe', l}))];
-const codesDe = txt => String(txt||'').split(',').map(c=>sansAccent(c).trim()).filter(c=>c.length>=2);
+// Codes NOM : expression exacte, sans tenir compte des majuscules, des accents ni des espaces multiples
+const codesDe = txt => String(txt||'').split(',').map(c=>sansAccent(c).replace(/\s+/g,' ').trim()).filter(c=>c.length>=2);
 const PRELEV_CARTE = /(d[ée]bit mensuel|factures? cartes?|relev[ée]s? (de )?cartes?|total cartes?|arr[eê]t[ée] cartes?|d[ée]bit diff[ée]r[ée])/i;
 let REGLES = null;
 const reglesCodes = () => REGLES ||= [
@@ -461,7 +462,7 @@ function detecterAuto(recs, roleDuCompte){
 function classer(id, r){
   const m = CFG.affect[id]; if(m) return m;
   if(AUTO[id]===DOUBLON) return DOUBLON;
-  const texte = sansAccent((r[5]||'')+' '+(r[6]||''));
+  const texte = sansAccent((r[5]||'')+' '+(r[6]||'')).replace(/\s+/g,' ');
   const regle = reglesCodes().find(x=>texte.includes(x.code)); if(regle) return regle.cat;
   if(AUTO[id]) return AUTO[id];
   if(r[4]) return INTERNE;
