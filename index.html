@@ -85,7 +85,7 @@
   .env .pb{background:rgba(255,255,255,.7)} .env .pb i{background:var(--ink)}
   /* Mouvements */
   .op{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;align-items:baseline;font-size:14px;padding:10px 0;border-top:1px solid var(--line)}
-  .op .d{color:var(--ink3);font-size:12px} .op .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .op .t small{color:var(--ink3);margin-left:4px}
+  .op .d{color:var(--ink3);font-size:12px} .op .t{white-space:normal;overflow-wrap:anywhere} .op .t small{color:var(--ink3);margin-left:4px}
   .op .m{white-space:nowrap;text-align:right;font-weight:600}
   .acc .man2{grid-column:1 / -1;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink3);margin:-2px 0 6px}
   .acc .man2 input{width:auto;flex:1;min-width:0;font-size:14px;padding:5px 7px} .acc .man2 button{padding:4px 9px}
@@ -1069,7 +1069,7 @@ function fermerFeuille(){ FEUILLE = null; $('sheetBg').hidden = true; }
 function dessinerFeuille(){
   if(!FEUILLE || !DERNIER_M) return;
   const M = DERNIER_M;
-  $('sheetBg').querySelector('.sheetBox').classList.toggle('large', FEUILLE.type==='todo');
+  $('sheetBg').querySelector('.sheetBox').classList.toggle('large', ['todo','type','cat','libre','env','op'].includes(FEUILLE.type));
   if(FEUILLE.type==='todo'){
     $('sheetTitle').textContent = `À classer (${M.aClasser.length})`;
     if(!$('opsList')) $('sheetBody').innerHTML = barreFiltres(M) + `<div class="fltRes" id="opsRes"></div><section class="card" id="opsList"></section>`;
