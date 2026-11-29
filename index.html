@@ -359,6 +359,10 @@ function ensureIds(){
   CFG.affect ||= {}; CFG.accounts ||= {};
   // Fusion groupe / poche : une ligne rattachée à une poche a pour groupe le nom de la poche
   if(!B.migLoisirs){ B.migLoisirs = 1; migrerLoisirs(B); }
+  if(!B.migSousGroupes){ B.migSousGroupes = 1;   // « Loisirs - Papa » → Loisirs › Papa › Divers ; Restaurant / Voyage → Loisirs › Famille
+    B.depenses.forEach(l=>{ const m = String(l.nom||'').match(/^\s*Loisirs\s*-\s*(.+?)\s*$/i); if(!m || (l.sg||'').trim()) return;
+      const x = m[1], perso = /^(papa|maman|cl[ée]ment|juliette)$/i.test(x);
+      l.sg = perso ? x : 'Famille'; l.nom = perso ? 'Divers' : x; }); }
   B.depenses.forEach(l=>{ if(l.poche){ const p = CFG.poches.find(x=>x.id===l.poche); if(p) l.g = p.nom; else delete l.poche; } });
 }
 // Réorganisation (une seule fois) : une poche « Loisirs » et ses sous-catégories, à la place des poches loisirs individuelles
