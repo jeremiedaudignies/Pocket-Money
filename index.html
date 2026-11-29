@@ -90,7 +90,7 @@
   /* Barre d'onglets */
   .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:rgba(255,255,255,.92);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line);
     display:flex;justify-content:center;padding:6px calc(env(safe-area-inset-right) + 8px) calc(env(safe-area-inset-bottom) + 6px) calc(env(safe-area-inset-left) + 8px)}
-  .tabbar div{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:100%;max-width:640px}
+  .tabbar div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;max-width:560px}
   .tabbar button{border:0;background:none;display:grid;justify-items:center;gap:2px;font-size:11px;font-weight:600;color:var(--ink3);padding:4px 0;border-radius:10px}
   .tabbar button svg{width:24px;height:24px}
   .tabbar button[aria-selected=true]{color:var(--pri)}
@@ -158,7 +158,6 @@
   <button role="tab" data-tab="accueil" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Accueil</button>
   <button role="tab" data-tab="revenus" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/></svg>Rev. / Dép.</button>
   <button role="tab" data-tab="enveloppes" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 8l9 6 9-6"/></svg>Enveloppes</button>
-  <button role="tab" data-tab="equilibre" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M7 21h10M4 7h16"/><path d="M4 7l-2.5 6a2.5 2.5 0 0 0 5 0z"/><path d="M20 7l-2.5 6a2.5 2.5 0 0 0 5 0z"/></svg>Équilibre</button>
   <button role="tab" data-tab="epargne" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11a7 6 0 0 1 13.5-1.5H20v4h-1.6A7 6 0 0 1 16 17v3h-3v-2h-3v2H7v-3.3A6 6 0 0 1 5 11z"/><path d="M15 9h.01M10 6.5h3"/></svg>Épargne</button>
 </div></nav>
 
@@ -735,10 +734,9 @@ function render(){
   $('mNext').disabled = MOIS_SEL===0;
   $('hello').innerHTML = `Bonjour${CFG.prenom ? ' '+esc(CFG.prenom) : ''},<small>${CACHE && CACHE.lastSync ? 'mis à jour le '+new Date(CACHE.lastSync).toLocaleDateString('fr-FR')+' à '+new Date(CACHE.lastSync).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}) : 'pas encore synchronisé'}</small>`;
   document.querySelectorAll('.tabbar button').forEach(b=>b.setAttribute('aria-selected', b.dataset.tab===ONGLET));
-  $('monthBar').hidden = ONGLET==='profil' || ONGLET==='equilibre';
+  $('monthBar').hidden = ONGLET==='profil';
   document.body.classList.toggle('large', ONGLET==='profil');
   if(ONGLET==='profil'){ $('view').innerHTML = vueProfil(); dessinerCats(); return; }
-  if(ONGLET==='equilibre'){ $('view').innerHTML = `<section class="card" id="balance"></section>`; renderBalance(); return; }
   const pret = !!(CFG.token && CACHE && CACHE.accounts);
   if(!pret){ $('view').innerHTML = `<section class="card"><h2>Bienvenue</h2>${vide('Renseigne ton jeton Wallet pour afficher tes données.')}<div class="acts"><button class="pri" id="openSettings">Connexion Wallet</button></div></section>`; $('todoN').hidden = true; return; }
   const M = DERNIER_M = modele();
@@ -1105,7 +1103,7 @@ if(location.hash.startsWith('#import=')){
 }
 
 ensureIds(); enregistrer();
-try{ const t = localStorage.getItem('budget.tab'); if(['accueil','revenus','fixes','enveloppes','equilibre','epargne','profil'].includes(t)) ONGLET = t==='fixes' ? 'revenus' : t; }catch(e){}
+try{ const t = localStorage.getItem('budget.tab'); if(['accueil','revenus','fixes','enveloppes','equilibre','epargne','profil'].includes(t)) ONGLET = t==='fixes' ? 'revenus' : t==='equilibre' ? 'accueil' : t; }catch(e){}
 render();
 tirerFoyer();
 doSync(false);
