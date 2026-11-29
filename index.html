@@ -250,8 +250,13 @@ const montant = v => { if(v==null) return null; if(typeof v==='object') v = v.va
 async function sync(forceFull){
   if(!CFG.token) return false;
   const now=new Date(), today=now.toISOString().slice(0,10);
-  const full = forceFull || !CACHE || CACHE.v !== 4 || CACHE.lastFull !== today;
+  // Wallet ne signale pas les opérations supprimées lors d'une mise à jour partielle :
+  // on recharge donc tout l'historique si le dernier chargement complet date de plus d'une heure,
+  // ou si la liste des comptes a changé (compte supprimé, réimporté…).
   const accounts = await fetchAll('/accounts','accounts',{});
+  const idsComptes = accounts.map(a=>a.id).sort().join(',');
+  const full = forceFull || !CACHE || CACHE.v !== 4 || !CACHE.fullAt || (Date.now() - CACHE.fullAt) > 60*60*1000
+            || (CACHE.idsComptes && CACHE.idsComptes !== idsComptes);
   const params = {recordDate:'gte.1990-01-01'}; // annule la fenêtre par défaut de 3 mois
   if(!full) params.updatedAt = 'gte.'+CACHE.lastSync;
   const recs = await fetchAll('/records','records',params);
@@ -266,7 +271,8 @@ async function sync(forceFull){
   CACHE = {v:4, accounts: accounts.map(a=>({id:a.id, name:a.name, type:a.accountType, archived:a.archived,
             exclude:a.excludeFromStats, initial: montant(a.balance?.initial) ?? montant(a.initialBalance) ?? 0,
             balance: montant(a.balance?.currentBalance) ?? montant(a.balance?.rawCurrentBalance) ?? null})),
-           records, lastSync: now.toISOString(), lastFull: full ? today : CACHE.lastFull};
+           records, lastSync: now.toISOString(), lastFull: full ? today : CACHE.lastFull,
+           fullAt: full ? Date.now() : CACHE.fullAt, idsComptes};
   if(!save(K_CACHE, CACHE)) setStatus("Mémoire de l'appareil pleine : les données ne sont pas conservées entre deux ouvertures.");
   return true;
 }
@@ -942,6 +948,9 @@ render();
 tirerFoyer();
 doSync(false);
 setInterval(()=>doSync(false), 60*60*1000);
+// Retour sur l'app (iPhone : l'app est souvent reprise sans être rechargée) : mise à jour si les données ont plus de 15 min
+document.addEventListener('visibilitychange', ()=>{
+  if(!document.hidden && CACHE && CACHE.lastSync && Date.now() - Date.parse(CACHE.lastSync) > 15*60*1000) doSync(false); });
 }
 </script>
 </body>
