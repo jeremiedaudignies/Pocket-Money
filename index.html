@@ -50,7 +50,8 @@
   .ring{width:150px;height:150px}
   .stats{display:grid;gap:8px}
   .stat{display:flex;justify-content:space-between;gap:8px;font-size:14px} .stat span{color:var(--ink2)} .stat b{white-space:nowrap}
-  .dleg{display:grid;gap:6px;font-size:14px} .dleg div{display:flex;align-items:center;gap:8px} .dleg i{width:10px;height:10px;border-radius:50%;flex:none} .dleg span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .dleg b{white-space:nowrap}
+  .dleg{display:grid;gap:6px;font-size:14px} .dleg div{display:flex;align-items:center;gap:8px} .dleg i{width:10px;height:10px;border-radius:50%;flex:none} .dleg span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .dleg b{white-space:nowrap} .dleg button{display:flex;align-items:center;gap:8px;padding:2px 0;border-radius:6px}
+  button.it{border-radius:0;border:0;border-top:1px solid var(--line)} .dleg button{border:0} button[data-cat]:hover{background:rgba(14,124,102,.05)!important}
   /* Listes */
   .list{display:grid}
   .it{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
@@ -89,7 +90,7 @@
   /* Barre d'onglets */
   .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:rgba(255,255,255,.92);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line);
     display:flex;justify-content:center;padding:6px calc(env(safe-area-inset-right) + 8px) calc(env(safe-area-inset-bottom) + 6px) calc(env(safe-area-inset-left) + 8px)}
-  .tabbar div{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));width:100%;max-width:720px}
+  .tabbar div{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:100%;max-width:640px}
   .tabbar button{border:0;background:none;display:grid;justify-items:center;gap:2px;font-size:11px;font-weight:600;color:var(--ink3);padding:4px 0;border-radius:10px}
   .tabbar button svg{width:24px;height:24px}
   .tabbar button[aria-selected=true]{color:var(--pri)}
@@ -155,8 +156,7 @@
 
 <nav class="tabbar"><div role="tablist">
   <button role="tab" data-tab="accueil" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Accueil</button>
-  <button role="tab" data-tab="revenus" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M17 7.5C17 5.6 14.8 4.5 12 4.5S7 5.6 7 7.5 9 10.4 12 11s5 1.7 5 3.8-2.2 3.2-5 3.2-5-1.1-5-3"/></svg>Revenus</button>
-  <button role="tab" data-tab="fixes" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Fixes</button>
+  <button role="tab" data-tab="revenus" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/></svg>Rev. / Dép.</button>
   <button role="tab" data-tab="enveloppes" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 8l9 6 9-6"/></svg>Enveloppes</button>
   <button role="tab" data-tab="equilibre" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M7 21h10M4 7h16"/><path d="M4 7l-2.5 6a2.5 2.5 0 0 0 5 0z"/><path d="M20 7l-2.5 6a2.5 2.5 0 0 0 5 0z"/></svg>Équilibre</button>
   <button role="tab" data-tab="epargne" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11a7 6 0 0 1 13.5-1.5H20v4h-1.6A7 6 0 0 1 16 17v3h-3v-2h-3v2H7v-3.3A6 6 0 0 1 5 11z"/><path d="M15 9h.01M10 6.5h3"/></svg>Épargne</button>
@@ -549,30 +549,28 @@ function vueAccueil(M){
   </div>`;
 }
 
+// Onglet « Revenus / Dépenses » : revenus du mois + dépenses fixes ; un clic sur une catégorie ouvre ses mouvements
 function vueRevenus(M){
-  const parts = M.revenus.filter(x=>x.reel>0).map((x,i)=>({v:x.reel, c:PAL[i%PAL.length], nom:x.c.nom}));
+  const parts = M.revenus.filter(x=>x.reel>0).map((x,i)=>({v:x.reel, c:PAL[i%PAL.length], nom:x.c.nom, id:x.c.id}));
+  const reste = M.fixes.reduce((s,x)=>s+Math.max(0,x.prevu-x.reel),0);
+  const bt = 'style="width:100%;text-align:left;background:none;font:inherit;color:inherit;cursor:pointer"';
   return `<div class="grid two">
     <section class="card"><h2>Revenus du mois</h2>
       <div class="hero">${donut(parts, eur(M.revReel), 'reçus')}
-        <div class="dleg num">${parts.map(p=>`<div><i style="background:${p.c}"></i><span>${esc(p.nom)}</span><b>${eur(p.v)}</b></div>`).join('') || vide('Aucun revenu classé ce mois-ci.')}
+        <div class="dleg num">${parts.map(p=>`<button data-cat="${esc(p.id)}" ${bt}><i style="background:${p.c}"></i><span>${esc(p.nom)}</span><b>${eur(p.v)}</b></button>`).join('') || vide('Aucun revenu classé ce mois-ci.')}
           <div style="margin-top:6px"><span class="hint">Prévu : ${eur(M.revPrevu)}</span></div></div></div></section>
     <section class="card"><h2>Historique des revenus</h2>
-      <div class="list">${M.opsRevenus.map(o=>{ const c = M.catById[o.cat]; return `<div class="it"><div class="ico">${emoCat(c)}</div>
-        <div><div class="t">${esc(c.nom)}</div><div class="s">${esc(o.r[6])} · ${o.r[1].slice(8,10)}/${o.r[1].slice(5,7)}</div></div><div class="m num pos">+${eur2(o.r[2])}</div></div>`; }).join('') || vide('Aucun revenu classé ce mois-ci.')}</div></section>
-  </div>`;
-}
-
-function vueFixes(M){
-  const reste = M.fixes.reduce((s,x)=>s+Math.max(0,x.prevu-x.reel),0);
-  return `<div class="grid two">
+      <div class="list">${M.opsRevenus.map(o=>{ const c = M.catById[o.cat]; return `<button class="it" data-cat="${esc(c.id)}" ${bt}><div class="ico">${emoCat(c)}</div>
+        <div><div class="t">${esc(c.nom)}</div><div class="s">${esc(o.r[6])} · ${o.r[1].slice(8,10)}/${o.r[1].slice(5,7)}</div></div><div class="m num pos">+${eur2(o.r[2])}</div></button>`; }).join('') || vide('Aucun revenu classé ce mois-ci.')}</div></section>
     <section class="card"><h2>Dépenses fixes</h2>
       <div class="hero">${anneau(M.fixReel, M.fixPrevu, eur(reste), 'reste à prélever', '#3d7dd8')}
         <div class="stats num"><div class="stat"><span>Total prévu</span><b>${eur(M.fixPrevu)}</b></div><div class="stat"><span>Déjà prélevé</span><b>${eur(M.fixReel)}</b></div>
-        <div class="stat"><span>Lignes</span><b>${M.fixes.filter(x=>x.reel>0).length} / ${M.fixes.length} prélevées</b></div></div></div></section>
+        <div class="stat"><span>Lignes</span><b>${M.fixes.filter(x=>x.reel>0).length} / ${M.fixes.length} prélevées</b></div></div></div>
+      <div id="balance" data-sans-titre="1" style="margin-top:12px"></div></section>
     <section class="card"><h2>Prélèvements du mois</h2><div class="list">
       ${M.fixes.map(x=>{ const etat = x.reel<=0 ? '<span class="tag wait">attendu</span>' : (x.prevu && x.reel>x.prevu*1.02 ? '<span class="tag over">au-dessus</span>' : '<span class="tag ok">prélevé</span>');
-        return `<div class="it"><div class="ico">${emoCat(x.c)}</div><div><div class="t">${esc(x.c.nom)}</div><div class="s">${etat}${x.date?' · '+x.date.slice(8,10)+'/'+x.date.slice(5,7):''}${finie(x.c.l)?'':(x.c.l.fin?' · jusqu\'au '+x.c.l.fin.split('-').reverse().join('/'):'')}</div></div>
-          <div class="m num">${eur2(x.reel)}<small>sur ${eur2(x.prevu)}</small></div></div>`; }).join('') || vide('Aucune dépense fixe : définis-les dans Profil → Répartition (type « Dépense fixe »).')}</div></section>
+        return `<button class="it" data-cat="${esc(x.c.id)}" ${bt}><div class="ico">${emoCat(x.c)}</div><div><div class="t">${esc(x.c.nom)}</div><div class="s">${etat}${x.date?' · '+x.date.slice(8,10)+'/'+x.date.slice(5,7):''}${finie(x.c.l)?'':(x.c.l.fin?' · jusqu\'au '+x.c.l.fin.split('-').reverse().join('/'):'')}</div></div>
+          <div class="m num">${eur2(x.reel)}<small>sur ${eur2(x.prevu)}</small></div></button>`; }).join('') || vide('Aucune dépense fixe : définis-les dans Profil → Catégories (type « Dépense fixe »).')}</div></section>
   </div>`;
 }
 
@@ -630,7 +628,7 @@ function renderBalance(){
       <text x="${x}" y="206" text-anchor="middle" font-size="14" fill="#555">${titre}</text>
       <text x="${x}" y="228" text-anchor="middle" font-size="19" font-weight="700" fill="#111">${eur(val)}</text>`;
   document.getElementById('balance').innerHTML = `
-    <h2>Répartition mensuelle estimée</h2>
+    ${document.getElementById('balance').dataset.sansTitre ? '' : '<h2>Répartition mensuelle estimée</h2>'}
     <svg id="balSvg" viewBox="0 0 560 290" role="img" aria-label="Balance revenus / dépenses : ${etat}">
       <path d="M262 270 L280 78 L298 270 Z" fill="#111"/>
       <rect x="220" y="268" width="120" height="10" rx="5" fill="#111"/>
@@ -745,7 +743,8 @@ function render(){
   if(!pret){ $('view').innerHTML = `<section class="card"><h2>Bienvenue</h2>${vide('Renseigne ton jeton Wallet pour afficher tes données.')}<div class="acts"><button class="pri" id="openSettings">Connexion Wallet</button></div></section>`; $('todoN').hidden = true; return; }
   const M = DERNIER_M = modele();
   $('todoN').textContent = M.aClasser.length; $('todoN').hidden = !M.aClasser.length;
-  $('view').innerHTML = ({accueil:vueAccueil, revenus:vueRevenus, fixes:vueFixes, enveloppes:vueEnveloppes, epargne:vueEpargne})[ONGLET](M);
+  $('view').innerHTML = ({accueil:vueAccueil, revenus:vueRevenus, enveloppes:vueEnveloppes, epargne:vueEpargne})[ONGLET](M);
+  if(ONGLET==='revenus') renderBalance();
 }
 
 /* Feuilles du bas */
@@ -807,6 +806,19 @@ function dessinerFeuille(){
     $('sheetTitle').textContent = `À classer (${M.aClasser.length})`;
     if(!$('opsList')) $('sheetBody').innerHTML = barreFiltres(M) + `<div class="fltRes" id="opsRes"></div><section class="card" id="opsList"></section>`;
     dessinerListe();
+  } else if(FEUILLE.type==='cat'){
+    const c = M.catById[FEUILLE.arg]; if(!c){ fermerFeuille(); return; }
+    const rev = c.type==='rev', ops = M.mvts.filter(o=>o.cat===c.id && o.r[1]>=M.A && o.r[1]<=M.B).sort((a,b)=>b.r[1].localeCompare(a.r[1]));
+    const reel = ops.reduce((s,o)=>s+(rev?o.r[2]:-o.r[2]),0), prevu = parMois(c.l);
+    const now = new Date(), hist = [2,1,0].map(k=>{ const kk = k+MOIS_SEL, a = iso(now.getFullYear(), now.getMonth()-kk, 1), b = iso(now.getFullYear(), now.getMonth()-kk+1, 0);
+      return {mois: new Date(now.getFullYear(), now.getMonth()-kk, 1).getMonth(), x: M.mvts.filter(o=>o.cat===c.id && o.r[1]>=a && o.r[1]<=b).reduce((s,o)=>s+(rev?o.r[2]:-o.r[2]),0)}; });
+    $('sheetTitle').textContent = emoCat(c) + ' ' + c.nom;
+    $('sheetBody').innerHTML = `<section class="card"><div class="stats num"><div class="stat"><span>${rev?'Reçu':'Payé'} ce mois</span><b>${eur2(reel)}</b></div>
+        ${c.type!=='libre'?`<div class="stat"><span>Prévu</span><b>${eur2(prevu)}</b></div>`:''}<div class="stat"><span>Mouvements</span><b>${ops.length}</b></div></div>
+        <div class="list" style="margin-top:8px">${hist.map(h=>`<div class="it"><div class="ico" style="font-size:12px;font-weight:700">${MOIS[h.mois]}</div>
+          <div>${prevu?`<div class="pb ${!rev&&h.x>prevu*1.02?'over':''}"><i style="width:${Math.min(100,h.x/prevu*100)}%"></i></div>`:''}</div><div class="m num">${eur(h.x)}${prevu?`<small>sur ${eur(prevu)}</small>`:''}</div></div>`).join('')}</div></section>
+      <h3 style="font-size:14px;color:var(--ink2);margin:14px 4px 6px">Mouvements du mois · change la catégorie pour reclasser</h3>
+      <section class="card">${ops.map(o=>ligneOp(M,o,false)).join('') || vide('Aucun mouvement ce mois-ci.')}</section>`;
   } else if(FEUILLE.type==='libre'){
     const x = M.libres.find(z=>z.c.id===FEUILLE.arg); if(!x){ fermerFeuille(); return; }
     $('sheetTitle').textContent = emoCat(x.c) + ' ' + x.c.nom;
@@ -863,6 +875,7 @@ $('view').addEventListener('click', e=>{
   if(t.dataset.open==='todo') return ouvrirFeuille('todo');
   if(t.dataset.env) return ouvrirFeuille('env', t.dataset.env);
   if(t.dataset.libre) return ouvrirFeuille('libre', t.dataset.libre);
+  if(t.dataset.cat) return ouvrirFeuille('cat', t.dataset.cat);
   if(t.dataset.info==='mob'){ const i = $('infoMob'); i.hidden = !i.hidden; return; }
   // Profil : poches et catégories
   if(t.id==='addPoche') CFG.poches.push({id:nouvelId(), nom:'Nouvelle poche', emo:'💰', coul:COULEURS[CFG.poches.length%COULEURS.length], initial:0, depuis:iso(new Date().getFullYear(), new Date().getMonth(), 1)});
@@ -1092,7 +1105,7 @@ if(location.hash.startsWith('#import=')){
 }
 
 ensureIds(); enregistrer();
-try{ const t = localStorage.getItem('budget.tab'); if(['accueil','revenus','fixes','enveloppes','equilibre','epargne','profil'].includes(t)) ONGLET = t; }catch(e){}
+try{ const t = localStorage.getItem('budget.tab'); if(['accueil','revenus','fixes','enveloppes','equilibre','epargne','profil'].includes(t)) ONGLET = t==='fixes' ? 'revenus' : t; }catch(e){}
 render();
 tirerFoyer();
 doSync(false);
