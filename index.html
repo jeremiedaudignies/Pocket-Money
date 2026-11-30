@@ -373,7 +373,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '2.17';
+const VERSION = '2.18';
 const LOGO = document.querySelector('link[rel="icon"]').href;
 const sansAccent = t => String(t ?? '').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const setStatus = t => { document.getElementById('status').textContent = t || ''; };
@@ -1028,18 +1028,19 @@ function tableau7j(M){
       return (aTraiter.length ? table(aTraiter) : vide('Tout est classé et validé ✓'))
         + (val.length ? `<details class="j7val" ${J7_OUVERT?'open':''}><summary>Classés (${val.length})</summary>${table(val)}</details>` : ''); })()}</section>`;
 }
+const soldeTexte = v => { const r = Math.round(v); return r>0 ? 'Excédent de '+eur(r) : r<0 ? 'Déficit de '+eur(-r) : 'Équilibre parfait !'; };
 function vueAccueil(M){
   const sorties = M.fixReel + M.envReel + M.epReel + M.libReel, reste = M.revReel - sorties, restePrevu = M.revPrevu - (M.fixPrevu + M.envPrevu + M.epPrevu);
   const der = M.fins[11];
   return `<div class="grid two">
-    <section class="card overview"><h2>Reste à vivre</h2>
+    <section class="card overview"><h2>Équilibre du budget</h2>
       <div class="hero">${(()=>{ const P = partiesDepenses(M), dP = [P[0].prevu||0, 0, P[2].prevu||0], dR = [P[0].reel, P[1].reel, P[2].reel], som = a => a.reduce((s,v)=>s+v,0);
           return `<div class="ravg"><div class="legpie">${PARTS_RAV.map(([t,c])=>`<span><i style="background:${c}"></i>${t}</span>`).join('')}</div><div><h3>Prévisionnel</h3>${camembert(M.revPrevu, dP, 'Prévisionnel')}${balanceSVG(M.revPrevu, som(dP), 'Revenus', 'Dépenses')}<div class="bstat num">${etatBalance(M.revPrevu, som(dP))}</div></div>
             <div><h3>Réalisé</h3>${camembert(M.revReel, dR, 'Réalisé')}${balanceSVG(M.revReel, som(dR), 'Revenus', 'Dépenses')}<div class="bstat num">${etatBalance(M.revReel, som(dR))}</div></div></div>`; })()}
         <table class="rav num"><thead><tr><th></th><th>Prévisionnel</th><th>Réalisé</th></tr></thead><tbody>
           ${(()=>{ const P = partiesDepenses(M); return [['rev','Revenus',M.revPrevu,M.revReel,1],['dep','Dépenses pilotables',P[0].prevu,P[0].reel,0,1],['dep','Dépenses imprévues',null,P[1].reel],['dep','Dépenses fixes',P[2].prevu,P[2].reel]]; })().map(([k,t,p,r,pos,sep])=>
             `<tr class="${sep?'sep':''}"><td><button class="lien" data-typeops="${k}">${t}</button></td><td>${p==null?'<span class="hint">—</span>':eur(p)}</td><td class="${pos?'pos':''}"><b>${eur(r)}</b></td></tr>`).join('')}
-          <tr class="tot"><td>Reste à vivre</td><td class="${restePrevu<0?'neg':''}">${eur(restePrevu)}</td><td class="${reste<0?'neg':'pos'}"><b>${eur(reste)}</b></td></tr>
+          <tr class="tot"><td>Total</td><td class="${restePrevu<0?'neg':''}">${soldeTexte(restePrevu)}</td><td class="${reste<0?'neg':'pos'}"><b>${soldeTexte(reste)}</b></td></tr>
         </tbody></table>
         </div>
       ${M.aClasser.length ? `<p class="hint">⚠️ ${M.aClasser.length} mouvement(s) non classé(s) ne sont pas comptés : voir « À traiter » plus bas.</p>` : ''}</section>
