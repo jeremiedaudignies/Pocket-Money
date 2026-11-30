@@ -299,9 +299,9 @@ body.app-ready>#previewNotice{display:none}
     <div class="hello" id="hello"></div>
     <button class="todoBtn" id="openTodo" aria-label="Mouvements à classer">À classer <b id="todoN" hidden>0</b></button>
   </div>
-  <div class="month" id="monthBar"><button id="mPrev" aria-label="Mois précédent">‹</button><span id="mLabel"></span><button id="mNext" aria-label="Mois suivant">›</button><button id="mNow" title="Revenir au mois courant">Ce mois-ci</button></div>
+  <div class="month" id="monthBar"><button id="mPrev" aria-label="Mois précédent">‹</button><span id="mLabel"></span><button id="mNext" aria-label="Mois suivant">›</button><button id="mNow" title="Afficher le prévisionnel du mois suivant">Mois prochain (prévisionnel)</button></div>
   <div class="status" id="status" role="status" aria-live="polite"></div>
-  <div class="page-head"><div><div class="eyebrow">VOTRE BUDGET, EN CLAIR</div><h1 id="pageTitle">Vue d’ensemble</h1><p id="pageSubtitle">Les repères essentiels pour votre mois.</p></div></div><main id="view" tabindex="-1"></main>
+<main id="view" tabindex="-1"></main>
 </div>
 
 <nav class="tabbar" aria-label="Navigation principale"><div class="brand"><span class="nav-brand-mark">P</span>Pocket-Money</div><div role="tablist" aria-label="Rubriques">
@@ -359,7 +359,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '2.3';
+const VERSION = '2.4';
 const LOGO = document.querySelector('link[rel="icon"]').href;
 const sansAccent = t => String(t ?? '').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const setStatus = t => { document.getElementById('status').textContent = t || ''; };
@@ -1001,7 +1001,7 @@ function tableau7j(M){
 function vueAccueil(M){
   const sorties = M.fixReel + M.envReel + M.epReel + M.libReel, reste = M.revReel - sorties, restePrevu = M.revPrevu - (M.fixPrevu + M.envPrevu + M.epPrevu);
   const der = M.fins[11];
-  return `<div class="quickstats num"><div class="quickstat"><span>Revenus reçus</span><strong>${eur(M.revReel)}</strong><small>Pour le mois sélectionné</small></div><div class="quickstat"><span>Dépenses comptabilisées</span><strong>${eur(sorties)}</strong><small>Opérations classées</small></div><div class="quickstat"><span>Reste à prélever</span><strong>${eur(M.fixes.reduce((s,x)=>s+Math.max(0,x.prevu-x.reel),0))}</strong><small>Dépenses récurrentes et crédits</small></div></div><div class="grid two">
+  return `<div class="grid two">
     <section class="card overview"><h2>Reste à vivre</h2>
       <div class="hero">${anneau(sorties, M.revReel, eur(reste), 'reste à vivre', reste<0?'var(--warn)':'var(--pri)')}
         <table class="rav num"><thead><tr><th></th><th>Prévisionnel</th><th>Réalisé</th></tr></thead><tbody>
@@ -1021,14 +1021,6 @@ function vueAccueil(M){
         <div class="stat"><span>🧺 Poche de dépenses</span><b>${eur(M.ldd[11])} <small class="hint">/ ${eur(M.plafLdd)}</small></b></div></div>
       ${courbes(M.fins, [{nom:'Mobilisable', v:M.mob, c:'#0e7c66', fill:'rgba(14,124,102,.08)'}, {nom:'Épargne de sécurité', v:M.secu, c:'#3d7dd8'}, {nom:'Poche de dépenses', v:M.ldd, c:'#e09f3e'}],
         [M.plafSecu && {nom:'Plafond sécurité', v:M.plafSecu, c:'#3d7dd8'}, M.plafLdd && {nom:'Plafond LDD', v:M.plafLdd, c:'#e09f3e'}].filter(Boolean))}</section>
-    <section class="card"><h2>Provisions du mois <button class="more" data-tab-go="enveloppes">Tout voir ›</button></h2>
-      ${M.poches.filter(x=>x.env.length).slice(0,4).map(x=>{ const over = x.budget && x.depense>x.budget;
-        return `<div class="it"><div class="ico" style="background:${x.p.coul}">${esc(x.p.emo)}</div><div><div class="t">${esc(x.p.nom)}</div><div class="pb ${over?'over':''}"><i style="width:${x.budget?Math.min(100,x.depense/x.budget*100):0}%"></i></div></div>
-          <div class="m num">${eur(x.budget - x.depense)}<small>restant</small></div></div>`; }).join('') || vide('Rattache des catégories « Provision » à tes poches (Profil → Catégories).')}</section>
-    <section class="card"><h2>Dépenses récurrentes et crédits <button class="more" data-tab-go="revenus">Tout voir ›</button></h2>
-      <div class="stats num"><div class="stat"><span>Dépenses récurrentes</span><b>${eur(M.recReel)} <small class="hint">/ ${eur(M.recPrevu)}</small></b></div>
-      <div class="stat"><span>Crédits</span><b>${eur(M.credReel)} <small class="hint">/ ${eur(M.credPrevu)}</small></b></div>
-      <div class="stat sep"><span>Reste à prélever</span><b>${eur(M.fixes.reduce((s,x)=>s+Math.max(0,x.prevu-x.reel),0))}</b></div></div></section>
     ${tableau7j(M)}
   </div>`;
 }
@@ -1319,16 +1311,13 @@ const editeurProvision = i => { const p = CFG.poches[i]; return `<div class="pr"
    ------------------------------------------------------------------ */
 let DERNIER_M = null;
 function render(){
-  const titles={accueil:['Vue d’ensemble','Les repères essentiels pour votre mois.'],revenus:['Revenus & dépenses','Vos entrées d’argent et vos charges récurrentes.'],enveloppes:['Provisions','Un budget pour chaque besoin du quotidien.'],epargne:['Épargne & projets','Vos réserves et vos objectifs, au même endroit.'],prev:['Prévisionnel','Organisez vos catégories et votre budget de référence.'],profil:['Mon profil','Personnalisation et administration de cet appareil.']};
-  const title=titles[ONGLET]||titles.accueil;
-  $('pageTitle').textContent=title[0]; $('pageSubtitle').textContent=title[1];
-  $('mNow').disabled=MOIS_SEL===0;
+  $('mNow').textContent = MOIS_SEL===-1 ? 'Revenir au mois en cours' : 'Mois prochain (prévisionnel)';
 
   ensureIds(); REGLES = null; ARBRE = null;
   { const d = new Date(); YM_BUDGET = new Date(d.getFullYear(), d.getMonth()-MOIS_SEL, 1).toISOString().slice(0,7); const x = new Date(d.getFullYear(), d.getMonth()-MOIS_SEL, 15); YM_BUDGET = x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0'); }
   const now = new Date(), dm = new Date(now.getFullYear(), now.getMonth()-MOIS_SEL, 1);
   $('mLabel').textContent = MOIS_LONG[dm.getMonth()] + ' ' + dm.getFullYear();
-  $('mNext').disabled = MOIS_SEL===0;
+  $('mNext').disabled = MOIS_SEL<=0;
   $('hello').innerHTML = `Bonjour${CFG.prenom ? ' '+esc(CFG.prenom) : ''},<span class="ver"><img src="${LOGO}" alt="">Pocket-Money v${VERSION}</span><small>${CACHE && CACHE.lastSync ? 'mis à jour le '+new Date(CACHE.lastSync).toLocaleDateString('fr-FR')+' à '+new Date(CACHE.lastSync).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}) : 'pas encore synchronisé'}</small>`;
   document.querySelectorAll('.tabbar button').forEach(b=>b.setAttribute('aria-selected', b.dataset.tab===ONGLET));
   $('monthBar').hidden = ONGLET==='profil' || ONGLET==='prev';
@@ -1982,7 +1971,7 @@ if(location.hash.startsWith('#import=')){
 
 
 /* Interface : navigation, filtres et accessibilité ; aucun calcul financier. */
-$('mNow').addEventListener('click',()=>{MOIS_SEL=0;render();});
+$('mNow').addEventListener('click',()=>{MOIS_SEL = MOIS_SEL===-1 ? 0 : -1; render();});
 $('navSettings').addEventListener('click',ouvrirReglages);
 $('settingsCloseTop').addEventListener('click',()=> $('closeSettings').click());
 $('wipe').addEventListener('click',e=>{if(!confirm('Effacer le jeton et les données de cet appareil ? Exportez vos réglages avant de continuer.')){e.stopImmediatePropagation();e.preventDefault();}},true);
