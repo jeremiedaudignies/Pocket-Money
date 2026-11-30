@@ -361,6 +361,7 @@ body.app-ready>#previewNotice{display:none}
 
 /* Bonjour + version dans le menu latéral (PC) */
 .nav-user{display:none}
+@media (max-width:1049px){ .tabbar .nav-user{display:none!important} }
 @media (min-width:1050px){
  .top .avatar,.top .hello{display:none!important} .top{border-bottom:0!important;padding-bottom:0!important;justify-content:flex-end}
  .nav-user{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px;margin:0 0 18px;cursor:pointer;font:inherit;color:inherit;min-height:0}
@@ -459,7 +460,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '2.30';
+const VERSION = '2.31';
 const LOGO = document.querySelector('link[rel="icon"]').href;
 const sansAccent = t => String(t ?? '').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const setStatus = t => { document.getElementById('status').textContent = t || ''; };
