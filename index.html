@@ -739,7 +739,7 @@ function ligneOp(M, o, todo){
     <span class="d">${r[1].slice(8,10)}/${r[1].slice(5,7)}${r[1].slice(0,4)!==String(new Date().getFullYear())?'/'+r[1].slice(2,4):''}</span>
     <span class="t">${titreOp(M, o.id, r)}</span>
     <span class="m ${r[2]>0?'pos':''}">${r[2]>0?'+':''}${eur2(r[2])}</span>
-    ${todo ? `<div class="act">${selecteurCat('selCat', '', o.qui || undefined)}
+    ${!estAdmin() ? (todo ? `<div class="vue"><span class="tagc">À classer</span></div>` : resumeClassement(M, o)) : todo ? `<div class="act">${selecteurCat('selCat', '', o.qui || undefined)}
         <input class="code" value="${esc(suggestionCode(r))}" aria-label="Code NOM" placeholder="Code NOM"><button class="okCat pri">OK</button>
         ${champNote(o.id)}
         <div class="mtch"><label class="man"><input type="radio" name="mt-${esc(o.id)}" class="mtVar" checked> Montant variable</label>
@@ -753,7 +753,7 @@ const nomClassement = (M, id) => id===INTERNE ? 'Transfert interne' : id===PRELC
 function origine(o){ const s = o.src || {};
   return s.type==='code' ? `code « ${esc(s.code.toUpperCase())} »` : s.type==='montant' ? `code « ${esc(s.code.toUpperCase())} » = ${eur2(Math.abs(s.cts)/100)}` : s.type==='manuel' ? 'classement manuel' : 'automatique'; }
 const resumeClassement = (M, o) => `<div class="vue"><span class="chem">${esc(nomClassement(M, o.cat))}</span>${o.qui?`<span>👤 ${esc(o.qui)}</span>`:''}<span class="src">${origine(o)}</span>
-  <button type="button" class="crayon" data-edit="${esc(o.id)}" title="Modifier : catégorie, pour qui, code NOM, commentaire">✏️</button></div>`;
+  ${estAdmin() ? `<button type="button" class="crayon" data-edit="${esc(o.id)}" title="Modifier : catégorie, pour qui, code NOM, commentaire">✏️</button>` : ''}</div>`;
 function formEdition(M, o){
   const s = o.src || {}, code = (s.type==='code' || s.type==='montant') ? s.code.toUpperCase() : suggestionCode(o.r);
   const autres = (s.type==='code' || s.type==='montant') ? M.mvts.filter(x=>x.id!==o.id && x.src && x.src.type===s.type && x.src.code===s.code && x.src.cat===s.cat && (s.type!=='montant' || x.src.cts===s.cts)).length : 0;
@@ -863,7 +863,7 @@ function tableau7j(M){
   const nomCat = id => id===INTERNE ? 'Transfert interne' : id===PRELCARTE ? 'Prélèvement des cartes' : M.catById[id] ? etiquetteCat(M.catById[id]) : '';
   const nonVal = L.filter(o=>o.cat && !(CFG.valide||{})[o.id]).length;
   return `<section class="card full"><h2>À traiter <span class="sub" style="margin-left:8px">${nbAClasser ? `<b class="neg">${nbAClasser} à classer</b> · ` : ''}${nonVal} à valider · 7 derniers jours + non classés</span>
-      ${nonVal ? `<button class="more" data-valtout="1">Tout valider ✓</button>` : ''}</h2>
+      ${nonVal && estAdmin() ? `<button class="more" data-valtout="1">Tout valider ✓</button>` : ''}</h2>
     ${(()=>{ const val = L.filter(o=>o.cat && (CFG.valide||{})[o.id]), aTraiter = L.filter(o=>!(o.cat && (CFG.valide||{})[o.id]));
       const table = liste => `<table class="j7"><thead><tr><th>Date</th><th>Intitulé</th><th>Catégorie</th><th>Pour qui</th><th style="text-align:right">Montant</th><th></th></tr></thead><tbody>
       ${liste.map(o=>{ const r = o.r, n = noteOp(o.id), v = (CFG.valide||{})[o.id];
@@ -872,7 +872,7 @@ function tableau7j(M){
           <td class="cat">${o.cat ? esc(nomCat(o.cat)) : '<span class="tagc">À classer</span>'}${o.qui ? `<small>👤 ${esc(o.qui)}</small>` : ''}</td>
           <td class="qui">${esc(o.qui||'')}</td>
           <td class="mt ${r[2]>0?'pos':''}">${r[2]>0?'+':''}${eur2(r[2])}</td>
-          <td class="ac">${o.cat ? `<button class="ok" data-valide="${esc(o.id)}" title="${v?'Annuler la validation':'Valider le classement'}">✓</button>` : ''}<button data-editop="${esc(o.id)}" title="Modifier le classement">✏️</button></td></tr>`; }).join('')}
+          <td class="ac">${!estAdmin() ? (v ? '✓' : '') : o.cat ? `<button class="ok" data-valide="${esc(o.id)}" title="${v?'Annuler la validation':'Valider le classement'}">✓</button>` : ''}${estAdmin() ? `<button data-editop="${esc(o.id)}" title="Modifier le classement">✏️</button>` : ''}</td></tr>`; }).join('')}
       </tbody></table>`;
       if(!L.length) return vide('Aucun mouvement ces 7 derniers jours.');
       return (aTraiter.length ? table(aTraiter) : vide('Tout est classé et validé ✓'))
@@ -1261,7 +1261,7 @@ function dessinerFeuille(){
   $('sheetBg').querySelector('.sheetBox').classList.toggle('large', ['todo','type','cat','libre','env','op'].includes(FEUILLE.type));
   if(FEUILLE.type==='todo'){
     $('sheetTitle').textContent = `À classer (${M.aClasser.length})`;
-    if(!$('opsList')) $('sheetBody').innerHTML = barreFiltres(M) + `<div class="fltRes" id="opsRes"></div><section class="card" id="opsList"></section>`;
+    if(!$('opsList')) $('sheetBody').innerHTML = (estAdmin() ? '' : `<p class="ro-banner card" style="margin:0 0 10px">🔒 <b>Lecture seule</b> — le classement est réservé à l'appareil administrateur (Profil → Administrateur).</p>`) + barreFiltres(M) + `<div class="fltRes" id="opsRes"></div><section class="card" id="opsList"></section>`;
     dessinerListe();
   } else if(FEUILLE.type==='poche'){
     const i = CFG.poches.findIndex(p=>p.id===FEUILLE.arg); if(i<0 || !estAdmin()){ fermerFeuille(); return; }
@@ -1361,6 +1361,7 @@ $('view').addEventListener('click', e=>{
     (l.reglesMontant||[]).splice(+t.dataset.cmont, 1); enregistrer(); redessinerCodes(k, i, false); return; }
   if(t.dataset.ccode!==undefined){ const cell = t.closest('.chips'), k = cell.dataset.r, i = +cell.dataset.i, l = budget()[k][i];
     const codes = listeCodes(l); codes.splice(+t.dataset.ccode, 1); l.cle = codes.join(', '); enregistrer(); redessinerCodes(k, i, false); return; }
+  if((t.dataset.valide || t.dataset.valtout || t.dataset.editop) && !estAdmin()) return;
   if(t.dataset.valide){ majOp('valide', t.dataset.valide, (CFG.valide||{})[t.dataset.valide] ? null : 1); enregistrer(); render(); return; }
   if(t.dataset.valtout){ CFG.valide ||= {}; const lim = new Date(Date.now()-7*864e5).toISOString().slice(0,10);
     (DERNIER_M?.mvts||[]).filter(o=>o.r[1]>=lim && o.cat).forEach(o=>majOp('valide', o.id, 1)); enregistrer(); render(); return; }
@@ -1455,7 +1456,7 @@ $('view').addEventListener('change', e=>{
 });
 // Catégorisation (feuille du bas)
 $('sheetBody').addEventListener('click', e=>{
-  if(!e.target.classList.contains('okCat')) return;
+  if(!e.target.classList.contains('okCat') || !estAdmin()) return;
   { const pq = e.target.closest('.op')?.querySelector('.selPQ'); if(pq) retenirPQ(pq.value); }
   const row = e.target.closest('.op'), id = row.dataset.id, cat = row.querySelector('.selCat').value;
   const code = row.querySelector('.manuel').checked ? '' : row.querySelector('.code').value.trim();
@@ -1490,11 +1491,12 @@ $('sheetBody').addEventListener('input', e=>{
 $('sheetBody').addEventListener('keydown', e=>{ if(e.key==='Enter' && e.target.classList.contains('note')){ e.preventDefault(); e.target.blur(); } });
 $('sheetBody').addEventListener('click', e=>{ const b = e.target.closest('button[data-cat]'); if(b) ouvrirFeuille('cat', b.dataset.cat); });
 $('sheetBody').addEventListener('click', e=>{
+  if(!estAdmin() && (e.target.closest('[data-edit]') || e.target.classList.contains('edSave'))) return;
   const ed = e.target.closest('[data-edit]'); if(ed){ EDITION.add(ed.dataset.edit); redessinerListes(); return; }
   if(e.target.classList.contains('edCancel')){ EDITION.delete(e.target.closest('.op').dataset.id); redessinerListes(); return; }
   if(e.target.classList.contains('edSave')) enregistrerEdition(e.target.closest('.op'));
 });
-$('sheetBody').addEventListener('click', e=>{ const vf = e.target.dataset?.valideFerme; if(vf){ majOp('valide', vf, 1); enregistrer(); fermerFeuille(); render(); return; } });
+$('sheetBody').addEventListener('click', e=>{ const vf = e.target.dataset?.valideFerme; if(vf && estAdmin()){ majOp('valide', vf, 1); enregistrer(); fermerFeuille(); render(); return; } });
 $('sheetBody').addEventListener('click', e=>{ if(e.target.id==='plusOps'){ LIMITE += 200; dessinerListe(); } });
 $('sheetBody').addEventListener('change', e=>{
   if(e.target.classList.contains('selGrp') || e.target.classList.contains('selPQ')){ ARBRE = null;
@@ -1510,6 +1512,7 @@ $('sheetBody').addEventListener('change', e=>{
     if((f==='du'||f==='au') && e.target.value && FILTRE.mois==='3m'){ FILTRE.mois = ''; $('fMois').value = ''; }
     dessinerListe(); return; }
   if(e.target.classList.contains('manuel')){ const c = e.target.closest('.op').querySelector('.code'); c.disabled = e.target.checked; c.style.opacity = e.target.checked ? .4 : 1; return; }
+  if(!estAdmin() && (e.target.classList.contains('note') || e.target.classList.contains('chgCat') || e.target.classList.contains('selPQ'))) return;
   if(e.target.classList.contains('note')){ const op = e.target.closest('.op'), id = op.dataset.id, v = e.target.value.trim();
     majOp('notes', id, v); enregistrer();
     const M = DERNIER_M, o = M && M.mvts.find(x=>x.id===id); if(o) op.querySelector('.t').innerHTML = titreOp(M, id, o.r); return; }
