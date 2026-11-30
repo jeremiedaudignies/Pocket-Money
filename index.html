@@ -364,7 +364,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '2.14';
+const VERSION = '2.15';
 const LOGO = document.querySelector('link[rel="icon"]').href;
 const sansAccent = t => String(t ?? '').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const setStatus = t => { document.getElementById('status').textContent = t || ''; };
@@ -1528,7 +1528,7 @@ function dessinerFeuille(){
       $('sheetTitle').textContent = 'Dépenses · ' + nomMois;
       const tete = (g) => `<button class="it nomg" data-grp="${esc(g.k)}"><div class="ico">${esc(g.emo)}</div><div class="t">${esc(g.nom)}</div></button>`;
       const celluleP = (g, P) => P.k==='impr' ? `<div class="cel">${tete(g)}<div class="m num hint">—</div></div>`
-        : edit && g.lignes.length ? `<div class="cel ed">${tete(g)}<div class="lignesEd">${g.lignes.map(c=>`<label><span>${esc(c.nom)}</span><input type="number" inputmode="decimal" step="any" data-bm="${esc(c.id)}" value="${Math.round(montantLigne(c.l)*100)/100}"></label>`).join('')}</div></div>`
+        : edit && g.lignes.length ? `<div class="cel ed">${tete(g)}<div class="m num" title="Sous-total prévu de la catégorie">${eur2(g.p||0)}</div><div class="lignesEd">${g.lignes.map(c=>`<label><span>${esc(c.nom)}</span><input type="number" inputmode="decimal" step="any" data-bm="${esc(c.id)}" value="${Math.round(montantLigne(c.l)*100)/100}"></label>`).join('')}</div></div>`
         : `<div class="cel">${tete(g)}<div class="m num">${g.p ? eur2(g.p) : '—'}</div></div>`;
       const celluleR = (g, P) => `<div class="cel">${tete(g)}<div class="m num">${g.r || (g.p && P.k!=='impr') ? eur2(g.r||0) : '—'}</div>${P.k==='impr' ? '' : barreRestant(g.p, g.r)}${blocMouvements(M, g.ops, 'g|'+g.part+'|'+g.k)}</div>`;
       FEUILLE.ordre ||= {};
