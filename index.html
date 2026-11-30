@@ -195,6 +195,7 @@
   .cpt{width:100%;border-collapse:collapse;font-size:14px} .cpt th{font-size:11px;color:var(--ink3);font-weight:600;text-align:left;padding:0 6px 6px}
   .cpt td{padding:8px 6px;border-top:1px solid var(--line);vertical-align:middle} .cpt td small{color:var(--ink3)} .cpt select{min-height:36px;padding:4px 8px;font-size:13px;max-width:220px}
   .cpt tr.ign td{opacity:.5}
+  .soldesR{margin-top:12px;font-size:13px} .soldesR > div{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--line)} .soldesR small{color:var(--ink3)} .soldesR .totR{border-top:2px solid var(--line);font-weight:700}
   .segR{display:flex;flex-wrap:wrap;gap:4px;background:#eef0f2;border-radius:12px;padding:4px;margin:-6px 0 12px} .segR button{flex:1 1 auto;border:0;background:none;border-radius:9px;padding:7px 10px;font-size:12px;font-weight:600;color:var(--ink2);min-height:0;cursor:pointer}
   .segR button[aria-selected="true"]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
   .cpts{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
@@ -375,7 +376,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '2.20';
+const VERSION = '2.21';
 const LOGO = document.querySelector('link[rel="icon"]').href;
 const sansAccent = t => String(t ?? '').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const setStatus = t => { document.getElementById('status').textContent = t || ''; };
@@ -1044,14 +1045,12 @@ function carteRichesse(M){
   const series = RICH_VUE==='enf' ? M.parEnfant.map((e,i)=>({nom:e.nom.replace(/^LCL\s+(Compte\s+)?/i,''), v:e.v, c:['#3d7dd8','#e0569a','#e09f3e'][i%3]}))
     : [{nom:v.t, v: RICH_VUE==='cpt' ? M.mob : RICH_VUE==='plac' ? M.nonmob : add(M.mob, M.nonmob, M.enfants), c:'#0e7c66', fill:'rgba(14,124,102,.08)'}];
   const total = det.reduce((s,x)=>s+x.v,0);
-  return `<section class="card"><h2>Richesse <button class="more" data-info="mob">Détail</button></h2>
+  return `<section class="card"><h2>Richesse</h2>
       <div class="segR" role="tablist">${Object.entries(V).map(([k,x])=>`<button role="tab" aria-selected="${k===RICH_VUE}" data-richvue="${k}">${x.t}</button>`).join('')}</div>
       <div class="big num">${eur(total)}</div><div class="sub">${finTexte(M.fins[11])}${RICH_VUE==='cpt' || RICH_VUE==='tot' ? ' · débits différés CB déduits' : ''}</div>
-      <div class="hint" id="infoMob" hidden><div class="list num" style="margin:4px 0">${det.map(x=>
-          `<div style="display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-top:1px solid var(--line)"><span>${esc(x.nom)}${x.manuel?' ✎':''} <small style="color:var(--ink3)">· ${esc((ROLES[x.role]||x.role).replace(/ \(.*\)/,''))}</small></span><b>${eur(x.v)}</b></div>`).join('') || vide('Aucun compte.')}
-        <div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px solid var(--line)"><span>Total</span><b>${eur(total)}</b></div></div>
-        ✎ = solde réel saisi (Réglages → Comptes).</div>
-      ${courbes(M.fins, series)}</section>`;
+      ${courbes(M.fins, series)}
+      <div class="soldesR num">${det.map(x=>`<div><span>${esc(x.nom)}${x.manuel?' <small title="solde réel saisi">✎</small>':''} <small>· ${esc((ROLES[x.role]||x.role).replace(/ \(.*\)/,''))}</small></span><b class="${x.v<0?'neg':''}">${eur(x.v)}</b></div>`).join('') || vide('Aucun compte.')}
+        <div class="totR"><span>Total</span><b>${eur(total)}</b></div></div></section>`;
 }
 const soldeTexte = v => { const r = Math.round(v); return r>0 ? 'Excédent de '+eur(r) : r<0 ? 'Déficit de '+eur(-r) : 'Équilibre parfait !'; };
 function vueAccueil(M){
