@@ -364,7 +364,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '2.12';
+const VERSION = '2.13';
 const LOGO = document.querySelector('link[rel="icon"]').href;
 const sansAccent = t => String(t ?? '').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const setStatus = t => { document.getElementById('status').textContent = t || ''; };
@@ -1164,11 +1164,11 @@ function balanceSVG(gv, dv, gl, dl, petit, sansAlerte){
       <g style="transform-origin:110px 90px;transform:rotate(${-angle}deg)">${plateau(110,gl,g)}</g><g style="transform-origin:450px 90px;transform:rotate(${-angle}deg)">${plateau(450,dl,d)}</g></g></svg>`;
 }
 const etatBalance = (a, b) => { const d = Math.round(a) - Math.round(b); return `<b class="${d>=0?'pos':'neg'}">${d<0?'⚠️ ':''}${d===0 ? 'Équilibre' : d>0 ? 'Excédent' : 'Déficit'} : ${d>0?'+':''}${eur(d)}</b>`; };
-// Barre « budget restant » : verte quand il reste beaucoup, rouge quand il ne reste presque rien
+// Barre « consommé » : part du prévu déjà prélevée (0 % tant que rien n'est passé), du vert vers le rouge en approchant de 100 %
 function barreRestant(p, r){
   if(!p) return '';
-  const reste = p - r, pct = Math.round(reste/p*100), ratio = Math.max(0, Math.min(1, reste/p)), teinte = Math.round(120*ratio);
-  return `<div class="rest" title="Budget restant : ${eur(reste)}"><div class="rb"><i style="width:${Math.max(reste>0?3:100, ratio*100)}%;background:${reste<0?'hsl(0,70%,48%)':`hsl(${teinte},62%,42%)`}"></i></div><span class="num ${reste<0?'neg':''}">${pct} %</span></div>`;
+  const pct = Math.round(r/p*100), ratio = Math.max(0, Math.min(1, r/p)), teinte = Math.round(120*(1-ratio));
+  return `<div class="rest" title="Consommé : ${eur(r)} sur ${eur(p)} · reste ${eur(p-r)}"><div class="rb"><i style="width:${ratio*100}%;background:${r>p?'hsl(0,70%,48%)':`hsl(${teinte},62%,42%)`}"></i></div><span class="num ${r>p?'neg':''}">${pct} %</span></div>`;
 }
 function renderBalance(){
   if(!document.getElementById('balance')) return;
@@ -1530,7 +1530,7 @@ function dessinerFeuille(){
       const celluleP = (g, P) => P.k==='impr' ? `<div class="cel">${tete(g)}<div class="m num hint">—</div></div>`
         : edit && g.lignes.length ? `<div class="cel ed">${tete(g)}<div class="lignesEd">${g.lignes.map(c=>`<label><span>${esc(c.nom)}</span><input type="number" inputmode="decimal" step="any" data-bm="${esc(c.id)}" value="${Math.round(montantLigne(c.l)*100)/100}"></label>`).join('')}</div></div>`
         : `<div class="cel">${tete(g)}<div class="m num">${g.p ? eur2(g.p) : '—'}</div></div>`;
-      const celluleR = (g, P) => `<div class="cel">${tete(g)}<div class="m num">${g.r ? eur2(g.r) : '—'}</div>${P.k==='impr' ? '' : barreRestant(g.p, g.r)}${blocMouvements(M, g.ops, 'g|'+g.part+'|'+g.k)}</div>`;
+      const celluleR = (g, P) => `<div class="cel">${tete(g)}<div class="m num">${g.r || (g.p && P.k!=='impr') ? eur2(g.r||0) : '—'}</div>${P.k==='impr' ? '' : barreRestant(g.p, g.r)}${blocMouvements(M, g.ops, 'g|'+g.part+'|'+g.k)}</div>`;
       FEUILLE.ordre ||= {};
       const partie = P => { let L = P.groupes.filter(g=>g.p>0 || g.ops.length).sort((a,b)=>Math.max(b.p,b.r)-Math.max(a.p,a.r));
         const o = FEUILLE.ordre[P.k]; if(o) L.sort((a,b)=>(o.indexOf(a.k)<0?1e9:o.indexOf(a.k))-(o.indexOf(b.k)<0?1e9:o.indexOf(b.k))); else FEUILLE.ordre[P.k] = L.map(g=>g.k);
