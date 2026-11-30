@@ -52,6 +52,11 @@
   button.stat.lien{width:100%;background:none;border:0;border-radius:6px;padding:2px 4px;margin:0 -4px;font:inherit;color:inherit;cursor:pointer;text-align:left}
   button.stat.lien:hover{background:rgba(14,124,102,.06)} button.stat.lien span{text-decoration:underline dotted;text-underline-offset:3px}
   button.stat.sep{border-top:1px dashed var(--line)!important;border-radius:0;margin-top:4px;padding-top:7px}
+  @media (max-width:600px){ .hero:has(.rav){flex-direction:column;align-items:stretch} .hero:has(.rav) svg{align-self:center} }
+  .rav{width:100%;border-collapse:collapse;font-size:14px} .rav th{font-size:11px;color:var(--ink3);font-weight:600;text-align:right;padding:0 0 6px}
+  .rav td{padding:5px 0;text-align:right;white-space:nowrap} .rav td:first-child{text-align:left;white-space:normal;padding-right:8px} .rav td:nth-child(2){color:var(--ink2);padding-right:12px}
+  .rav tr.sep td{border-top:1px dashed var(--line);padding-top:8px} .rav tr.tot td{border-top:2px solid var(--line);padding-top:8px;font-weight:700}
+  .rav button.lien{background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
   .stat.sep{border-top:1px dashed var(--line);margin-top:4px;padding-top:7px}
   .full{grid-column:1 / -1}
   .j7val{margin-top:10px} .j7val summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--ink2);padding:6px 0;list-style:revert}
@@ -859,14 +864,12 @@ function vueAccueil(M){
     ${tableau7j(M)}
     <section class="card"><h2>Reste à vivre</h2>
       <div class="hero">${anneau(sorties, M.revReel, eur(reste), 'reste à vivre', reste<0?'var(--warn)':'var(--pri)')}
-        <div class="stats num">
-          <button class="stat lien" data-typeops="rev"><span>Revenus</span><b class="pos">${eur(M.revReel)}</b></button>
-          <button class="stat lien" data-typeops="fixe"><span>Dépenses récurrentes</span><b>${eur(M.recReel)}</b></button>
-          <button class="stat lien" data-typeops="credit"><span>Crédits</span><b>${eur(M.credReel)}</b></button>
-          <button class="stat sep lien" data-typeops="env"><span>Provisions</span><b>${eur(M.provReel)}</b></button>
-          <button class="stat lien" data-typeops="epargne"><span>Épargne versée</span><b>${eur(M.epReel)}</b></button>
-          <button class="stat sep lien" data-typeops="libre"><span>Dépenses variables / imprévues</span><b>${eur(M.varReel)}</b></button>
-          <div class="stat sep"><span>Prévu (Répartition)</span><b class="${restePrevu<0?'neg':''}">${eur(restePrevu)}</b></div>
+        <table class="rav num"><thead><tr><th></th><th>Prévisionnel</th><th>Réalisé</th></tr></thead><tbody>
+          ${[['rev','Revenus',M.revPrevu,M.revReel,1],['fixe','Dépenses récurrentes',M.recPrevu,M.recReel],['credit','Crédits',M.credPrevu,M.credReel],
+             ['env','Provisions',M.envPrevu,M.provReel,0,1],['epargne','Épargne',M.epPrevu,M.epReel],['libre','Dépenses variables / imprévues',null,M.varReel,0,1]].map(([k,t,p,r,pos,sep])=>
+            `<tr class="${sep?'sep':''}"><td><button class="lien" data-typeops="${k}">${t}</button></td><td>${p==null?'<span class="hint">—</span>':eur(p)}</td><td class="${pos?'pos':''}"><b>${eur(r)}</b></td></tr>`).join('')}
+          <tr class="tot"><td>Reste à vivre</td><td class="${restePrevu<0?'neg':''}">${eur(restePrevu)}</td><td class="${reste<0?'neg':'pos'}"><b>${eur(reste)}</b></td></tr>
+        </tbody></table>
         </div></div>
       ${M.aClasser.length ? `<p class="hint">⚠️ ${M.aClasser.length} mouvement(s) non classé(s) ne sont pas comptés : voir « À traiter » ci-dessus.</p>` : ''}</section>
     <section class="card"><h2>Richesse mobilisable <button class="more" data-info="mob">Détail</button></h2>
