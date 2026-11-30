@@ -83,6 +83,7 @@
   /* Enveloppes */
   .envs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
   @media (min-width:820px){ .envs{grid-template-columns:repeat(4,minmax(0,1fr))} }
+  @media (min-width:1050px){ .envs{grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:10px} .env{padding:12px!important} .env .n{font-size:13.5px!important} .env .l{font-size:12px!important} }
   .env{border:0;text-align:left;border-radius:18px;padding:14px;display:grid;gap:4px;box-shadow:none}
   .env .e{font-size:26px;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.65);display:grid;place-items:center;justify-self:end;margin-top:-4px}
   .env .n{font-weight:700;font-size:15px;margin-top:-30px;max-width:calc(100% - 50px)}
@@ -195,7 +196,8 @@
   .cpt{width:100%;border-collapse:collapse;font-size:14px} .cpt th{font-size:11px;color:var(--ink3);font-weight:600;text-align:left;padding:0 6px 6px}
   .cpt td{padding:8px 6px;border-top:1px solid var(--line);vertical-align:middle} .cpt td small{color:var(--ink3)} .cpt select{min-height:36px;padding:4px 8px;font-size:13px;max-width:220px}
   .cpt tr.ign td{opacity:.5}
-  .soldesR{margin-top:12px;font-size:13px} .soldesR > div{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--line)} .soldesR small{color:var(--ink3)} .soldesR .totR{border-top:2px solid var(--line);font-weight:700}
+  .soldesD{margin-top:10px} .soldesD > summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:8px;font-size:13px;font-weight:600;color:var(--ink2);padding:8px 0;border-top:1px solid var(--line)} .soldesD > summary::-webkit-details-marker{display:none} .soldesD > summary span::before{content:'▸ ';color:var(--ink3)} .soldesD[open] > summary span::before{content:'▾ '}
+  .soldesR{margin-top:0;font-size:13px} .soldesR > div{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--line)} .soldesR small{color:var(--ink3)} .soldesR .totR{border-top:2px solid var(--line);font-weight:700}
   .segR{display:flex;flex-wrap:wrap;gap:4px;background:#eef0f2;border-radius:12px;padding:4px;margin:-6px 0 12px} .segR button{flex:1 1 auto;border:0;background:none;border-radius:9px;padding:7px 10px;font-size:12px;font-weight:600;color:var(--ink2);min-height:0;cursor:pointer}
   .segR button[aria-selected="true"]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
   .dmv > summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px} .dmv > summary::-webkit-details-marker{display:none} .dmv > summary h2{margin:0!important;flex:1} .dmv > summary::before{content:'▸';color:var(--ink3);font-size:14px} .dmv[open] > summary::before{content:'▾'} .dmv[open] > summary{margin-bottom:12px}
@@ -408,7 +410,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '2.25';
+const VERSION = '2.26';
 const LOGO = document.querySelector('link[rel="icon"]').href;
 const sansAccent = t => String(t ?? '').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const setStatus = t => { document.getElementById('status').textContent = t || ''; };
@@ -1054,7 +1056,7 @@ function tableau7j(M){
   const nomCat = id => id===INTERNE ? 'Transfert interne' : id===PRELCARTE ? 'Prélèvement des cartes' : M.catById[id] ? etiquetteCat(M.catById[id]) : '';
   const nonVal = L.filter(o=>o.cat && !(CFG.valide||{})[o.id]).length;
   return `<section class="card full tasks"><details class="dmv" ${DM_OUVERT?'open':''}><summary><h2>Derniers mouvements <span class="sub" style="margin-left:8px">${nbAClasser ? `<b class="neg">${nbAClasser} à classer</b> · ` : ''}${nonVal} à valider · 7 derniers jours + non classés</span></h2></summary>
-      ${nonVal && estAdmin() ? `<div class="acts" style="justify-content:flex-end;margin:0 0 6px"><button class="more" data-valtout="1">Tout valider ✓</button></div>` : ''}
+      <div class="acts" style="justify-content:flex-end;margin:0 0 6px"><button class="more" data-open="todo">Rechercher et classer ▸</button>${nonVal && estAdmin() ? `<button class="more" data-valtout="1">Tout valider ✓</button>` : ''}</div>
     ${(()=>{ const val = L.filter(o=>o.cat && (CFG.valide||{})[o.id]), aTraiter = L.filter(o=>!(o.cat && (CFG.valide||{})[o.id]));
       const table = liste => `<div class="task-list"><table class="j7"><thead><tr><th>Date</th><th>Intitulé</th><th>Catégorie</th><th>Pour qui</th><th style="text-align:right">Montant</th><th></th></tr></thead><tbody>
       ${liste.map(o=>{ const r = o.r, n = noteOp(o.id), v = (CFG.valide||{})[o.id];
@@ -1069,7 +1071,8 @@ function tableau7j(M){
       return (aTraiter.length ? table(aTraiter) : vide('Tout est classé et validé ✓'))
         + (val.length ? `<details class="j7val" ${J7_OUVERT?'open':''}><summary>Classés (${val.length})</summary>${table(val)}</details>` : ''); })()}</details></section>`;
 }
-let RICH_VUE = 'tot';
+let RICH_VUE = 'tot', RICH_OUVERT = false;
+document.addEventListener('toggle', e=>{ if(e.target.classList && e.target.classList.contains('soldesD')) RICH_OUVERT = e.target.open; }, true);
 function carteRichesse(M){
   const V = {tot:{t:'Richesse totale', roles:[...MOBILISABLE,'nonmob','enfants']}, cpt:{t:'Comptes & Livrets', roles:MOBILISABLE}, plac:{t:'Placements', roles:['nonmob']}, enf:{t:'Enfants', roles:['enfants']}};
   const v = V[RICH_VUE] || V.tot, det = M.detailTous.filter(x=>v.roles.includes(x.role)).sort((a,b)=>v.roles.indexOf(a.role)-v.roles.indexOf(b.role));
@@ -1081,8 +1084,8 @@ function carteRichesse(M){
       <div class="segR" role="tablist">${Object.entries(V).map(([k,x])=>`<button role="tab" aria-selected="${k===RICH_VUE}" data-richvue="${k}">${x.t}</button>`).join('')}</div>
       <div class="big num">${eur(total)}</div><div class="sub">${finTexte(M.fins[11])}${RICH_VUE==='cpt' || RICH_VUE==='tot' ? ' · débits différés CB déduits' : ''}</div>
       ${courbes(M.fins, series)}
-      <div class="soldesR num">${det.map(x=>`<div><span>${esc(x.nom)}${x.manuel?' <small title="solde réel saisi">✎</small>':''} <small>· ${esc((ROLES[x.role]||x.role).replace(/ \(.*\)/,''))}</small></span><b class="${x.v<0?'neg':''}">${eur(x.v)}</b></div>`).join('') || vide('Aucun compte.')}
-        <div class="totR"><span>Total</span><b>${eur(total)}</b></div></div></section>`;
+      <details class="soldesD" ${RICH_OUVERT?'open':''}><summary><span>Comptes (${det.length})</span><b class="num">${eur(total)}</b></summary><div class="soldesR num">${det.map(x=>`<div><span>${esc(x.nom)}${x.manuel?' <small title="solde réel saisi">✎</small>':''} <small>· ${esc((ROLES[x.role]||x.role).replace(/ \(.*\)/,''))}</small></span><b class="${x.v<0?'neg':''}">${eur(x.v)}</b></div>`).join('') || vide('Aucun compte.')}
+        <div class="totR"><span>Total</span><b>${eur(total)}</b></div></div></details></section>`;
 }
 const soldeTexte = v => { const r = Math.round(v); return r>0 ? 'Excédent de '+eur(r) : r<0 ? 'Déficit de '+eur(-r) : 'Équilibre parfait !'; };
 function vueAccueil(M){
