@@ -61,12 +61,12 @@
   .j7val{margin-top:10px} .j7val summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--ink2);padding:6px 0;list-style:revert}
   .j7{width:100%;border-collapse:collapse;font-size:14px} .j7 td,.j7 th{padding:7px 6px;border-top:1px solid var(--line);text-align:left;vertical-align:middle}
   .j7 th{font-size:11px;color:var(--ink3);font-weight:600;border-top:0} .j7 .mt{text-align:right;white-space:nowrap;font-weight:600}
-  .j7 .lib b{display:block} .j7 .lib small{color:var(--ink3);font-size:12px} .j7 .cat small{display:none;color:var(--ink3);font-size:12px}
+  .j7 .lib b{display:block} .j7 .lib .dm{display:none} .j7 .lib small{color:var(--ink3);font-size:12px} .j7 .cat small{display:none;color:var(--ink3);font-size:12px}
   .j7 .ac{white-space:nowrap;text-align:right} .j7 .ac button{padding:5px 9px;margin-left:4px;border-radius:9px;font-size:14px}
   .j7 .ok{background:#e3f2ed;color:#0b5e4e;border-color:#bfe3d6} .j7 .val{opacity:.55} .j7 .val .ok{background:#0e7c66;color:#fff}
   .tagc{display:inline-block;font-size:11.5px;padding:2px 7px;border-radius:999px;background:#fdecd2;color:#8a5a00;font-weight:600}
   @media (max-width:700px){ .j7 thead{display:none} .j7 tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;padding:8px 0;border-top:1px solid var(--line)}
-    .j7 td{border:0;padding:0} .j7 .d{display:none} .j7 .cat small{display:block} .j7 .cat{grid-column:1} .j7 .ac{grid-column:2;grid-row:2 / span 2;align-self:center} .j7 .qui{display:none} }
+    .j7 td{border:0;padding:0} .j7 .d{display:none} .j7 .lib .dm{display:inline} .j7 .cat small{display:block} .j7 .cat{grid-column:1} .j7 .ac{grid-column:2;grid-row:2 / span 2;align-self:center} .j7 .qui{display:none} }
   .stat{display:flex;justify-content:space-between;gap:8px;font-size:14px} .stat span{color:var(--ink2)} .stat b{white-space:nowrap}
   .dleg{display:grid;gap:6px;font-size:14px} .dleg div{display:flex;align-items:center;gap:8px} .dleg i{width:10px;height:10px;border-radius:50%;flex:none} .dleg span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .dleg b{white-space:nowrap} .dleg button{display:flex;align-items:center;gap:8px;padding:2px 0;border-radius:6px}
   button.it{border-radius:0;border:0;border-top:1px solid var(--line)} .dleg button{border:0} button[data-cat]:hover{background:rgba(14,124,102,.05)!important}
@@ -113,6 +113,11 @@
     .sheetBox.large .op .act.edit .edCode{grid-column:1 / 2} .sheetBox.large .op .act.edit .edNote{grid-column:2 / -1} .sheetBox.large .op .act.court .chgCat{grid-column:auto} }
   .op .act .note{grid-column:1 / -1;font-size:14px!important;background:#fffdf5}
   .op .t .nt{font-weight:700} .op .t small.imp{display:block;margin-left:0;font-size:12px;white-space:normal}
+  .op:has(.ic){grid-template-columns:auto minmax(0,1fr) auto auto}
+  .sheetBox.large .op:has(.ic){grid-template-columns:52px minmax(0,1fr) auto auto} .op:has(.ic) .m{white-space:nowrap}
+  .op .ic{display:flex;gap:4px} .op .ibtn{padding:2px 7px;border-radius:8px;font-size:13px;line-height:1.4}
+  .op .infos{grid-column:1 / -1;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:4px 14px;background:#f6f8f7;border-radius:10px;padding:8px 10px;font-size:12.5px}
+  .op .infos span{display:block;color:var(--ink3);font-size:11px} .op .infos b{font-weight:500;overflow-wrap:anywhere}
   .op .vue{grid-column:1 / -1;display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;font-size:13px;color:var(--ink2)}
   .op .vue .chem{font-weight:600;color:var(--ink)} .op .vue .src{color:var(--ink3);font-size:12px}
   .op .vue .crayon{margin-left:auto;padding:4px 10px;border-radius:9px}
@@ -159,6 +164,8 @@
   .dep tr.tot td{border-top:2px solid var(--line);font-weight:700;padding-top:9px}
   .ver{display:inline-flex;align-items:center;gap:5px;margin-left:10px;padding:2px 8px 2px 3px;border-radius:999px;background:#e3f2ed;color:#0b5e4e;font-size:11px;font-weight:600;vertical-align:middle;white-space:nowrap}
   .ver img{width:18px;height:18px;border-radius:5px}
+  .annee{display:flex;align-items:center;gap:8px;margin-bottom:6px} .annee button{padding:3px 11px;border-radius:9px;font-size:16px} .annee b{font-size:16px;min-width:44px;text-align:center}
+  .graphAn{width:100%;height:auto;display:block} .graphAn .bm:hover rect:first-child{fill:rgba(14,124,102,.06)}
   .ro-banner{background:#fff7e6;border:1px solid #f3dfb3;font-size:14px} .ro-banner .more{margin-left:8px}
   .cl :disabled,#pochesCard :disabled{opacity:.75;cursor:not-allowed}
   .cl.h .th{background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -263,7 +270,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '1.54';
+const VERSION = '1.55';
 const LOGO = document.querySelector('link[rel="icon"]').href;
 const sansAccent = t => String(t ?? '').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const setStatus = t => { document.getElementById('status').textContent = t || ''; };
@@ -748,21 +755,25 @@ function ligneOp(M, o, todo){
   const r = o.r;
   return `<div class="op num" data-id="${esc(o.id)}">
     <span class="d">${r[1].slice(8,10)}/${r[1].slice(5,7)}${r[1].slice(0,4)!==String(new Date().getFullYear())?'/'+r[1].slice(2,4):''}</span>
-    <span class="t">${titreOp(M, o.id, r)}</span>
+    <span class="t">${todo ? titreOp(M, o.id, r) : esc(noteOp(o.id) || r[6] || 'Opération')}</span>
     <span class="m ${r[2]>0?'pos':''}">${r[2]>0?'+':''}${eur2(r[2])}</span>
+    ${todo ? '' : `<span class="ic"><button type="button" class="ibtn" data-iop title="Détail du mouvement">ℹ️</button>${estAdmin() ? `<button type="button" class="ibtn" data-edit="${esc(o.id)}" title="Éditer le classement">✏️</button>` : ''}</span>`}
     ${!estAdmin() ? (todo ? `<div class="vue"><span class="tagc">À classer</span></div>` : resumeClassement(M, o)) : todo ? `<div class="act">${selecteurCat('selCat', '', o.qui || undefined)}
         <input class="code" value="${esc(suggestionCode(r))}" aria-label="Code NOM" placeholder="Code NOM"><button class="okCat pri">OK</button>
         ${champNote(o.id)}
         <div class="mtch"><label class="man"><input type="radio" name="mt-${esc(o.id)}" class="mtVar" checked> Montant variable</label>
           <label class="man"><input type="radio" name="mt-${esc(o.id)}" class="mtRec"> Montant récurrent (le code ne classera que <b>${eur2(r[2])}</b>, avec le même pour qui et commentaire)</label></div>
         <label class="man"><input type="checkbox" class="manuel"> Classement manuel (ce mouvement seulement, sans code NOM)</label></div>`
-      : (EDITION.has(o.id) ? formEdition(M, o) : resumeClassement(M, o))}</div>`;
+      : (EDITION.has(o.id) ? infosOp(M, o, true) + formEdition(M, o) : infosOp(M, o, false))}</div>`;
 }
 // Mouvements en cours de modification (crayon)
 const EDITION = new Set();
 const nomClassement = (M, id) => id===INTERNE ? 'Transfert interne' : id===PRELCARTE ? 'Prélèvement des cartes' : id===DOUBLON ? 'Doublon (déjà compté sur la carte)' : M.catById[id] ? etiquetteCat(M.catById[id]) : '?';
 function origine(o){ const s = o.src || {};
   return s.type==='code' ? `code « ${esc(s.code.toUpperCase())} »` : s.type==='montant' ? `code « ${esc(s.code.toUpperCase())} » = ${eur2(Math.abs(s.cts)/100)}` : s.type==='manuel' ? 'classement manuel' : 'automatique'; }
+// Détail repliable d'un mouvement (ℹ️) : libellé bancaire, compte, classement
+const infosOp = (M, o, ouvert) => `<div class="infos" ${ouvert?'':'hidden'}><div><span>Libellé bancaire</span><b>${esc(o.r[6]||'')}</b></div><div><span>Compte</span><b>${esc(M.nomCompte[o.r[0]]||'')}</b></div>
+  <div><span>Date</span><b>${o.r[1].split('-').reverse().join('/')}</b></div><div><span>Classement</span><b>${esc(nomClassement(M, o.cat))}${o.qui?' · 👤 '+esc(o.qui):''}</b></div><div><span>Origine</span><b>${origine(o)}</b></div></div>`;
 const resumeClassement = (M, o) => `<div class="vue"><span class="chem">${esc(nomClassement(M, o.cat))}</span>${o.qui?`<span>👤 ${esc(o.qui)}</span>`:''}<span class="src">${origine(o)}</span>
   ${estAdmin() ? `<button type="button" class="crayon" data-edit="${esc(o.id)}" title="Modifier : catégorie, pour qui, code NOM, commentaire">✏️</button>` : ''}</div>`;
 function formEdition(M, o){
@@ -879,11 +890,11 @@ function tableau7j(M){
       const table = liste => `<table class="j7"><thead><tr><th>Date</th><th>Intitulé</th><th>Catégorie</th><th>Pour qui</th><th style="text-align:right">Montant</th><th></th></tr></thead><tbody>
       ${liste.map(o=>{ const r = o.r, n = noteOp(o.id), v = (CFG.valide||{})[o.id];
         return `<tr class="${v?'val':''}"><td class="d">${r[1].slice(8,10)}/${r[1].slice(5,7)}</td>
-          <td class="lib">${n ? `<b>${esc(n)}</b><small>${esc(r[6]||'')} · ${esc(M.nomCompte[r[0]]||'')}</small>` : `<b style="font-weight:500">${esc(r[6]||'Opération')}</b><small>${r[1].slice(8,10)}/${r[1].slice(5,7)} · ${esc(M.nomCompte[r[0]]||'')}</small>`}</td>
+          <td class="lib"><b style="font-weight:${n?700:500}">${esc(n || r[6] || 'Opération')}</b><small class="dm">${r[1].slice(8,10)}/${r[1].slice(5,7)}</small></td>
           <td class="cat">${o.cat ? esc(nomCat(o.cat)) : '<span class="tagc">À classer</span>'}${o.qui ? `<small>👤 ${esc(o.qui)}</small>` : ''}</td>
           <td class="qui">${esc(o.qui||'')}</td>
           <td class="mt ${r[2]>0?'pos':''}">${r[2]>0?'+':''}${eur2(r[2])}</td>
-          <td class="ac">${!estAdmin() ? (v ? '✓' : '') : o.cat ? `<button class="ok" data-valide="${esc(o.id)}" title="${v?'Annuler la validation':'Valider le classement'}">✓</button>` : ''}${estAdmin() ? `<button data-editop="${esc(o.id)}" title="Modifier le classement">✏️</button>` : ''}</td></tr>`; }).join('')}
+          <td class="ac">${!estAdmin() ? (v ? '✓' : '') : o.cat ? `<button class="ok" data-valide="${esc(o.id)}" title="${v?'Annuler la validation':'Valider le classement'}">✓</button>` : ''}<button data-editop="${esc(o.id)}" title="${estAdmin()?'Éditer le classement':'Détail du mouvement'}">${estAdmin()?'✏️':'ℹ️'}</button></td></tr>`; }).join('')}
       </tbody></table>`;
       if(!L.length) return vide('Aucun mouvement ces 7 derniers jours.');
       return (aTraiter.length ? table(aTraiter) : vide('Tout est classé et validé ✓'))
@@ -937,7 +948,7 @@ function vueRevenus(M){
           <div style="margin-top:6px"><span class="hint">Prévu : ${eur(M.revPrevu)}</span></div></div></div></section>
     <section class="card"><h2>Historique des revenus</h2>
       <div class="list">${M.opsRevenus.map(o=>{ const c = M.catById[o.cat]; return `<button class="it" data-cat="${esc(c.id)}" ${bt}><div class="ico">${emoCat(c)}</div>
-        <div><div class="t">${esc(c.nom)}</div><div class="s">${noteOp(o.id) ? '<b>'+esc(noteOp(o.id))+'</b> · ' : ''}${esc(o.r[6])} · ${o.r[1].slice(8,10)}/${o.r[1].slice(5,7)}</div></div><div class="m num pos">+${eur2(o.r[2])}</div></button>`; }).join('') || vide('Aucun revenu classé ce mois-ci.')}</div></section>
+        <div><div class="t">${esc(c.nom)}</div><div class="s">${noteOp(o.id) ? esc(noteOp(o.id))+' · ' : ''}${o.r[1].slice(8,10)}/${o.r[1].slice(5,7)}</div></div><div class="m num pos">+${eur2(o.r[2])}</div></button>`; }).join('') || vide('Aucun revenu classé ce mois-ci.')}</div></section>
     <section class="card"><h2>Dépenses récurrentes et crédits</h2>
       <div class="hero">${anneau(M.fixReel, M.fixPrevu, eur(reste), 'reste à prélever', '#3d7dd8')}
         <div class="stats num"><div class="stat"><span>Récurrentes</span><b>${eur(M.recReel)} <small class="hint">/ ${eur(M.recPrevu)}</small></b></div><div class="stat"><span>Crédits</span><b>${eur(M.credReel)} <small class="hint">/ ${eur(M.credPrevu)}</small></b></div>
@@ -1214,6 +1225,34 @@ function render(){
 
 /* Feuilles du bas */
 let FEUILLE = null;
+const prevuLigneMois = (l, mois) => l.t==='libre' ? 0 : (l.f==='an' && Number(l.mois)) ? (Number(l.mois)===mois ? Number(l.m)||0 : 0) : parMois(l);
+// Détail d'une catégorie ou d'une provision : histogramme annuel (réalisé) + ligne pointillée (prévu), année modifiable
+function detailAnnuel(M, ids, rev, prevuMois){
+  const now = new Date(), selA = M.A.slice(0,4), selM = M.A.slice(0,7);
+  const annee = FEUILLE.annee || Number(selA), moisVu = FEUILLE.mois || selM;
+  const val = o => rev ? o.r[2] : -o.r[2];
+  const reel = Array.from({length:12},(_,i)=>{ const a = iso(annee,i,1), b = iso(annee,i+1,0); return M.mvts.filter(o=>ids.has(o.cat) && o.r[1]>=a && o.r[1]<=b).reduce((s,o)=>s+val(o),0); });
+  const prev = Array.from({length:12},(_,i)=>prevuMois(i+1, annee));
+  const etroit = window.innerWidth < 600, fs = etroit ? 22 : 11;
+  const W = 660, H = etroit ? 300 : 230, g = etroit ? 62 : 46, bas = etroit ? 36 : 26, haut = 14, max = Math.max(1, ...reel, ...prev) * 1.1, lw = (W-g-8)/12;
+  const yv = v => haut + (H-haut-bas) * (1 - Math.max(0,v)/max), futur = i => annee>now.getFullYear() || (annee===now.getFullYear() && i>now.getMonth());
+  const grad = [0, max/2/1.1, max/1.1].map(v=>`<line x1="${g}" x2="${W-8}" y1="${yv(v)}" y2="${yv(v)}" stroke="var(--line)"/><text x="${g-6}" y="${yv(v)+4}" text-anchor="end" font-size="${fs}" fill="var(--ink3)">${v>=1000?Math.round(v/100)/10+' k':Math.round(v)}</text>`).join('');
+  const barres = reel.map((v,i)=>{ const x = g + i*lw + lw*0.18, w = lw*0.64, k = `${annee}-${String(i+1).padStart(2,'0')}`, depasse = !rev && prev[i] && v>prev[i]*1.02;
+    return `<g class="bm" data-mois="${k}" style="cursor:pointer"><rect x="${g+i*lw}" y="${haut}" width="${lw}" height="${H-haut-bas}" fill="${k===moisVu?'rgba(14,124,102,.08)':'transparent'}"/>
+      <rect x="${x}" y="${yv(v)}" width="${w}" height="${Math.max(0, H-bas-yv(v))}" rx="4" fill="${depasse?'var(--warn)':'var(--pri)'}" opacity="${futur(i)?.25:1}"/>
+      <text x="${g+i*lw+lw/2}" y="${H-8}" text-anchor="middle" font-size="${fs}" fill="${k===moisVu?'var(--ink)':'var(--ink3)'}" font-weight="${k===moisVu?700:400}">${etroit ? 'JFMAMJJASOND'[i] : MOIS[i].replace('.','')}</text>
+      <title>${MOIS_LONG[i]} ${annee} : ${eur(v)}${prev[i]?' sur '+eur(prev[i])+' prévus':''}</title></g>`; }).join('');
+  const ligne = prev.some(v=>v) ? `<polyline fill="none" stroke="var(--ink2)" stroke-width="2" stroke-dasharray="5 4" points="${prev.map((v,i)=>`${g+i*lw+lw*0.1},${yv(v)} ${g+(i+1)*lw-lw*0.1},${yv(v)}`).join(' ')}"/>` : '';
+  const totR = reel.reduce((a,b)=>a+b,0), totP = prev.reduce((a,b)=>a+b,0);
+  const ops = M.mvts.filter(o=>ids.has(o.cat) && o.r[1].slice(0,7)===moisVu).sort((a,b)=>b.r[1].localeCompare(a.r[1]));
+  const im = Number(moisVu.slice(5,7))-1;
+  return `<section class="card"><div class="annee"><button data-an="-1" aria-label="Année précédente">‹</button><b>${annee}</b><button data-an="1" aria-label="Année suivante" ${annee>=now.getFullYear()+1?'disabled':''}>›</button>
+      <span class="sub num" style="margin-left:auto">${rev?'Reçu':'Dépensé'} ${eur(totR)}${totP?` · prévu ${eur(totP)}`:''}</span></div>
+    <svg viewBox="0 0 ${W} ${H}" class="graphAn" role="img" aria-label="Évolution ${annee}">${grad}${barres}${ligne}</svg>
+    <p class="hint" style="margin:2px 0 0">Barres : réalisé · pointillés : prévu. Clique sur un mois pour voir ses mouvements.</p></section>
+    <section class="card"><h2>${MOIS_LONG[im][0].toUpperCase()+MOIS_LONG[im].slice(1)} ${moisVu.slice(0,4)} <span class="sub num" style="margin-left:auto">${eur2(reel[im] ?? ops.reduce((s,o)=>s+val(o),0))}${prev[im]&&moisVu.slice(0,4)==String(annee)?` / ${eur2(prev[im])}`:''}</span></h2>
+      ${ops.map(o=>ligneOp(M,o,false)).join('') || vide('Aucun mouvement ce mois-là.')}</section>`;
+}
 function ouvrirFeuille(type, arg){ FEUILLE = {type, arg}; $('sheetBody').innerHTML = ''; $('sheetBg').hidden = false; dessinerFeuille(); }
 
 /* Liste des mouvements : recherche, filtres et tri */
@@ -1306,7 +1345,7 @@ function dessinerFeuille(){
     // Prévisionnel du mois par catégorie
     const prevuCat = c => rev ? (M.revenus.find(x=>x.c.id===c.id)?.prevu || 0) : (T==='fixe' || T==='credit') ? (M.fixes.find(x=>x.c.id===c.id)?.prevu || 0) : parMois(c.l);
     const prev = Object.values(M.catById).filter(c=>c.type===T).map(c=>({c, v:prevuCat(c)})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v);
-    const totPrev = prev.reduce((s,x)=>s+x.v,0), nomC = c => etiquetteCat(c).replace(/^\p{Extended_Pictographic}️?\s*/u,'');
+    const totPrev = prev.reduce((s,x)=>s+x.v,0), nomC = c => c.nom;
     const ligneCatT = (c, v, sous) => `<button class="it" data-cat="${esc(c.id)}" style="width:100%;text-align:left;background:none;font:inherit;color:inherit;cursor:pointer"><div class="ico">${emoCat(c)}</div><div><div class="t">${esc(nomC(c))}</div>${sous?`<div class="s">${sous}</div>`:''}</div><div class="m num">${eur2(v)}</div></button>`;
     $('sheetBody').innerHTML = `<div class="deuxcol">
       <section class="card"><h2>Prévisionnel <span class="sub num" style="margin-left:auto">${T==='libre' ? '—' : eur2(totPrev)}</span></h2>
@@ -1316,39 +1355,26 @@ function dessinerFeuille(){
         ${ops.length ? `<div style="margin-top:10px">${ops.map(o=>ligneOp(M,o,false)).join('')}</div>` : ''}</section></div>`;
   } else if(FEUILLE.type==='op'){
     const o = M.mvts.find(x=>x.id===FEUILLE.arg); if(!o){ fermerFeuille(); return; }
-    if(o.cat && !FEUILLE.vu){ FEUILLE.vu = 1; EDITION.add(o.id); }
-    $('sheetTitle').textContent = o.cat ? 'Modifier le classement' : 'Classer le mouvement';
+    if(o.cat && !FEUILLE.vu && estAdmin()){ FEUILLE.vu = 1; EDITION.add(o.id); }
+    $('sheetTitle').textContent = !estAdmin() ? 'Détail du mouvement' : o.cat ? 'Modifier le classement' : 'Classer le mouvement';
     $('sheetBody').innerHTML = `<section class="card">${ligneOp(M, o, !o.cat)}</section>
-      ${o.cat ? `<div class="acts" style="margin-top:10px"><button class="pri" data-valide-ferme="${esc(o.id)}">✓ Valider et fermer</button></div>` : ''}`;
+      ${o.cat && estAdmin() ? `<div class="acts" style="margin-top:10px"><button class="pri" data-valide-ferme="${esc(o.id)}">✓ Valider et fermer</button></div>` : ''}`;
+    $('sheetBody').querySelectorAll('.infos').forEach(x=>x.hidden = false);
   } else if(FEUILLE.type==='cat'){
     const c = M.catById[FEUILLE.arg]; if(!c){ fermerFeuille(); return; }
-    const rev = c.type==='rev', ops = M.mvts.filter(o=>o.cat===c.id && o.r[1]>=M.A && o.r[1]<=M.B).sort((a,b)=>b.r[1].localeCompare(a.r[1]));
-    const reel = ops.reduce((s,o)=>s+(rev?o.r[2]:-o.r[2]),0), prevu = parMois(c.l);
-    const now = new Date(), hist = [2,1,0].map(k=>{ const kk = k+MOIS_SEL, a = iso(now.getFullYear(), now.getMonth()-kk, 1), b = iso(now.getFullYear(), now.getMonth()-kk+1, 0);
-      return {mois: new Date(now.getFullYear(), now.getMonth()-kk, 1).getMonth(), x: M.mvts.filter(o=>o.cat===c.id && o.r[1]>=a && o.r[1]<=b).reduce((s,o)=>s+(rev?o.r[2]:-o.r[2]),0)}; });
     $('sheetTitle').textContent = emoCat(c) + ' ' + c.nom;
-    $('sheetBody').innerHTML = `<section class="card"><div class="stats num"><div class="stat"><span>${rev?'Reçu':'Payé'} ce mois</span><b>${eur2(reel)}</b></div>
-        ${c.type!=='libre'?`<div class="stat"><span>Prévu</span><b>${eur2(prevu)}</b></div>`:''}<div class="stat"><span>Mouvements</span><b>${ops.length}</b></div></div>
-        <div class="list" style="margin-top:8px">${hist.map(h=>`<div class="it"><div class="ico" style="font-size:12px;font-weight:700">${MOIS[h.mois]}</div>
-          <div>${prevu?`<div class="pb ${!rev&&h.x>prevu*1.02?'over':''}"><i style="width:${Math.min(100,h.x/prevu*100)}%"></i></div>`:''}</div><div class="m num">${eur(h.x)}${prevu?`<small>sur ${eur(prevu)}</small>`:''}</div></div>`).join('')}</div></section>
-      <h3 style="font-size:14px;color:var(--ink2);margin:14px 4px 6px">Mouvements du mois · change la catégorie pour reclasser</h3>
-      <section class="card">${ops.map(o=>ligneOp(M,o,false)).join('') || vide('Aucun mouvement ce mois-ci.')}</section>`;
+    $('sheetBody').innerHTML = detailAnnuel(M, new Set([c.id]), c.type==='rev', m=>prevuLigneMois(c.l, m));
   } else if(FEUILLE.type==='libre'){
     const x = M.libres.find(z=>z.c.id===FEUILLE.arg); if(!x){ fermerFeuille(); return; }
     $('sheetTitle').textContent = emoCat(x.c) + ' ' + x.c.nom;
-    $('sheetBody').innerHTML = `<section class="card"><div class="list">${x.hist.map(h=>`<div class="it"><div class="ico" style="font-size:12px;font-weight:700">${MOIS[h.mois]}</div><div></div><div class="m num">${eur(h.x)}</div></div>`).join('')}</div></section>
-      <h3 style="font-size:14px;color:var(--ink2);margin:14px 4px 6px">Mouvements du mois</h3>
-      <section class="card">${x.ops.map(o=>ligneOp(M,o,false)).join('') || vide('Aucun mouvement ce mois-ci.')}</section>`;
+    $('sheetBody').innerHTML = detailAnnuel(M, new Set([x.c.id]), false, ()=>0);
   } else if(FEUILLE.type==='env'){
     const x = M.poches.find(z=>z.p.id===FEUILLE.arg); if(!x){ fermerFeuille(); return; }
     $('sheetTitle').textContent = x.p.emo + ' ' + x.p.nom;
+    const ids = new Set(x.env.map(c=>c.id));
     $('sheetBody').innerHTML = `<section class="card"><div class="stats num"><div class="stat"><span>Budget du mois</span><b>${eur(x.budget)}</b></div><div class="stat"><span>Dépensé</span><b>${eur(x.depense)}</b></div>
-        <div class="stat"><span>Restant</span><b class="${x.budget-x.depense<0?'neg':''}">${eur(x.budget-x.depense)}</b></div>${x.ep.length||x.p.initial?`<div class="stat"><span>Solde de la poche</span><b>${eur(x.solde)}</b></div>`:''}</div>
-        ${x.hist.length?`<div class="list" style="margin-top:8px">${x.hist.map(h=>{ const p = x.budget ? Math.round((h.x-x.budget)/x.budget*100) : null;
-          return `<div class="it"><div class="ico" style="font-size:12px;font-weight:700">${MOIS[h.mois]}</div><div><div class="pb ${x.budget&&h.x>x.budget?'over':''}"><i style="width:${x.budget?Math.min(100,h.x/x.budget*100):0}%"></i></div></div>
-            <div class="m num">${eur(h.x)}<small>sur ${eur(x.budget)}${p===null?'':` (${p>0?'+':''}${p} %)`}</small></div></div>`; }).join('')}</div>`:''}</section>
-      <h3 style="font-size:14px;color:var(--ink2);margin:14px 4px 6px">Mouvements du mois</h3>
-      <section class="card">${x.ops.map(o=>ligneOp(M,o,false)).join('') || vide('Aucun mouvement ce mois-ci.')}</section>`;
+        <div class="stat"><span>Restant</span><b class="${x.budget-x.depense<0?'neg':''}">${eur(x.budget-x.depense)}</b></div>${x.ep.length||x.p.initial?`<div class="stat"><span>Solde de la provision</span><b>${eur(x.solde)}</b></div>`:''}</div></section>`
+      + detailAnnuel(M, ids, false, m=>x.env.reduce((s,c)=>s+prevuLigneMois(c.l, m),0));
   }
 }
 
@@ -1397,7 +1423,7 @@ $('view').addEventListener('click', e=>{
     (l.reglesMontant||[]).splice(+t.dataset.cmont, 1); enregistrer(); redessinerCodes(k, i, false); return; }
   if(t.dataset.ccode!==undefined){ const cell = t.closest('.chips'), k = cell.dataset.r, i = +cell.dataset.i, l = budget()[k][i];
     const codes = listeCodes(l); codes.splice(+t.dataset.ccode, 1); l.cle = codes.join(', '); enregistrer(); redessinerCodes(k, i, false); return; }
-  if((t.dataset.valide || t.dataset.valtout || t.dataset.editop) && !estAdmin()) return;
+  if((t.dataset.valide || t.dataset.valtout) && !estAdmin()) return;
   if(t.dataset.valide){ majOp('valide', t.dataset.valide, (CFG.valide||{})[t.dataset.valide] ? null : 1); enregistrer(); render(); return; }
   if(t.dataset.valtout){ CFG.valide ||= {}; const lim = new Date(Date.now()-7*864e5).toISOString().slice(0,10);
     (DERNIER_M?.mvts||[]).filter(o=>o.r[1]>=lim && o.cat).forEach(o=>majOp('valide', o.id, 1)); enregistrer(); render(); return; }
@@ -1526,6 +1552,10 @@ $('sheetBody').addEventListener('input', e=>{
 });
 $('sheetBody').addEventListener('keydown', e=>{ if(e.key==='Enter' && e.target.classList.contains('note')){ e.preventDefault(); e.target.blur(); } });
 $('sheetBody').addEventListener('click', e=>{ const b = e.target.closest('button[data-cat]'); if(b) ouvrirFeuille('cat', b.dataset.cat); });
+$('sheetBody').addEventListener('click', e=>{ const i = e.target.closest('[data-iop]'); if(!i) return; const b = i.closest('.op').querySelector('.infos'); if(b) b.hidden = !b.hidden; });
+$('sheetBody').addEventListener('click', e=>{ if(!FEUILLE) return;
+  const an = e.target.closest('[data-an]'); if(an){ FEUILLE.annee = (FEUILLE.annee || Number(DERNIER_M.A.slice(0,4))) + Number(an.dataset.an); dessinerFeuille(); return; }
+  const bm = e.target.closest('[data-mois]'); if(bm){ FEUILLE.mois = bm.dataset.mois; dessinerFeuille(); } });
 $('sheetBody').addEventListener('click', e=>{ const g = e.target.closest('tr.g'); if(!g) return; const ouvert = g.classList.toggle('ouvert');
   g.firstElementChild.textContent = (ouvert?'▾ ':'▸ ') + g.firstElementChild.textContent.slice(2); g.parentNode.querySelectorAll('tr.sc').forEach(r=>r.hidden = !ouvert); });
 $('sheetBody').addEventListener('click', e=>{
