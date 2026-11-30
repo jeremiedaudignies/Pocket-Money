@@ -369,6 +369,16 @@ body.app-ready>#previewNotice{display:none}
  .nav-user .nu{font-weight:700;font-size:13.5px;line-height:1.25;min-width:0} .nav-user .nu small{display:block;font-weight:400;font-size:10.5px;color:var(--ink3);margin-top:3px}
  .nav-user .ver{display:flex!important;margin-left:0!important;width:fit-content;align-items:center;gap:4px;font-size:10.5px;font-weight:600;color:var(--pri);margin-top:3px} .nav-user .ver img{width:13px;height:13px;border-radius:3px}
 }
+
+/* Comptes & Épargnes compact */
+.cpts{gap:8px!important} .cptc{padding:8px 10px!important;gap:1px!important;border-radius:12px!important}
+.cptc .cn{font-size:13px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .cptc .cr{font-size:10px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cptc .cs{font-size:17px!important;margin:1px 0 3px!important} .cptc select{min-height:28px!important;padding:2px 6px!important;font-size:11.5px!important}
+.card:has(.cpts) > .hint{margin:6px 0 0!important;font-size:11px}
+#cptQ{min-height:34px;padding:6px 10px;margin-bottom:4px!important} #cptList .fltRes{margin:0 0 2px;font-size:12px}
+.cptRow .op{padding:5px 0!important;gap:2px 10px!important;font-size:13px} .cptRow .ibtn{min-height:30px!important;min-width:30px!important;padding:1px 5px!important}
+.cptRow{gap:8px!important} .ctag{padding:2px 7px!important;font-size:10.5px!important}
+@media (max-width:700px){ .cptRow{padding-top:4px!important} .cptRow .op{padding:2px 0 5px!important} .cpts{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:5px!important} .cptc{padding:6px 7px!important;border-left-width:4px!important} .cptc .cn{font-size:11px!important} .cptc .cr{font-size:9px!important} .cptc .cs{font-size:13px!important;letter-spacing:-.3px} .cptc select{font-size:10px!important;min-height:24px!important;padding:1px 3px!important} .cptc > small{font-size:10px} }
 /* Mode paysage sur téléphone (faible hauteur) */
 @media (orientation:landscape) and (max-height:520px){
  .app{padding:12px max(16px,env(safe-area-inset-right)) calc(64px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))!important}
@@ -460,7 +470,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '2.32';
+const VERSION = '2.33';
 const LOGO = document.querySelector('link[rel="icon"]').href;
 const sansAccent = t => String(t ?? '').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const setStatus = t => { document.getElementById('status').textContent = t || ''; };
