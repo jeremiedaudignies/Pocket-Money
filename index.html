@@ -335,6 +335,36 @@ body.app-ready>#previewNotice{display:none}
  .month{margin-bottom:10px!important}
  .grid{gap:10px!important} .card{padding:14px 12px!important} .card h2{margin-bottom:10px!important}
 }
+
+/* Accueil PC : tout sur un écran */
+@media (min-width:1050px){
+ .top{flex-wrap:nowrap} .top .month{margin:0 0 0 auto!important;width:auto!important}
+ .app{padding-top:12px!important} .top{padding-bottom:8px!important;margin-bottom:10px!important}
+ .card{padding:14px 18px!important} .card h2{margin-bottom:8px!important;font-size:14px}
+ .envs{gap:8px!important} .env{padding:8px 10px!important} .env .l{font-size:11.5px!important;line-height:1.35!important} .env .pb{margin-top:4px!important}
+ .env .e{width:30px!important;height:30px!important;font-size:17px!important} .env .n{margin-top:-28px!important;font-size:13px!important} .envmv{margin-top:2px!important}
+ .grid.two:has(> .overview){grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)!important}
+ .overview .hero{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)!important;align-items:center;gap:18px!important} .overview .rav{min-width:0}
+ .overview .ravg{gap:8px!important} .overview .ravg .ring{width:112px!important;height:112px!important} .ravg h3{margin-bottom:2px!important}
+ .ravg .bal{max-width:170px!important} .ravg .bstat{font-size:12px!important} .legpie{margin-top:24px!important;gap:6px!important;font-size:11px!important}
+ .rav{font-size:13px} .rav td{padding:4px 0!important} .rav tr.sep td,.rav tr.tot td{padding-top:6px!important}
+ .overview .hint{margin:6px 0 0!important}
+ .segR{margin:-2px 0 6px!important} .segR button{padding:5px 8px!important}
+ .card .big{font-size:28px!important;letter-spacing:-1px} .chart{margin-top:6px!important;max-height:170px}
+ .soldesD{margin-top:4px!important} .soldesD > summary{padding:5px 0!important}
+ .tasks .dmv > summary h2{margin:0!important}
+}
+@media (max-width:1049px){ .top{flex-wrap:wrap} .top .month{flex-basis:100%;order:5} }
+
+/* Bonjour + version dans le menu latéral (PC) */
+.nav-user{display:none}
+@media (min-width:1050px){
+ .top .avatar,.top .hello{display:none!important} .top{border-bottom:0!important;padding-bottom:0!important;justify-content:flex-end}
+ .nav-user{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px;margin:0 0 18px;cursor:pointer;font:inherit;color:inherit;min-height:0}
+ .nav-user:hover{border-color:var(--pri)} .nav-user .avatar{width:36px;height:36px;flex-shrink:0;border-radius:50%;background:var(--pri);color:#fff;display:grid;place-items:center} .nav-user .avatar svg{width:20px;height:20px}
+ .nav-user .nu{font-weight:700;font-size:13.5px;line-height:1.25;min-width:0} .nav-user .nu small{display:block;font-weight:400;font-size:10.5px;color:var(--ink3);margin-top:3px}
+ .nav-user .ver{display:flex!important;margin-left:0!important;width:fit-content;align-items:center;gap:4px;font-size:10.5px;font-weight:600;color:var(--pri);margin-top:3px} .nav-user .ver img{width:13px;height:13px;border-radius:3px}
+}
 /* Mode paysage sur téléphone (faible hauteur) */
 @media (orientation:landscape) and (max-height:520px){
  .app{padding:12px max(16px,env(safe-area-inset-right)) calc(64px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))!important}
@@ -365,14 +395,15 @@ body.app-ready>#previewNotice{display:none}
   <div class="top">
     <button class="avatar" id="goProfil" aria-label="Profil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg></button>
     <div class="hello" id="hello"></div>
+    <div class="month" id="monthBar"><button id="mPrev" aria-label="Mois précédent">‹</button><span id="mLabel"></span><button id="mNext" aria-label="Mois suivant">›</button><button id="mNow" title="Afficher le prévisionnel du mois suivant">Mois prochain (prévisionnel)</button></div>
 
   </div>
-  <div class="month" id="monthBar"><button id="mPrev" aria-label="Mois précédent">‹</button><span id="mLabel"></span><button id="mNext" aria-label="Mois suivant">›</button><button id="mNow" title="Afficher le prévisionnel du mois suivant">Mois prochain (prévisionnel)</button></div>
+
   <div class="status" id="status" role="status" aria-live="polite"></div>
 <main id="view" tabindex="-1"></main>
 </div>
 
-<nav class="tabbar" aria-label="Navigation principale"><div class="brand"><span class="nav-brand-mark">P</span>Pocket-Money</div><div role="tablist" aria-label="Rubriques">
+<nav class="tabbar" aria-label="Navigation principale"><div class="brand"><span class="nav-brand-mark">P</span>Pocket-Money</div><button type="button" class="nav-user" id="navUser" aria-label="Profil"></button><div role="tablist" aria-label="Rubriques">
   <button role="tab" data-tab="accueil" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Accueil</button>
   <button role="tab" data-tab="epargne" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11a7 6 0 0 1 13.5-1.5H20v4h-1.6A7 6 0 0 1 16 17v3h-3v-2h-3v2H7v-3.3A6 6 0 0 1 5 11z"/><path d="M15 9h.01M10 6.5h3"/></svg><span class="nav-long">Comptes &amp; Épargnes</span></button>
   <button role="tab" data-tab="prev" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6M9 11h6M9 15h3"/></svg><span class="nav-long">Prévisionnel</span></button>
@@ -425,7 +456,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '2.27';
+const VERSION = '2.29';
 const LOGO = document.querySelector('link[rel="icon"]').href;
 const sansAccent = t => String(t ?? '').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const setStatus = t => { document.getElementById('status').textContent = t || ''; };
@@ -1469,6 +1500,7 @@ function render(){
   $('mLabel').textContent = MOIS_LONG[dm.getMonth()] + ' ' + dm.getFullYear();
   $('mNext').disabled = MOIS_SEL<=0;
   $('hello').innerHTML = `Bonjour${CFG.prenom ? ' '+esc(CFG.prenom) : ''},<span class="ver"><img src="${LOGO}" alt="">Pocket-Money v${VERSION}</span><small>${CACHE && CACHE.lastSync ? 'mis à jour le '+new Date(CACHE.lastSync).toLocaleDateString('fr-FR')+' à '+new Date(CACHE.lastSync).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}) : 'pas encore synchronisé'}</small>`;
+  { const av = $('goProfil').innerHTML; $('navUser').innerHTML = `<span class="avatar">${av}</span><span class="nu">${$('hello').innerHTML}</span>`; }
   document.querySelectorAll('.tabbar button').forEach(b=>b.setAttribute('aria-selected', b.dataset.tab===ONGLET));
   $('monthBar').hidden = ONGLET==='profil' || ONGLET==='prev';
   document.body.classList.toggle('large', ONGLET==='prev');
@@ -1739,6 +1771,7 @@ const ouvrirReglages = () => { $('token').value=CFG.token||''; $('relais').value
 const allerA = t => { ONGLET = t; try{ localStorage.setItem('budget.tab', t); }catch(e){} render(); window.scrollTo({top:0}); };
 document.querySelector('.tabbar').addEventListener('click', e=>{ const b = e.target.closest('[data-tab]'); if(b) allerA(b.dataset.tab); });
 $('goProfil').addEventListener('click', ()=>allerA('profil'));
+$('navUser').addEventListener('click', ()=>allerA('profil'));
 $('mPrev').addEventListener('click', ()=>{ MOIS_SEL = Math.min(MOIS_SEL+1, 11); render(); });
 $('mNext').addEventListener('click', ()=>{ MOIS_SEL = Math.max(MOIS_SEL-1, 0); render(); });
 $('sheetClose').addEventListener('click', ()=>{ if(PILE.length){ EDITION.clear(); FEUILLE = PILE.pop(); $('sheetBody').innerHTML = ''; dessinerFeuille(); } else fermerFeuille(); });
