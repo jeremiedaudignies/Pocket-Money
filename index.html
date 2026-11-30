@@ -52,7 +52,6 @@
   button.stat.lien{width:100%;background:none;border:0;border-radius:6px;padding:2px 4px;margin:0 -4px;font:inherit;color:inherit;cursor:pointer;text-align:left}
   button.stat.lien:hover{background:rgba(14,124,102,.06)} button.stat.lien span{text-decoration:underline dotted;text-underline-offset:3px}
   button.stat.sep{border-top:1px dashed var(--line)!important;border-radius:0;margin-top:4px;padding-top:7px}
-  @media (max-width:600px){ .hero:has(.rav){flex-direction:column;align-items:stretch} .hero:has(.rav) svg{align-self:center} }
   .rav{width:100%;border-collapse:collapse;font-size:14px} .rav th{font-size:11px;color:var(--ink3);font-weight:600;text-align:right;padding:0 0 6px}
   .rav td{padding:5px 0;text-align:right;white-space:nowrap} .rav td:first-child{text-align:left;white-space:normal;padding-right:8px} .rav td:nth-child(2){color:var(--ink2);padding-right:12px}
   .rav tr.sep td{border-top:1px dashed var(--line);padding-top:8px} .rav tr.tot td{border-top:2px solid var(--line);padding-top:8px;font-weight:700}
@@ -172,6 +171,7 @@
   .radd{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap} .radd select{width:auto}
   @media (max-width:520px){ .rr{grid-template-columns:minmax(0,1fr) 84px 38px} .rr .o3{grid-column:1 / 3} .rr .l2{grid-template-columns:1fr 1fr} .rr .l2 input{grid-column:1 / -1}
     .hero{grid-template-columns:120px minmax(0,1fr)} .ring{width:120px;height:120px} }
+  @media (max-width:600px){ .hero:has(.rav){grid-template-columns:1fr;justify-items:center} .hero:has(.rav) .rav{justify-self:stretch} }
   /* Réglages */
   #settings{position:fixed;inset:0;background:rgba(20,24,31,.35);display:none;align-items:flex-start;justify-content:center;padding:calc(env(safe-area-inset-top) + 16px) 12px 16px;overflow:auto;z-index:30}
   #settings.open{display:flex}
