@@ -166,6 +166,9 @@
   .ver img{width:18px;height:18px;border-radius:5px}
   .annee{display:flex;align-items:center;gap:8px;margin-bottom:6px} .annee button{padding:3px 11px;border-radius:9px;font-size:16px} .annee b{font-size:16px;min-width:44px;text-align:center}
   .graphAn{width:100%;height:auto;display:block} .graphAn .bm:hover rect:first-child{fill:rgba(14,124,102,.06)}
+  .mvts{background:none;border:0;padding:0 0 6px 56px;font:inherit;font-size:12px;color:var(--pri);cursor:pointer;text-align:left}
+  .mvtsL{padding-left:8px;margin-bottom:6px}
+  h3.partie{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;font-size:16px;margin:18px 4px 8px} h3.partie:first-child{margin-top:0} h3.partie span{font-size:13px;color:var(--ink3);font-weight:500}
   .ro-banner{background:#fff7e6;border:1px solid #f3dfb3;font-size:14px} .ro-banner .more{margin-left:8px}
   .cl :disabled,#pochesCard :disabled{opacity:.75;cursor:not-allowed}
   .cl.h .th{background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -224,7 +227,7 @@
   <button role="tab" data-tab="prev" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6M9 11h6M9 15h3"/></svg>Prévisionnel</button>
 </div></nav>
 
-<div class="sheetBg" id="sheetBg" hidden><div class="sheetBox" role="dialog" aria-modal="true"><div class="sheetHead"><h3 id="sheetTitle"></h3><button id="sheetClose">Fermer</button></div><div id="sheetBody"></div></div></div>
+<div class="sheetBg" id="sheetBg" hidden><div class="sheetBox" role="dialog" aria-modal="true"><div class="sheetHead"><h3 id="sheetTitle"></h3><button id="sheetClose">‹ Retour</button></div><div id="sheetBody"></div></div></div>
 
 <div id="settings" role="dialog" aria-modal="true">
   <div class="sheet">
@@ -270,7 +273,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '1.55';
+const VERSION = '1.56';
 const LOGO = document.querySelector('link[rel="icon"]').href;
 const sansAccent = t => String(t ?? '').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const setStatus = t => { document.getElementById('status').textContent = t || ''; };
@@ -908,8 +911,7 @@ function vueAccueil(M){
     <section class="card"><h2>Reste à vivre</h2>
       <div class="hero">${anneau(sorties, M.revReel, eur(reste), 'reste à vivre', reste<0?'var(--warn)':'var(--pri)')}
         <table class="rav num"><thead><tr><th></th><th>Prévisionnel</th><th>Réalisé</th></tr></thead><tbody>
-          ${[['rev','Revenus',M.revPrevu,M.revReel,1],['fixe','Dépenses récurrentes',M.recPrevu,M.recReel],['credit','Crédits',M.credPrevu,M.credReel],
-             ['env','Provisions',M.envPrevu,M.provReel,0,1],['epargne','Épargne',M.epPrevu,M.epReel],['libre','Dépenses variables / imprévues',null,M.varReel,0,1]].map(([k,t,p,r,pos,sep])=>
+          ${(()=>{ const P = partiesDepenses(M); return [['rev','Revenus',M.revPrevu,M.revReel,1],['dep','Dépenses pilotables',P[0].prevu,P[0].reel,0,1],['dep','Dépenses imprévues',null,P[1].reel],['dep','Dépenses fixes',P[2].prevu,P[2].reel]]; })().map(([k,t,p,r,pos,sep])=>
             `<tr class="${sep?'sep':''}"><td><button class="lien" data-typeops="${k}">${t}</button></td><td>${p==null?'<span class="hint">—</span>':eur(p)}</td><td class="${pos?'pos':''}"><b>${eur(r)}</b></td></tr>`).join('')}
           <tr class="tot"><td>Reste à vivre</td><td class="${restePrevu<0?'neg':''}">${eur(restePrevu)}</td><td class="${reste<0?'neg':'pos'}"><b>${eur(reste)}</b></td></tr>
         </tbody></table>
@@ -1225,6 +1227,23 @@ function render(){
 
 /* Feuilles du bas */
 let FEUILLE = null;
+// Répartition des dépenses du mois : pilotables (provisions, épargne et leurs dépenses), imprévues (variables hors provision), fixes (fixes et crédits)
+function partiesDepenses(M){
+  const partie = c => (c.type==='fixe' || c.type==='credit') ? 'fixes' : (c.type==='libre' && !CFG.poches.some(p=>p.id===c.l.poche)) ? 'impr' : (['env','epargne','libre'].includes(c.type) ? 'pilot' : null);
+  const prevuC = c => (c.type==='fixe' || c.type==='credit') ? (M.fixes.find(x=>x.c.id===c.id)?.prevu || 0) : (c.type==='env' || c.type==='epargne') ? parMois(c.l) : 0;
+  const P = {pilot:{titre:'Dépenses pilotables', groupes:new Map()}, impr:{titre:'Dépenses imprévues', groupes:new Map()}, fixes:{titre:'Dépenses fixes', groupes:new Map()}};
+  Object.values(M.catById).forEach(c=>{ const pt = partie(c); if(!pt) return;
+    const ops = M.mvts.filter(o=>o.cat===c.id && o.r[1]>=M.A && o.r[1]<=M.B).sort((a,b)=>b.r[1].localeCompare(a.r[1]));
+    const pv = prevuC(c), r = ops.reduce((s,o)=>s-o.r[2],0); if(!pv && !ops.length) return;
+    const k = cleGP('depenses', c.l), G = P[pt].groupes; if(!G.has(k)){ const lab = libelleGP(k), m = lab.match(/^(\S+)\s(.*)$/); G.set(k, {k, part:pt, emo: m ? m[1] : '📌', nom: m ? m[2] : lab, p:0, r:0, ops:[], ids:new Set()}); }
+    const g = G.get(k); g.p += pv; g.r += r; g.ops.push(...ops); g.ids.add(c.id); });
+  return ['pilot','impr','fixes'].map(k=>{ const x = P[k], groupes = [...x.groupes.values()]; groupes.forEach(g=>g.ops.sort((a,b)=>b.r[1].localeCompare(a.r[1])));
+    return {k, titre:x.titre, groupes, prevu: k==='impr' ? null : groupes.reduce((s,g)=>s+g.p,0), reel: groupes.reduce((s,g)=>s+g.r,0)}; });
+}
+// « n mouvement(s) » : bouton qui déplie la liste des mouvements
+const blocMouvements = (M, ops, cle) => ops.length ? `<button type="button" class="mvts" data-mvts="${esc(cle)}">${ops.length} mouvement${ops.length>1?'s':''} ▸</button>
+  <div class="mvtsL" data-mvtsl="${esc(cle)}" ${OUVERTS.has(cle)?'':'hidden'}>${ops.map(o=>ligneOp(M,o,false)).join('')}</div>` : '';
+const OUVERTS = new Set();
 const prevuLigneMois = (l, mois) => l.t==='libre' ? 0 : (l.f==='an' && Number(l.mois)) ? (Number(l.mois)===mois ? Number(l.m)||0 : 0) : parMois(l);
 // Détail d'une catégorie ou d'une provision : histogramme annuel (réalisé) + ligne pointillée (prévu), année modifiable
 function detailAnnuel(M, ids, rev, prevuMois){
@@ -1234,26 +1253,32 @@ function detailAnnuel(M, ids, rev, prevuMois){
   const reel = Array.from({length:12},(_,i)=>{ const a = iso(annee,i,1), b = iso(annee,i+1,0); return M.mvts.filter(o=>ids.has(o.cat) && o.r[1]>=a && o.r[1]<=b).reduce((s,o)=>s+val(o),0); });
   const prev = Array.from({length:12},(_,i)=>prevuMois(i+1, annee));
   const etroit = window.innerWidth < 600, fs = etroit ? 22 : 11;
-  const W = 660, H = etroit ? 300 : 230, g = etroit ? 62 : 46, bas = etroit ? 36 : 26, haut = 14, max = Math.max(1, ...reel, ...prev) * 1.1, lw = (W-g-8)/12;
+  const W = 660, H = etroit ? 300 : 230, g = etroit ? 62 : 46, bas = etroit ? 36 : 26, haut = etroit ? 34 : 24, max = Math.max(1, ...reel, ...prev) * 1.1, lw = (W-g-8)/12;
   const yv = v => haut + (H-haut-bas) * (1 - Math.max(0,v)/max), futur = i => annee>now.getFullYear() || (annee===now.getFullYear() && i>now.getMonth());
   const grad = [0, max/2/1.1, max/1.1].map(v=>`<line x1="${g}" x2="${W-8}" y1="${yv(v)}" y2="${yv(v)}" stroke="var(--line)"/><text x="${g-6}" y="${yv(v)+4}" text-anchor="end" font-size="${fs}" fill="var(--ink3)">${v>=1000?Math.round(v/100)/10+' k':Math.round(v)}</text>`).join('');
-  const barres = reel.map((v,i)=>{ const x = g + i*lw + lw*0.18, w = lw*0.64, k = `${annee}-${String(i+1).padStart(2,'0')}`, depasse = !rev && prev[i] && v>prev[i]*1.02;
+  const px = i => g + i*lw + lw/2, court = v => etroit ? (Math.abs(v)>=1000 ? (Math.round(v/100)/10).toString().replace('.',',')+'k' : String(Math.round(v))) : new Intl.NumberFormat('fr-FR',{maximumFractionDigits:0}).format(v);
+  const zones = reel.map((v,i)=>{ const k = `${annee}-${String(i+1).padStart(2,'0')}`;
     return `<g class="bm" data-mois="${k}" style="cursor:pointer"><rect x="${g+i*lw}" y="${haut}" width="${lw}" height="${H-haut-bas}" fill="${k===moisVu?'rgba(14,124,102,.08)':'transparent'}"/>
-      <rect x="${x}" y="${yv(v)}" width="${w}" height="${Math.max(0, H-bas-yv(v))}" rx="4" fill="${depasse?'var(--warn)':'var(--pri)'}" opacity="${futur(i)?.25:1}"/>
-      <text x="${g+i*lw+lw/2}" y="${H-8}" text-anchor="middle" font-size="${fs}" fill="${k===moisVu?'var(--ink)':'var(--ink3)'}" font-weight="${k===moisVu?700:400}">${etroit ? 'JFMAMJJASOND'[i] : MOIS[i].replace('.','')}</text>
+      <text x="${px(i)}" y="${H-8}" text-anchor="middle" font-size="${fs}" fill="${k===moisVu?'var(--ink)':'var(--ink3)'}" font-weight="${k===moisVu?700:400}">${etroit ? 'JFMAMJJASOND'[i] : MOIS[i].replace('.','')}</text>
       <title>${MOIS_LONG[i]} ${annee} : ${eur(v)}${prev[i]?' sur '+eur(prev[i])+' prévus':''}</title></g>`; }).join('');
-  const ligne = prev.some(v=>v) ? `<polyline fill="none" stroke="var(--ink2)" stroke-width="2" stroke-dasharray="5 4" points="${prev.map((v,i)=>`${g+i*lw+lw*0.1},${yv(v)} ${g+(i+1)*lw-lw*0.1},${yv(v)}`).join(' ')}"/>` : '';
+  const passes = reel.map((v,i)=>({v,i})).filter(x=>!futur(x.i));
+  const courbe = passes.length ? `<polyline fill="none" stroke="var(--pri)" stroke-width="${etroit?4:2.5}" stroke-dasharray="${etroit?'9 7':'6 5'}" points="${passes.map(x=>`${px(x.i)},${yv(x.v)}`).join(' ')}"/>` +
+    passes.map(x=>{ const dep = !rev && prev[x.i] && x.v>prev[x.i]*1.02; return `<circle cx="${px(x.i)}" cy="${yv(x.v)}" r="${etroit?7:4.5}" fill="${dep?'var(--warn)':'var(--pri)'}" pointer-events="none"/>
+      ${x.v ? `<text x="${px(x.i)}" y="${yv(x.v)-(etroit?14:9)}" text-anchor="middle" font-size="${etroit?24:11}" font-weight="600" fill="${dep?'var(--warn)':'var(--ink)'}" pointer-events="none">${court(x.v)}</text>` : ''}`; }).join('') : '';
+  const ligne = prev.some(v=>v) ? `<polyline fill="none" stroke="var(--ink3)" stroke-width="${etroit?2.5:1.5}" opacity=".6" points="${prev.map((v,i)=>`${g+i*lw+lw*0.1},${yv(v)} ${g+(i+1)*lw-lw*0.1},${yv(v)}`).join(' ')}"/>` : '';
+  const barres = zones + courbe;
   const totR = reel.reduce((a,b)=>a+b,0), totP = prev.reduce((a,b)=>a+b,0);
   const ops = M.mvts.filter(o=>ids.has(o.cat) && o.r[1].slice(0,7)===moisVu).sort((a,b)=>b.r[1].localeCompare(a.r[1]));
   const im = Number(moisVu.slice(5,7))-1;
   return `<section class="card"><div class="annee"><button data-an="-1" aria-label="Année précédente">‹</button><b>${annee}</b><button data-an="1" aria-label="Année suivante" ${annee>=now.getFullYear()+1?'disabled':''}>›</button>
       <span class="sub num" style="margin-left:auto">${rev?'Reçu':'Dépensé'} ${eur(totR)}${totP?` · prévu ${eur(totP)}`:''}</span></div>
-    <svg viewBox="0 0 ${W} ${H}" class="graphAn" role="img" aria-label="Évolution ${annee}">${grad}${barres}${ligne}</svg>
-    <p class="hint" style="margin:2px 0 0">Barres : réalisé · pointillés : prévu. Clique sur un mois pour voir ses mouvements.</p></section>
+    <svg viewBox="0 0 ${W} ${H}" class="graphAn" role="img" aria-label="Évolution ${annee}">${grad}${ligne}${barres}</svg>
+    <p class="hint" style="margin:2px 0 0">Pointillés : réalisé · trait gris : prévu. Clique sur un mois pour le sélectionner.</p></section>
     <section class="card"><h2>${MOIS_LONG[im][0].toUpperCase()+MOIS_LONG[im].slice(1)} ${moisVu.slice(0,4)} <span class="sub num" style="margin-left:auto">${eur2(reel[im] ?? ops.reduce((s,o)=>s+val(o),0))}${prev[im]&&moisVu.slice(0,4)==String(annee)?` / ${eur2(prev[im])}`:''}</span></h2>
-      ${ops.map(o=>ligneOp(M,o,false)).join('') || vide('Aucun mouvement ce mois-là.')}</section>`;
+      ${blocMouvements(M, ops, 'an|'+moisVu) || vide('Aucun mouvement ce mois-là.')}</section>`;
 }
-function ouvrirFeuille(type, arg){ FEUILLE = {type, arg}; $('sheetBody').innerHTML = ''; $('sheetBg').hidden = false; dessinerFeuille(); }
+let PILE = [];
+function ouvrirFeuille(type, arg){ if(FEUILLE && !$('sheetBg').hidden && type!=='todo') PILE.push(FEUILLE); else PILE = []; FEUILLE = {type, arg}; $('sheetBody').innerHTML = ''; $('sheetBg').hidden = false; dessinerFeuille(); }
 
 /* Liste des mouvements : recherche, filtres et tri */
 const FILTRE = {q:'', statut:'non', cat:'', qui:'', mois:'3m', du:'', au:'', tri:'date-desc'};
@@ -1304,7 +1329,7 @@ function dessinerListe(){
     + (liste.length>LIMITE ? `<div style="text-align:center;padding:10px"><button id="plusOps">Afficher 200 de plus</button></div>` : '')
     || vide(FILTRE.statut==='non' && !FILTRE.q ? 'Tout est classé 🎉' : 'Aucun mouvement ne correspond.');
 }
-function fermerFeuille(){ FEUILLE = null; EDITION.clear(); $("sheetBg").hidden = true; }
+function fermerFeuille(){ FEUILLE = null; PILE = []; EDITION.clear(); $("sheetBg").hidden = true; }
 function dessinerFeuille(){
   if(!FEUILLE || !DERNIER_M) return;
   const M = DERNIER_M;
@@ -1324,22 +1349,17 @@ function dessinerFeuille(){
     const parCat = {}; ops.forEach(o=>{ parCat[o.cat] = (parCat[o.cat]||0) + val(o); });
     const total = ops.reduce((s,o)=>s+val(o),0);
     $('sheetTitle').textContent = titres[T] + ' · ' + MOIS_LONG[new Date(M.A).getUTCMonth()];
-    // « Dépenses récurrentes » : vue d'ensemble de toutes les sorties, regroupées par groupe / provision
-    if(T==='fixe'){
-      const TYPES_DEP = ['fixe','credit','env','epargne','libre'];
-      const prevuC = c => (c.type==='fixe' || c.type==='credit') ? (M.fixes.find(x=>x.c.id===c.id)?.prevu || 0) : (c.type==='env' || c.type==='epargne') ? parMois(c.l) : 0;
-      const reelC = c => M.mvts.filter(o=>o.cat===c.id && o.r[1]>=M.A && o.r[1]<=M.B).reduce((s,o)=>s-o.r[2],0);
-      const G = new Map();
-      Object.values(M.catById).filter(c=>TYPES_DEP.includes(c.type)).forEach(c=>{ const k = cleGP('depenses', c.l), p = prevuC(c), r = reelC(c); if(!p && !r) return;
-        if(!G.has(k)) G.set(k, {k, label: libelleGP(k), p:0, r:0, cats:[]}); const g = G.get(k); g.p += p; g.r += r; g.cats.push({c, p, r}); });
-      const L = [...G.values()].sort((a,b)=>Math.max(b.p,b.r)-Math.max(a.p,a.r)), tp = L.reduce((s,g)=>s+g.p,0), tr = L.reduce((s,g)=>s+g.r,0);
-      const TAG = {fixe:'fixe', credit:'crédit', env:'provision', epargne:'épargne', libre:'variable'};
+    // « Dépenses » : trois parties, chacune en Prévisionnel / Consolidé, par groupe ou provision
+    if(T==='dep'){
+      const parts = partiesDepenses(M);
       $('sheetTitle').textContent = 'Dépenses · ' + MOIS_LONG[new Date(M.A).getUTCMonth()];
-      $('sheetBody').innerHTML = `<section class="card"><table class="dep num"><thead><tr><th></th><th>Prévisionnel</th><th>Consolidé</th></tr></thead>
-        ${L.map(g=>`<tbody class="grp"><tr class="g" data-grp="${esc(g.k)}"><td>▸ ${esc(g.label)}</td><td>${eur(g.p)}</td><td class="${g.r>g.p*1.02 && g.p?'neg':''}"><b>${eur(g.r)}</b></td></tr>
-          ${g.cats.sort((a,b)=>Math.max(b.p,b.r)-Math.max(a.p,a.r)).map(x=>`<tr class="sc" hidden><td><button class="lien" data-cat="${esc(x.c.id)}">${esc(x.c.nom)}</button> <small>${TAG[x.c.type]||''}</small></td><td>${x.p?eur(x.p):'—'}</td><td>${x.r?eur(x.r):'—'}</td></tr>`).join('')}</tbody>`).join('')}
-        <tbody><tr class="tot"><td>Total des dépenses</td><td>${eur(tp)}</td><td class="${tr>tp?'neg':''}"><b>${eur(tr)}</b></td></tr></tbody></table>
-        <p class="hint">Prévisionnel : dépenses fixes, crédits, provisions et épargne. Consolidé : tout ce qui est sorti, y compris les dépenses variables / imprévues, rangées en face de leur groupe ou provision. Clique sur un groupe pour voir ses catégories.</p></section>`;
+      const ligneG = (g, v, conso) => `<button class="it" data-grp="${esc(g.k)}" style="width:100%;text-align:left;background:none;font:inherit;color:inherit;cursor:pointer"><div class="ico">${esc(g.emo)}</div><div><div class="t">${esc(g.nom)}</div></div><div class="m num">${eur2(v)}</div></button>${conso ? blocMouvements(M, g.ops, 'g|'+g.part+'|'+g.k) : ''}`;
+      $('sheetBody').innerHTML = parts.map(P=>`<h3 class="partie">${P.titre} <span class="num">${P.prevu==null?'':eur(P.prevu)+' prévu · '}${eur(P.reel)} consolidé</span></h3>
+        <div class="deuxcol" data-part="${P.k}"><section class="card"><h2>Prévisionnel <span class="sub num" style="margin-left:auto">${P.prevu==null?'—':eur2(P.prevu)}</span></h2>
+          <div class="list">${P.prevu==null ? vide('Pas de montant prévu pour les dépenses imprévues.') : P.groupes.filter(g=>g.p>0).sort((a,b)=>b.p-a.p).map(g=>ligneG(g, g.p, false)).join('') || vide('Rien de prévu.')}</div></section>
+        <section class="card"><h2>Consolidé <span class="sub num" style="margin-left:auto">${eur2(P.reel)}</span></h2>
+          <div class="list">${P.groupes.filter(g=>g.ops.length).sort((a,b)=>b.r-a.r).map(g=>ligneG(g, g.r, true)).join('') || vide('Aucune dépense ce mois-ci.')}</div></section></div>`).join('')
+        + `<section class="card"><table class="rav num"><tbody><tr class="tot"><td>Total des dépenses</td><td>${eur(parts.reduce((s,P)=>s+(P.prevu||0),0))}</td><td><b>${eur(parts.reduce((s,P)=>s+P.reel,0))}</b></td></tr></tbody></table></section>`;
       return;
     }
     // Prévisionnel du mois par catégorie
@@ -1351,8 +1371,8 @@ function dessinerFeuille(){
       <section class="card"><h2>Prévisionnel <span class="sub num" style="margin-left:auto">${T==='libre' ? '—' : eur2(totPrev)}</span></h2>
         <div class="list">${T==='libre' ? vide('Pas de montant prévu pour les dépenses variables / imprévues.') : prev.map(x=>ligneCatT(x.c, x.v, x.c.l.f==='an' ? (x.c.l.mois ? 'prime de '+MOIS_LONG[x.c.l.mois-1] : 'annuel ÷ 12') : '')).join('') || vide('Aucun montant prévu ce mois-ci.')}</div></section>
       <section class="card"><h2>Consolidé <span class="sub num ${rev?'pos':''}" style="margin-left:auto">${eur2(total)}</span></h2>
-        <div class="list">${Object.entries(parCat).sort((a,b)=>b[1]-a[1]).map(([id,v])=>ligneCatT(M.catById[id], v, ops.filter(o=>o.cat===id).length+' mouvement(s)')).join('') || vide('Aucun mouvement classé ce mois-ci.')}</div>
-        ${ops.length ? `<div style="margin-top:10px">${ops.map(o=>ligneOp(M,o,false)).join('')}</div>` : ''}</section></div>`;
+        <div class="list">${Object.entries(parCat).sort((a,b)=>b[1]-a[1]).map(([id,v])=>ligneCatT(M.catById[id], v, '') + blocMouvements(M, ops.filter(o=>o.cat===id), 'c|'+id)).join('') || vide('Aucun mouvement classé ce mois-ci.')}</div>
+        </section></div>`;
   } else if(FEUILLE.type==='op'){
     const o = M.mvts.find(x=>x.id===FEUILLE.arg); if(!o){ fermerFeuille(); return; }
     if(o.cat && !FEUILLE.vu && estAdmin()){ FEUILLE.vu = 1; EDITION.add(o.id); }
@@ -1364,6 +1384,12 @@ function dessinerFeuille(){
     const c = M.catById[FEUILLE.arg]; if(!c){ fermerFeuille(); return; }
     $('sheetTitle').textContent = emoCat(c) + ' ' + c.nom;
     $('sheetBody').innerHTML = detailAnnuel(M, new Set([c.id]), c.type==='rev', m=>prevuLigneMois(c.l, m));
+  } else if(FEUILLE.type==='grp'){
+    const [pt, k] = [FEUILLE.arg.split('|')[0], FEUILLE.arg.slice(FEUILLE.arg.indexOf('|')+1)];
+    const g = partiesDepenses(M).find(P=>P.k===pt)?.groupes.find(x=>x.k===k); if(!g){ fermerFeuille(); return; }
+    const cats = [...g.ids].map(id=>M.catById[id]);
+    $('sheetTitle').textContent = g.emo + ' ' + g.nom;
+    $('sheetBody').innerHTML = detailAnnuel(M, g.ids, false, m=>cats.reduce((s,c)=>s+(['fixe','credit','env','epargne'].includes(c.type) ? prevuLigneMois(c.l, m) : 0),0));
   } else if(FEUILLE.type==='libre'){
     const x = M.libres.find(z=>z.c.id===FEUILLE.arg); if(!x){ fermerFeuille(); return; }
     $('sheetTitle').textContent = emoCat(x.c) + ' ' + x.c.nom;
@@ -1409,7 +1435,7 @@ $('goProfil').addEventListener('click', ()=>allerA('profil'));
 $('openTodo').addEventListener('click', ()=>ouvrirFeuille('todo'));
 $('mPrev').addEventListener('click', ()=>{ MOIS_SEL = Math.min(MOIS_SEL+1, 11); render(); });
 $('mNext').addEventListener('click', ()=>{ MOIS_SEL = Math.max(MOIS_SEL-1, 0); render(); });
-$('sheetClose').addEventListener('click', fermerFeuille);
+$('sheetClose').addEventListener('click', ()=>{ if(PILE.length){ EDITION.clear(); FEUILLE = PILE.pop(); $('sheetBody').innerHTML = ''; dessinerFeuille(); } else fermerFeuille(); });
 $('sheetBg').addEventListener('click', e=>{ if(e.target.id==='sheetBg') fermerFeuille(); });
 $('view').addEventListener('click', e=>{
   const t = e.target.closest('button'); if(!t) return;
@@ -1552,6 +1578,10 @@ $('sheetBody').addEventListener('input', e=>{
 });
 $('sheetBody').addEventListener('keydown', e=>{ if(e.key==='Enter' && e.target.classList.contains('note')){ e.preventDefault(); e.target.blur(); } });
 $('sheetBody').addEventListener('click', e=>{ const b = e.target.closest('button[data-cat]'); if(b) ouvrirFeuille('cat', b.dataset.cat); });
+$('sheetBody').addEventListener('click', e=>{
+  const mv = e.target.closest('[data-mvts]'); if(mv){ const k = mv.dataset.mvts, l = mv.nextElementSibling; const o = l.hidden; l.hidden = !o; if(o) OUVERTS.add(k); else OUVERTS.delete(k);
+    mv.textContent = mv.textContent.replace(/[▸▾]$/, o?'▾':'▸'); return; }
+  const gp = e.target.closest('button[data-grp]'); if(gp){ const P = gp.closest('.deuxcol'); ouvrirFeuille('grp', gp.closest('[data-part]')?.dataset.part + '|' + gp.dataset.grp); } });
 $('sheetBody').addEventListener('click', e=>{ const i = e.target.closest('[data-iop]'); if(!i) return; const b = i.closest('.op').querySelector('.infos'); if(b) b.hidden = !b.hidden; });
 $('sheetBody').addEventListener('click', e=>{ if(!FEUILLE) return;
   const an = e.target.closest('[data-an]'); if(an){ FEUILLE.annee = (FEUILLE.annee || Number(DERNIER_M.A.slice(0,4))) + Number(an.dataset.an); dessinerFeuille(); return; }
