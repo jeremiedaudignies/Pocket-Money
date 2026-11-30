@@ -360,7 +360,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '2.7';
+const VERSION = '2.8';
 const LOGO = document.querySelector('link[rel="icon"]').href;
 const sansAccent = t => String(t ?? '').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const setStatus = t => { document.getElementById('status').textContent = t || ''; };
@@ -1213,6 +1213,7 @@ function lignesCatsTriees(){
   const ordreP = id => CFG.poches.findIndex(p=>p.id===id), ordreG = (k,g) => groupesDe(k).indexOf(g);
   const rang = x => { const c = cleGP(x.k,x.l); return c.startsWith('p:') ? [0, ordreP(c.slice(2))] : [1, ordreG(x.k, c.slice(2))]; };
   let L = [...B.revenus.map((l,i)=>({k:'revenus',i,l,type:'rev'})), ...B.depenses.map((l,i)=>({k:'depenses',i,l,type:l.t||'fixe'}))];
+  L = L.filter(x=>!x.l.ponctuel);   // lignes ponctuelles ajoutées depuis l'Accueil : hors prévisionnel de base
   L = L.filter(x=>{
     if(CF.sens && x.k!==CF.sens) return false;
     if(CF.type && x.type!==CF.type) return false;
@@ -1535,10 +1536,10 @@ function dessinerFeuille(){
     const totPrev = prev.reduce((s,x)=>s+x.v,0), nomC = c => c.nom;
     const ligneCatT = (c, v, sous) => `<button class="it" data-cat="${esc(c.id)}" style="width:100%;text-align:left;background:none;font:inherit;color:inherit;cursor:pointer"><div class="ico">${emoCat(c)}</div><div><div class="t">${esc(nomC(c))}</div>${sous?`<div class="s">${sous}</div>`:''}</div><div class="m num">${eur2(v)}</div></button>`;
     const adm = estAdmin(), edit = rev && adm && FEUILLE.edit, ym = YM_BUDGET, nomM = MOIS_LONG[new Date(M.A).getUTCMonth()];
-    const editRev = () => { const L = Object.values(M.catById).filter(c=>c.type==='rev' && !finie(c.l) && (c.l.f!=='an' || !Number(c.l.mois) || prevuCat(c)>0));
+    const editRev = () => { const L = Object.values(M.catById).filter(c=>c.type==='rev' && !finie(c.l) && (!c.l.ponctuel || c.l.ponctuel===ym) && (c.l.f!=='an' || !Number(c.l.mois) || prevuCat(c)>0));
       return `<div class="lignesEd" style="padding-left:0">${L.map(c=>`<label><span>${emoCat(c)} ${esc(nomC(c))}</span><input type="number" inputmode="decimal" step="any" data-bm="${esc(c.id)}" value="${Math.round(montantLigne(c.l)*100)/100}"></label>`).join('')}</div>
         <div class="lignesEd" style="padding-left:0;margin-top:10px"><label><input type="text" id="bmAddNom" placeholder="Nouvelle ligne de revenu" style="flex:1;width:auto;text-align:left"><input type="number" inputmode="decimal" step="any" id="bmAddM" placeholder="Montant"><button data-bmadd="1">＋ Ajouter</button></label></div>
-        <p class="hint">Les montants saisis ne valent que pour ${nomM} ; les mois suivants repartent du prévisionnel de base (onglet Prévisionnel). Une ligne ajoutée ici ne compte que pour ${nomM}.</p>`; };
+        <p class="hint">Les montants saisis ne valent que pour ${nomM} ; les mois suivants repartent du prévisionnel de base (onglet Prévisionnel). Une ligne ajoutée ici est ponctuelle : elle ne compte que pour ${nomM} et n'apparaît pas dans l'onglet Prévisionnel.</p>`; };
     const boutonsRev = rev && adm ? `<div class="acts" style="justify-content:center;margin-top:10px"><button data-bmedit="1" class="${edit?'pri':''}">${edit ? '✓ Terminer l\'ajustement' : '✏️ Ajuster le prévisionnel de '+nomM}</button>
         ${CFG.budgetMois && CFG.budgetMois[ym] ? `<button data-bmreset="1" title="Supprimer les ajustements saisis pour ${nomM}">Annuler les ajustements de ${nomM}</button>` : ''}</div>` : '';
     $('sheetBody').innerHTML = `<div class="deuxcol">
@@ -1767,7 +1768,7 @@ $('sheetBody').addEventListener('change', e=>{ const id = e.target.dataset.bm; i
 $('sheetBody').addEventListener('click', e=>{
   if(e.target.closest('[data-bmadd]')){ if(!estAdmin()) return; const nom = $('bmAddNom').value.trim(), m = Number($('bmAddM').value)||0;
     if(!nom){ $('bmAddNom').focus(); return; }
-    const l = {id:nouvelId(), g:'Autres revenus', nom, m:0, f:'mois'}; budget().revenus.push(l);
+    const l = {id:nouvelId(), g:'Autres revenus', nom, m:0, f:'mois', ponctuel:YM_BUDGET}; budget().revenus.push(l);
     CFG.budgetMois ||= {}; CFG.budgetMois[YM_BUDGET] = {...(CFG.budgetMois[YM_BUDGET]||{}), [l.id]: m};
     enregistrer(); render(); dessinerFeuille(); return; }
   if(e.target.closest('[data-bmedit]')){ FEUILLE.edit = !FEUILLE.edit; dessinerFeuille(); return; }
