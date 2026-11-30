@@ -104,9 +104,16 @@
   .fltRes{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--ink2);margin:2px 4px 8px}
   @media (min-width:1000px){ .sheetBox.large .op{grid-template-columns:52px minmax(0,1fr) auto} .sheetBox.large .op .act{grid-template-columns:minmax(0,1fr) minmax(0,.75fr) minmax(0,1.4fr) minmax(0,.9fr) auto}
     .sheetBox.large .op .act .selGrp,.sheetBox.large .op .act .selPQ,.sheetBox.large .op .act .selCat,.sheetBox.large .op .act .code{grid-column:auto}
-    .sheetBox.large .op .act.court{grid-template-columns:minmax(0,1fr) minmax(0,.75fr) minmax(0,1.4fr)} .sheetBox.large .op .act.court .chgCat{grid-column:auto} }
+    .sheetBox.large .op .act.court{grid-template-columns:minmax(0,1fr) minmax(0,.75fr) minmax(0,1.4fr)}
+    .sheetBox.large .op .act.edit{grid-template-columns:minmax(0,1fr) minmax(0,.75fr) minmax(0,1.4fr)} .sheetBox.large .op .act.edit .edCat{grid-column:auto}
+    .sheetBox.large .op .act.edit .edCode{grid-column:1 / 2} .sheetBox.large .op .act.edit .edNote{grid-column:2 / -1} .sheetBox.large .op .act.court .chgCat{grid-column:auto} }
   .op .act .note{grid-column:1 / -1;font-size:14px!important;background:#fffdf5}
   .op .t .nt{font-weight:700} .op .t small.imp{display:block;margin-left:0;font-size:12px;white-space:normal}
+  .op .vue{grid-column:1 / -1;display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;font-size:13px;color:var(--ink2)}
+  .op .vue .chem{font-weight:600;color:var(--ink)} .op .vue .src{color:var(--ink3);font-size:12px}
+  .op .vue .crayon{margin-left:auto;padding:4px 10px;border-radius:9px}
+  .op .act.edit{grid-template-columns:minmax(0,1fr) minmax(0,1fr);background:#f7faf9;border:1px solid var(--line);border-radius:12px;padding:8px}
+  .op .act.edit .edCat,.op .act.edit .edNote{grid-column:1 / -1} .op .act.edit .edCode{grid-column:1 / -1}
   .op .mtch{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:2px 16px}
   .op .man{grid-column:1 / -1;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2)} .op .man input{width:20px;height:20px}
   /* Barre d'onglets */
@@ -534,20 +541,23 @@ function relierEmpreintes(recs){
       if(m[id]===undefined && m[fp]!==undefined) m[id] = m[fp];
       else if(m[id]!==undefined && m[fp]===undefined) m[fp] = m[id]; }); });
 }
+let SOURCE = {};
+const texteOp = r => sansAccent((r[5]||'')+' '+(r[6]||'')).replace(/\s+/g,' ');
+const normCode = c => sansAccent(c||'').replace(/\s+/g,' ').trim();
 function classer(id, r){
-  const m = CFG.affect[id]; if(m) return m;
-  if(AUTO[id]===DOUBLON) return DOUBLON;
-  const texte = sansAccent((r[5]||'')+' '+(r[6]||'')).replace(/\s+/g,' ');
+  const m = CFG.affect[id]; if(m){ SOURCE[id] = {type:'manuel'}; return m; }
+  if(AUTO[id]===DOUBLON){ SOURCE[id] = {type:'auto'}; return DOUBLON; }
+  const texte = texteOp(r);
   // 1) code + montant exact (montant récurrent) : prioritaire, reprend le « pour qui » et le commentaire
   const rm = reglesMontant().find(x=>texte.includes(x.code) && x.cts===cts(r[2]));
-  if(rm){ if(rm.qui) QUI_REGLE[id] = rm.qui; if(rm.note) NOTE_REGLE[id] = rm.note; return rm.cat; }
+  if(rm){ if(rm.qui) QUI_REGLE[id] = rm.qui; if(rm.note) NOTE_REGLE[id] = rm.note; SOURCE[id] = {type:'montant', code:rm.code, cts:rm.cts, cat:rm.cat}; return rm.cat; }
   // 2) code seul (montant variable)
-  const regle = reglesCodes().find(x=>texte.includes(x.code)); if(regle){ if(regle.qui) QUI_REGLE[id] = regle.qui; return regle.cat; }
+  const regle = reglesCodes().find(x=>texte.includes(x.code)); if(regle){ if(regle.qui) QUI_REGLE[id] = regle.qui; SOURCE[id] = {type:'code', code:regle.code, cat:regle.cat}; return regle.cat; }
   // un code connu seulement en « montant récurrent » avec un autre montant : reste à classer
   if(reglesMontant().some(x=>texte.includes(x.code))) return null;
-  if(AUTO[id]) return AUTO[id];
-  if(r[4]) return INTERNE;
-  if(PRELEV_CARTE.test(r[5]||'')) return PRELCARTE;
+  if(AUTO[id]){ SOURCE[id] = {type:'auto'}; return AUTO[id]; }
+  if(r[4]){ SOURCE[id] = {type:'auto'}; return INTERNE; }
+  if(PRELEV_CARTE.test(r[5]||'')){ SOURCE[id] = {type:'auto'}; return PRELCARTE; }
   return null;
 }
 const MOTS_GENERIQUES = new Set('prlv sepa carte vir virement paiement achat recu emis facture echeance cb date the from pour vers sur des les'.split(' '));
@@ -571,14 +581,14 @@ function modele(){
   const roleDuCompte = Object.fromEntries(accs.map(a=>[a.id, roleDe(a)]));
   const recsSuivis = recs.filter(([,r])=>suivis.has(r[0]));
   AUTO = detecterAuto(recsSuivis, roleDuCompte);
-  QUI_REGLE = {}; NOTE_REGLE = {}; REGLES_MT = null; relierEmpreintes(recsSuivis);
+  QUI_REGLE = {}; NOTE_REGLE = {}; SOURCE = {}; REGLES_MT = null; relierEmpreintes(recsSuivis);
   const mvts = recsSuivis.map(([id,r])=>({id, r, cat: classer(id, r)}));
   const debut = k => iso(y, m-k, 1), fin = k => k ? iso(y, m-k+1, 0) : today;
   const A = debut(MOIS_SEL), B = fin(MOIS_SEL);
   const duMois = o => o.r[1]>=A && o.r[1]<=B;
   const cats = categories(), catById = Object.fromEntries(cats.map(c=>[c.id,c]));
   // Pour qui : choix fait sur le mouvement > personne liée au code NOM > personne par défaut de la catégorie
-  mvts.forEach(o=>{ o.qui = (CFG.pq||{})[o.id] || QUI_REGLE[o.id] || (catById[o.cat]?.l.sg||'').trim(); });
+  mvts.forEach(o=>{ o.src = SOURCE[o.id] || null; o.qui = (CFG.pq||{})[o.id] || QUI_REGLE[o.id] || (catById[o.cat]?.l.sg||'').trim(); });
   const somme = (ids, a=A, b=B, f=o=>-o.r[2]) => mvts.filter(o=>ids.has(o.cat) && o.r[1]>=a && o.r[1]<=b).reduce((s,o)=>s+f(o),0);
 
   // Revenus
@@ -709,8 +719,74 @@ function ligneOp(M, o, todo){
         <div class="mtch"><label class="man"><input type="radio" name="mt-${esc(o.id)}" class="mtVar" checked> Montant variable</label>
           <label class="man"><input type="radio" name="mt-${esc(o.id)}" class="mtRec"> Montant récurrent (le code ne classera que <b>${eur2(r[2])}</b>, avec le même pour qui et commentaire)</label></div>
         <label class="man"><input type="checkbox" class="manuel"> Classement manuel (ce mouvement seulement, sans code NOM)</label></div>`
-      : `<div class="act court">${selecteurCat('chgCat', o.cat, o.qui||'')}${champNote(o.id)}</div>`}</div>`;
+      : (EDITION.has(o.id) ? formEdition(M, o) : resumeClassement(M, o))}</div>`;
 }
+// Mouvements en cours de modification (crayon)
+const EDITION = new Set();
+const nomClassement = (M, id) => id===INTERNE ? 'Transfert interne' : id===PRELCARTE ? 'Prélèvement des cartes' : id===DOUBLON ? 'Doublon (déjà compté sur la carte)' : M.catById[id] ? etiquetteCat(M.catById[id]) : '?';
+function origine(o){ const s = o.src || {};
+  return s.type==='code' ? `code « ${esc(s.code.toUpperCase())} »` : s.type==='montant' ? `code « ${esc(s.code.toUpperCase())} » = ${eur2(Math.abs(s.cts)/100)}` : s.type==='manuel' ? 'classement manuel' : 'automatique'; }
+const resumeClassement = (M, o) => `<div class="vue"><span class="chem">${esc(nomClassement(M, o.cat))}</span>${o.qui?`<span>👤 ${esc(o.qui)}</span>`:''}<span class="src">${origine(o)}</span>
+  <button type="button" class="crayon" data-edit="${esc(o.id)}" title="Modifier : catégorie, pour qui, code NOM, commentaire">✏️</button></div>`;
+function formEdition(M, o){
+  const s = o.src || {}, code = (s.type==='code' || s.type==='montant') ? s.code.toUpperCase() : suggestionCode(o.r);
+  const autres = (s.type==='code' || s.type==='montant') ? M.mvts.filter(x=>x.id!==o.id && x.src && x.src.type===s.type && x.src.code===s.code && x.src.cat===s.cat && (s.type!=='montant' || x.src.cts===s.cts)).length : 0;
+  return `<div class="act edit">${selecteurCat('edCat', o.cat, o.qui||'')}
+    <input class="edCode" value="${esc(code)}" placeholder="Code NOM" aria-label="Code NOM">
+    <input class="edNote" value="${esc((CFG.notes||{})[o.id]||'')}" placeholder="Précision – commentaire (remplace l'intitulé)" aria-label="Précision – commentaire">
+    <div class="mtch"><label class="man"><input type="radio" name="ed-${esc(o.id)}" class="mtVar" ${s.type!=='montant'?'checked':''}> Montant variable</label>
+      <label class="man"><input type="radio" name="ed-${esc(o.id)}" class="mtRec" ${s.type==='montant'?'checked':''}> Montant récurrent (${eur2(o.r[2])})</label>
+      <label class="man"><input type="checkbox" class="edSeul" ${s.type==='manuel'?'checked':''}> Ce mouvement seulement (sans code NOM)</label></div>
+    <p class="hint" style="grid-column:1 / -1;margin:0">Actuellement : ${esc(nomClassement(M, o.cat))} · ${origine(o)}${autres?` — ce code classe aussi <b>${autres}</b> autre(s) mouvement(s)`:''}.</p>
+    <div class="acts" style="grid-column:1 / -1;margin:0"><button class="pri edSave">Enregistrer</button><button class="edCancel">Annuler</button></div></div>`;
+}
+// Retire / ajoute une règle de code (effets de bord gérés à l'enregistrement)
+function retirerRegle(src){
+  if(src.cat===INTERNE){ CFG.codesInternes = String(CFG.codesInternes||'').split(',').map(c=>c.trim()).filter(c=>c && normCode(c)!==src.code).join(', '); return; }
+  const c = categories().find(x=>x.id===src.cat); if(!c) return;
+  if(src.type==='montant') c.l.reglesMontant = (c.l.reglesMontant||[]).filter(x=>!(normCode(x.code)===src.code && x.cts===src.cts));
+  else { c.l.cle = listeCodes(c.l).filter(x=>normCode(x)!==src.code).join(', '); if(c.l.quiCodes) delete c.l.quiCodes[src.code]; }
+}
+function ajouterRegle(cat, code, rec, o, qui, note){
+  if(cat===INTERNE){ if(!codesDe(CFG.codesInternes).includes(normCode(code))) CFG.codesInternes = [CFG.codesInternes, code].filter(Boolean).join(', '); return; }
+  const c = categories().find(x=>x.id===cat); if(!c) return;
+  if(rec){ c.l.reglesMontant = (c.l.reglesMontant||[]).filter(x=>!(normCode(x.code)===normCode(code) && x.cts===cts(o.r[2])));
+    c.l.reglesMontant.push({code, cts:cts(o.r[2]), ...(qui?{qui}:{}), ...(note?{note}:{})}); }
+  else { if(!codesDe(c.l.cle).includes(normCode(code))) c.l.cle = [c.l.cle, code].filter(Boolean).join(', ');
+    if(qui){ c.l.quiCodes ||= {}; c.l.quiCodes[normCode(code)] = qui; } }
+}
+function enregistrerEdition(row){
+  const M = DERNIER_M, id = row.dataset.id, o = M.mvts.find(x=>x.id===id); if(!o) return;
+  const cat = row.querySelector('.edCat').value; if(!cat){ row.querySelector('.edCat').focus(); return; }
+  const qui = row.querySelector('.selPQ').value, note = row.querySelector('.edNote').value.trim(), code = row.querySelector('.edCode').value.trim();
+  const seul = row.querySelector('.edSeul').checked, rec = row.querySelector('.mtRec').checked, src = o.src || {};
+  const regleActuelle = (src.type==='code' || src.type==='montant') ? src : null;
+  const nc = normCode(code), sansRegle = seul || !nc || cat===DOUBLON || cat===PRELCARTE;
+  const nouvelle = sansRegle ? null : {type: rec ? 'montant' : 'code', code: nc, cat, cts: rec ? cts(o.r[2]) : undefined};
+  const memeRegle = regleActuelle && nouvelle && regleActuelle.type===nouvelle.type && regleActuelle.code===nouvelle.code && regleActuelle.cat===nouvelle.cat && (nouvelle.type!=='montant' || regleActuelle.cts===nouvelle.cts);
+  if(nouvelle && !texteOp(o.r).includes(nc)){ alert(`Le code « ${code} » ne figure pas dans le libellé de ce mouvement : il ne le classerait pas. Choisis un mot du libellé, ou coche « Ce mouvement seulement ».`); return; }
+  // « Ce mouvement seulement » : classement manuel, aucune règle n'est touchée
+  if(seul){ majOp('affect', id, cat); majOp('pq', id, qui); majOp('notes', id, note); enregistrer(); EDITION.delete(id); render(); redessinerListes(); return; }
+  // Effets de bord : la règle actuelle classe peut-être d'autres mouvements
+  if(regleActuelle && !memeRegle){
+    const autres = M.mvts.filter(x=>x.id!==id && x.src && x.src.type===regleActuelle.type && x.src.code===regleActuelle.code && x.src.cat===regleActuelle.cat && (regleActuelle.type!=='montant' || x.src.cts===regleActuelle.cts));
+    const garder = !!nouvelle || autres.length===0 ? false : true;
+    if(autres.length){
+      const dest = nouvelle && nouvelle.code===regleActuelle.code ? `ils passeront aussi dans « ${nomClassement(M, cat)} »` : 'ils seront reclassés selon les codes restants et peuvent redevenir « à classer »';
+      const ok = confirm(`Le code « ${regleActuelle.code.toUpperCase()} » classe aussi ${autres.length} autre(s) mouvement(s) (${nomClassement(M, regleActuelle.cat)}).\n\nOK : modifier le code pour tous — ${dest}.\nAnnuler : ne modifier que ce mouvement (classement manuel, le code reste inchangé).`);
+      if(!ok){ majOp('affect', id, cat); majOp('pq', id, qui); majOp('notes', id, note); enregistrer(); EDITION.delete(id); render(); redessinerListes(); return; }
+    }
+    retirerRegle(regleActuelle);
+  }
+  if(nouvelle){ if(!memeRegle) ajouterRegle(cat, code, rec, o, qui, note);
+    else if(nouvelle.type==='code' && qui){ const c = categories().find(x=>x.id===cat); if(c){ c.l.quiCodes ||= {}; c.l.quiCodes[nc] = qui; } }
+    else if(nouvelle.type==='montant'){ const c = categories().find(x=>x.id===cat); const r = c && (c.l.reglesMontant||[]).find(x=>normCode(x.code)===nc && x.cts===nouvelle.cts); if(r){ if(qui) r.qui = qui; else delete r.qui; if(note) r.note = note; } }
+    majOp('affect', id, null); }
+  else majOp('affect', id, cat);
+  majOp('pq', id, qui); majOp('notes', id, note);
+  enregistrer(); EDITION.delete(id); render(); redessinerListes();
+}
+const redessinerListes = () => { if(FEUILLE && FEUILLE.type==='todo') dessinerListe(); else if(FEUILLE) dessinerFeuille(); };
 const vide = t => `<p class="hint">${t}</p>`;
 // « Pour qui ? » : bénéficiaire porté par la catégorie (champ sg) ; le dernier choix est retenu sur l'appareil
 const PERSONNES_BASE = ['Famille','Papa','Maman','Clément','Juliette','Tiers'];
@@ -1125,7 +1201,7 @@ function dessinerListe(){
     + (liste.length>LIMITE ? `<div style="text-align:center;padding:10px"><button id="plusOps">Afficher 200 de plus</button></div>` : '')
     || vide(FILTRE.statut==='non' && !FILTRE.q ? 'Tout est classé 🎉' : 'Aucun mouvement ne correspond.');
 }
-function fermerFeuille(){ FEUILLE = null; $('sheetBg').hidden = true; }
+function fermerFeuille(){ FEUILLE = null; EDITION.clear(); $("sheetBg").hidden = true; }
 function dessinerFeuille(){
   if(!FEUILLE || !DERNIER_M) return;
   const M = DERNIER_M;
@@ -1147,6 +1223,7 @@ function dessinerFeuille(){
       ${ops.length ? `<h3 style="font-size:14px;color:var(--ink2);margin:14px 4px 6px">Mouvements · change la catégorie pour reclasser</h3><section class="card">${ops.map(o=>ligneOp(M,o,false)).join('')}</section>` : ''}`;
   } else if(FEUILLE.type==='op'){
     const o = M.mvts.find(x=>x.id===FEUILLE.arg); if(!o){ fermerFeuille(); return; }
+    if(o.cat && !FEUILLE.vu){ FEUILLE.vu = 1; EDITION.add(o.id); }
     $('sheetTitle').textContent = o.cat ? 'Modifier le classement' : 'Classer le mouvement';
     $('sheetBody').innerHTML = `<section class="card">${ligneOp(M, o, !o.cat)}</section>
       ${o.cat ? `<div class="acts" style="margin-top:10px"><button class="pri" data-valide-ferme="${esc(o.id)}">✓ Valider et fermer</button></div>` : ''}`;
@@ -1334,6 +1411,11 @@ $('sheetBody').addEventListener('input', e=>{
 });
 $('sheetBody').addEventListener('keydown', e=>{ if(e.key==='Enter' && e.target.classList.contains('note')){ e.preventDefault(); e.target.blur(); } });
 $('sheetBody').addEventListener('click', e=>{ const b = e.target.closest('button[data-cat]'); if(b) ouvrirFeuille('cat', b.dataset.cat); });
+$('sheetBody').addEventListener('click', e=>{
+  const ed = e.target.closest('[data-edit]'); if(ed){ EDITION.add(ed.dataset.edit); redessinerListes(); return; }
+  if(e.target.classList.contains('edCancel')){ EDITION.delete(e.target.closest('.op').dataset.id); redessinerListes(); return; }
+  if(e.target.classList.contains('edSave')) enregistrerEdition(e.target.closest('.op'));
+});
 $('sheetBody').addEventListener('click', e=>{ const vf = e.target.dataset?.valideFerme; if(vf){ majOp('valide', vf, 1); enregistrer(); fermerFeuille(); render(); return; } });
 $('sheetBody').addEventListener('click', e=>{ if(e.target.id==='plusOps'){ LIMITE += 200; dessinerListe(); } });
 $('sheetBody').addEventListener('change', e=>{
