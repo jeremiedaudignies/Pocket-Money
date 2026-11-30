@@ -107,6 +107,7 @@
     .sheetBox.large .op .act.court{grid-template-columns:minmax(0,1fr) minmax(0,.75fr) minmax(0,1.4fr)} .sheetBox.large .op .act.court .chgCat{grid-column:auto} }
   .op .act .note{grid-column:1 / -1;font-size:14px!important;background:#fffdf5}
   .op .t .nt{font-weight:700} .op .t small.imp{display:block;margin-left:0;font-size:12px;white-space:normal}
+  .op .mtch{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:2px 16px}
   .op .man{grid-column:1 / -1;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2)} .op .man input{width:20px;height:20px}
   /* Barre d'onglets */
   .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:rgba(255,255,255,.92);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line);
@@ -132,6 +133,7 @@
   .cl .c-nom{grid-area:nom} .cl .c-g{grid-area:g} .cl .c-sg{grid-area:sg} .cl .c-t{grid-area:t} .cl .c-p{grid-area:p} .cl .c-m{grid-area:m;text-align:right} .cl .c-f{grid-area:f} .cl .c-code{grid-area:code} .cl .c-x{grid-area:x;padding:0;width:38px;height:36px;color:var(--ink3)}
   .chips{display:flex;flex-wrap:wrap;gap:4px;align-items:center;min-height:36px;padding:3px 4px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:text}
   .chip{display:inline-flex;align-items:center;max-width:100%;background:#e3f2ed;color:#0b5e4e;border-radius:999px;padding:1px 2px 1px 9px;font-size:12.5px;font-weight:600}
+  .chip.rec{background:#e7edfb;color:#24418f}
   .chip > span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .chip button{border:0;background:none;padding:2px 6px;font-size:11px;color:inherit;border-radius:999px;line-height:1}
   .chip button:hover{background:rgba(11,94,78,.15)}
@@ -464,7 +466,12 @@ const categories = () => [
 // Codes NOM : expression exacte, sans tenir compte des majuscules, des accents ni des espaces multiples
 const codesDe = txt => String(txt||'').split(',').map(c=>sansAccent(c).replace(/\s+/g,' ').trim()).filter(c=>c.length>=2);
 const PRELEV_CARTE = /(d[ée]bit mensuel|factures? cartes?|relev[ée]s? (de )?cartes?|total cartes?|arr[eê]t[ée] cartes?|d[ée]bit diff[ée]r[ée])/i;
-let REGLES = null;
+let REGLES = null, REGLES_MT = null;
+const cts = v => Math.round(Number(v)*100);
+const reglesMontant = () => REGLES_MT ||= categories().flatMap(c=>(c.l.reglesMontant||[]).map(x=>({...x, code:sansAccent(x.code).replace(/\s+/g,' ').trim(), cat:c.id})))
+  .filter(x=>x.code.length>=2).sort((a,b)=>b.code.length-a.code.length);
+// Codes « montant récurrent » : ils ne classent QUE ce montant ; on les écarte donc des règles « code seul »
+const codesRecurrents = () => new Set(reglesMontant().map(x=>x.code));
 const reglesCodes = () => REGLES ||= [
   ...categories().flatMap(c=>codesDe(c.l.cle).map(code=>({code, cat:c.id, qui:(c.l.quiCodes||{})[code] || ''}))),
   ...codesDe(CFG.codesInternes).map(code=>({code, cat:INTERNE}))].sort((a,b)=>b.code.length-a.code.length);
@@ -494,12 +501,18 @@ function detecterAuto(recs, roleDuCompte){
   });
   return auto;
 }
-let QUI_REGLE = {};
+let QUI_REGLE = {}, NOTE_REGLE = {};
 function classer(id, r){
   const m = CFG.affect[id]; if(m) return m;
   if(AUTO[id]===DOUBLON) return DOUBLON;
   const texte = sansAccent((r[5]||'')+' '+(r[6]||'')).replace(/\s+/g,' ');
+  // 1) code + montant exact (montant récurrent) : prioritaire, reprend le « pour qui » et le commentaire
+  const rm = reglesMontant().find(x=>texte.includes(x.code) && x.cts===cts(r[2]));
+  if(rm){ if(rm.qui) QUI_REGLE[id] = rm.qui; if(rm.note) NOTE_REGLE[id] = rm.note; return rm.cat; }
+  // 2) code seul (montant variable)
   const regle = reglesCodes().find(x=>texte.includes(x.code)); if(regle){ if(regle.qui) QUI_REGLE[id] = regle.qui; return regle.cat; }
+  // un code connu seulement en « montant récurrent » avec un autre montant : reste à classer
+  if(reglesMontant().some(x=>texte.includes(x.code))) return null;
   if(AUTO[id]) return AUTO[id];
   if(r[4]) return INTERNE;
   if(PRELEV_CARTE.test(r[5]||'')) return PRELCARTE;
@@ -526,7 +539,7 @@ function modele(){
   const roleDuCompte = Object.fromEntries(accs.map(a=>[a.id, roleDe(a)]));
   const recsSuivis = recs.filter(([,r])=>suivis.has(r[0]));
   AUTO = detecterAuto(recsSuivis, roleDuCompte);
-  QUI_REGLE = {};
+  QUI_REGLE = {}; NOTE_REGLE = {}; REGLES_MT = null;
   const mvts = recsSuivis.map(([id,r])=>({id, r, cat: classer(id, r)}));
   const debut = k => iso(y, m-k, 1), fin = k => k ? iso(y, m-k+1, 0) : today;
   const A = debut(MOIS_SEL), B = fin(MOIS_SEL);
@@ -648,7 +661,7 @@ function optionsCategories(sel){
     + `<optgroup label="Exclus"><option value="${INTERNE}" ${sel===INTERNE?'selected':''}>Transfert interne</option><option value="${PRELCARTE}" ${sel===PRELCARTE?'selected':''}>Prélèvement mensuel des cartes</option><option value="${DOUBLON}" ${sel===DOUBLON?'selected':''}>Doublon (déjà compté sur la carte)</option></optgroup>`;
 }
 // Intitulé d'un mouvement : la précision / le commentaire saisi s'il existe, sinon le libellé de l'import
-const noteOp = id => (CFG.notes && CFG.notes[id]) || '';
+const noteOp = id => (CFG.notes && CFG.notes[id]) || NOTE_REGLE[id] || '';
 const titreOp = (M, id, r) => { const n = noteOp(id), cpt = esc(M.nomCompte[r[0]]||'');
   return n ? `<b class="nt">${esc(n)}</b><small class="imp">${esc(r[6]||'Opération')} · ${cpt}</small>` : `${esc(r[6]||'Opération')}<small>· ${cpt}</small>`; };
 const champNote = id => `<input class="note" value="${esc(noteOp(id))}" placeholder="Précision – commentaire (remplace l'intitulé)" aria-label="Précision – commentaire">`;
@@ -661,6 +674,8 @@ function ligneOp(M, o, todo){
     ${todo ? `<div class="act">${selecteurCat('selCat', '', o.qui || undefined)}
         <input class="code" value="${esc(suggestionCode(r))}" aria-label="Code NOM" placeholder="Code NOM"><button class="okCat pri">OK</button>
         ${champNote(o.id)}
+        <div class="mtch"><label class="man"><input type="radio" name="mt-${esc(o.id)}" class="mtVar" checked> Montant variable</label>
+          <label class="man"><input type="radio" name="mt-${esc(o.id)}" class="mtRec"> Montant récurrent (le code ne classera que <b>${eur2(r[2])}</b>, avec le même pour qui et commentaire)</label></div>
         <label class="man"><input type="checkbox" class="manuel"> Classement manuel (ce mouvement seulement, sans code NOM)</label></div>`
       : `<div class="act court">${selecteurCat('chgCat', o.cat, o.qui||'')}${champNote(o.id)}</div>`}</div>`;
 }
@@ -924,7 +939,8 @@ function lignesCatsTriees(){
 // Codes NOM affichés en étiquettes (stockés en texte séparé par des virgules)
 const listeCodes = l => String(l.cle||'').split(',').map(c=>c.trim()).filter(Boolean);
 const celluleCodes = (k,i,l) => `<div class="c-code chips" data-r="${k}" data-i="${i}">${listeCodes(l).map((c,j)=>
-  `<span class="chip" title="${esc(c)}"><span>${esc(c)}</span><button type="button" data-ccode="${j}" aria-label="Retirer le code ${esc(c)}">✕</button></span>`).join('')}
+  `<span class="chip" title="${esc(c)}"><span>${esc(c)}</span><button type="button" data-ccode="${j}" aria-label="Retirer le code ${esc(c)}">✕</button></span>`).join('')}${(l.reglesMontant||[]).map((x,j)=>
+  `<span class="chip rec" title="Montant récurrent${x.qui?' · '+esc(x.qui):''}${x.note?' · '+esc(x.note):''}"><span>${esc(x.code)} = ${eur2(Math.abs(x.cts)/100)}</span><button type="button" data-cmont="${j}" aria-label="Retirer">✕</button></span>`).join('')}
   <input class="addcode" data-r="${k}" data-i="${i}" data-f="addcode" placeholder="+ code" aria-label="Ajouter un code NOM"></div>`;
 function ajouterCodes(k, i, texte){
   const l = budget()[k][i], codes = listeCodes(l), vus = new Set(codes.map(sansAccent));
@@ -1175,6 +1191,8 @@ $('view').addEventListener('click', e=>{
   if(t.dataset.env) return ouvrirFeuille('env', t.dataset.env);
   if(t.dataset.libre) return ouvrirFeuille('libre', t.dataset.libre);
   if(t.dataset.cat) return ouvrirFeuille('cat', t.dataset.cat);
+  if(t.dataset.cmont!==undefined){ const cell = t.closest('.chips'), k = cell.dataset.r, i = +cell.dataset.i, l = budget()[k][i];
+    (l.reglesMontant||[]).splice(+t.dataset.cmont, 1); enregistrer(); redessinerCodes(k, i, false); return; }
   if(t.dataset.ccode!==undefined){ const cell = t.closest('.chips'), k = cell.dataset.r, i = +cell.dataset.i, l = budget()[k][i];
     const codes = listeCodes(l); codes.splice(+t.dataset.ccode, 1); l.cle = codes.join(', '); enregistrer(); redessinerCodes(k, i, false); return; }
   if(t.dataset.valide){ CFG.valide ||= {}; if(CFG.valide[t.dataset.valide]) delete CFG.valide[t.dataset.valide]; else CFG.valide[t.dataset.valide] = 1; enregistrer(); render(); return; }
@@ -1255,6 +1273,17 @@ $('sheetBody').addEventListener('click', e=>{
   const row = e.target.closest('.op'), id = row.dataset.id, cat = row.querySelector('.selCat').value;
   const code = row.querySelector('.manuel').checked ? '' : row.querySelector('.code').value.trim();
   if(!cat){ row.querySelector('.selCat').focus(); return; }
+  const recurrent = !!row.querySelector('.mtRec')?.checked;
+  if(code && recurrent && cat!==PRELCARTE && cat!==DOUBLON && cat!==INTERNE){
+    const c = categories().find(x=>x.id===cat), o = DERNIER_M?.mvts.find(x=>x.id===id);
+    const qui = row.querySelector('.selPQ')?.value || '', note = row.querySelector('.note')?.value.trim() || '';
+    c.l.reglesMontant ||= [];
+    const k = sansAccent(code).replace(/\s+/g,' ').trim(), m = cts(o ? o.r[2] : 0);
+    c.l.reglesMontant = c.l.reglesMontant.filter(x=>!(sansAccent(x.code).replace(/\s+/g,' ').trim()===k && x.cts===m));
+    c.l.reglesMontant.push({code, cts:m, ...(qui?{qui}:{}), ...(note?{note}:{})});
+    if(qui){ CFG.pq ||= {}; CFG.pq[id] = qui; }
+    enregistrer(); render(); dessinerFeuille(); return;
+  }
   if(code && cat!==PRELCARTE && cat!==DOUBLON){
     if(cat===INTERNE) CFG.codesInternes = [CFG.codesInternes, code].filter(Boolean).join(', ');
     else { const c = categories().find(x=>x.id===cat); if(!codesDe(c.l.cle).includes(sansAccent(code))) c.l.cle = [c.l.cle, code].filter(Boolean).join(', '); }
