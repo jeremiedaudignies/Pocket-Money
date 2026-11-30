@@ -376,7 +376,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '2.21';
+const VERSION = '2.22';
 const LOGO = document.querySelector('link[rel="icon"]').href;
 const sansAccent = t => String(t ?? '').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const setStatus = t => { document.getElementById('status').textContent = t || ''; };
@@ -1671,7 +1671,17 @@ async function doSync(full){
   try{ await sync(full); setStatus(''); } catch(e){ setStatus(e.message); }
   render(); renderAccList(); dessinerFeuille();
 }
-const ouvrirReglages = () => { $('token').value=CFG.token||''; $('relais').value=CFG.relais||''; renderAccList(); $('settings').classList.add('open'); };
+const LIBRES_REGLAGES = ['closeSettings','settingsCloseTop','fullSync'];   // seules actions permises à un appareil non administrateur
+function verrouillerReglages(){
+  const ro = !estAdmin(), box = $('settings'); let b = $('roReglages');
+  if(ro && !b){ b = document.createElement('p'); b.id = 'roReglages'; b.className = 'ro-banner card'; b.style.margin = '0 0 12px';
+    b.innerHTML = "🔒 <b>Lecture seule</b> — connexion, jeton, comptes et foyer ne sont modifiables que sur un appareil administrateur (Profil → Administrateur)."; $('settingsTitle').parentElement.after(b); }
+  if(b) b.hidden = !ro;
+  box.querySelectorAll('input, select, textarea, button').forEach(el=>{ if(!LIBRES_REGLAGES.includes(el.id)) el.disabled = ro; });
+}
+const ouvrirReglages = () => { $('token').value=CFG.token||''; $('relais').value=CFG.relais||''; renderAccList(); verrouillerReglages(); $('settings').classList.add('open'); };
+['click','change','input'].forEach(ev=>$('settings').addEventListener(ev, e=>{ if(estAdmin()) return; const el = e.target.closest && e.target.closest('input, select, textarea, button');
+  if(el && !LIBRES_REGLAGES.includes(el.id)){ e.stopPropagation(); e.preventDefault(); } }, true));
 
 /* ------------------------------------------------------------------
    ÉVÉNEMENTS
