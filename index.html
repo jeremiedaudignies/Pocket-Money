@@ -262,7 +262,6 @@ body.app-ready>#previewNotice{display:none}
  .tabbar>div[role="tablist"]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;width:100%;max-width:600px;margin:0}
  .tabbar [role="tab"]{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;padding:6px 0;min-height:50px;min-width:0;width:100%;font-size:10px;line-height:1.2;white-space:nowrap;letter-spacing:-.15px;border-radius:10px}
  .tabbar [role="tab"] svg{width:22px;height:22px;flex-shrink:0}
- .nav-long{display:none}.nav-short{display:inline}
 }
 @media(min-width:1050px){.tabbar>.brand{display:flex}.tabbar>.nav-foot{display:block}}
 @media(max-width:699px){
@@ -310,8 +309,8 @@ body.app-ready>#previewNotice{display:none}
 
 <nav class="tabbar" aria-label="Navigation principale"><div class="brand"><span class="nav-brand-mark">P</span>Pocket-Money</div><div role="tablist" aria-label="Rubriques">
   <button role="tab" data-tab="accueil" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Accueil</button>
-  <button role="tab" data-tab="epargne" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11a7 6 0 0 1 13.5-1.5H20v4h-1.6A7 6 0 0 1 16 17v3h-3v-2h-3v2H7v-3.3A6 6 0 0 1 5 11z"/><path d="M15 9h.01M10 6.5h3"/></svg><span class="nav-long">Comptes &amp; Épargnes</span><span class="nav-short">Comptes</span></button>
-  <button role="tab" data-tab="prev" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6M9 11h6M9 15h3"/></svg><span class="nav-long">Prévisionnel</span><span class="nav-short">Budget</span></button>
+  <button role="tab" data-tab="epargne" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11a7 6 0 0 1 13.5-1.5H20v4h-1.6A7 6 0 0 1 16 17v3h-3v-2h-3v2H7v-3.3A6 6 0 0 1 5 11z"/><path d="M15 9h.01M10 6.5h3"/></svg><span class="nav-long">Comptes &amp; Épargnes</span></button>
+  <button role="tab" data-tab="prev" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6M9 11h6M9 15h3"/></svg><span class="nav-long">Prévisionnel</span></button>
 </div><div class="nav-foot"><button id="navSettings">Réglages et connexion</button><small>Une vision claire.<br>Des décisions sereines.</small></div></nav>
 
 <div class="sheetBg" id="sheetBg" hidden><div class="sheetBox" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" tabindex="-1"><div class="sheetHead"><h3 id="sheetTitle"></h3><button id="sheetClose">‹ Retour</button></div><div id="sheetBody"></div></div></div>
@@ -361,7 +360,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '2.5';
+const VERSION = '2.6';
 const LOGO = document.querySelector('link[rel="icon"]').href;
 const sansAccent = t => String(t ?? '').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const setStatus = t => { document.getElementById('status').textContent = t || ''; };
@@ -735,7 +734,7 @@ function modele(){
 
   // Revenus
   const moisSel = new Date(y, m-MOIS_SEL, 1).getMonth()+1;
-  const prevuDuMois = l => l.f==='an' && Number(l.mois) ? (finie(l) ? 0 : (Number(l.mois)===moisSel ? Number(l.m)||0 : 0)) : parMois(l);
+  const prevuDuMois = l => l.f==='an' && Number(l.mois) ? (finie(l) ? 0 : (Number(l.mois)===moisSel ? Number(montantLigne(l))||0 : 0)) : parMois(l);
   const revenus = cats.filter(c=>c.type==='rev').map(c=>({c, reel: somme(new Set([c.id]), A, B, o=>o.r[2]), prevu: prevuDuMois(c.l)}));
   const opsRevenus = mvts.filter(o=>duMois(o) && catById[o.cat]?.type==='rev').sort((a,b)=>b.r[1].localeCompare(a.r[1]));
   // Dépenses fixes
@@ -1528,9 +1527,16 @@ function dessinerFeuille(){
     const prev = Object.values(M.catById).filter(c=>c.type===T).map(c=>({c, v:prevuCat(c)})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v);
     const totPrev = prev.reduce((s,x)=>s+x.v,0), nomC = c => c.nom;
     const ligneCatT = (c, v, sous) => `<button class="it" data-cat="${esc(c.id)}" style="width:100%;text-align:left;background:none;font:inherit;color:inherit;cursor:pointer"><div class="ico">${emoCat(c)}</div><div><div class="t">${esc(nomC(c))}</div>${sous?`<div class="s">${sous}</div>`:''}</div><div class="m num">${eur2(v)}</div></button>`;
+    const adm = estAdmin(), edit = rev && adm && FEUILLE.edit, ym = YM_BUDGET, nomM = MOIS_LONG[new Date(M.A).getUTCMonth()];
+    const editRev = () => { const L = Object.values(M.catById).filter(c=>c.type==='rev' && !finie(c.l) && (c.l.f!=='an' || !Number(c.l.mois) || prevuCat(c)>0));
+      return `<div class="lignesEd" style="padding-left:0">${L.map(c=>`<label><span>${emoCat(c)} ${esc(nomC(c))}</span><input type="number" inputmode="decimal" step="any" data-bm="${esc(c.id)}" value="${Math.round(montantLigne(c.l)*100)/100}"></label>`).join('')}</div>
+        <div class="lignesEd" style="padding-left:0;margin-top:10px"><label><input type="text" id="bmAddNom" placeholder="Nouvelle ligne de revenu" style="flex:1;width:auto;text-align:left"><input type="number" inputmode="decimal" step="any" id="bmAddM" placeholder="Montant"><button data-bmadd="1">＋ Ajouter</button></label></div>
+        <p class="hint">Les montants saisis valent pour ${nomM} et restent la base des mois suivants tant qu'ils ne sont pas à nouveau ajustés. Une ligne ajoutée compte à partir de ${nomM}.</p>`; };
+    const boutonsRev = rev && adm ? `<div class="acts" style="justify-content:center;margin-top:10px"><button data-bmedit="1" class="${edit?'pri':''}">${edit ? '✓ Terminer l\'ajustement' : '✏️ Ajuster le prévisionnel de '+nomM}</button>
+        ${CFG.budgetMois && CFG.budgetMois[ym] ? `<button data-bmreset="1" title="Supprimer les ajustements saisis pour ${nomM}">Annuler les ajustements de ${nomM}</button>` : ''}</div>` : '';
     $('sheetBody').innerHTML = `<div class="deuxcol">
       <section class="card"><h2>Prévisionnel <span class="sub num" style="margin-left:auto">${T==='libre' ? '—' : eur2(totPrev)}</span></h2>
-        <div class="list">${T==='libre' ? vide('Pas de montant prévu pour les dépenses variables / imprévues.') : prev.map(x=>ligneCatT(x.c, x.v, x.c.l.f==='an' ? (x.c.l.mois ? 'prime de '+MOIS_LONG[x.c.l.mois-1] : 'annuel ÷ 12') : '')).join('') || vide('Aucun montant prévu ce mois-ci.')}</div></section>
+        <div class="list">${edit ? editRev() : T==='libre' ? vide('Pas de montant prévu pour les dépenses variables / imprévues.') : prev.map(x=>ligneCatT(x.c, x.v, x.c.l.f==='an' ? (x.c.l.mois ? 'prime de '+MOIS_LONG[x.c.l.mois-1] : 'annuel ÷ 12') : '')).join('') || vide('Aucun montant prévu ce mois-ci.')}</div>${boutonsRev}</section>
       <section class="card"><h2>Consolidé <span class="sub num ${rev?'pos':''}" style="margin-left:auto">${eur2(total)}</span></h2>
         <div class="list">${Object.entries(parCat).sort((a,b)=>b[1]-a[1]).map(([id,v])=>ligneCatT(M.catById[id], v, '') + blocMouvements(M, ops.filter(o=>o.cat===id), 'c|'+id)).join('') || vide('Aucun mouvement classé ce mois-ci.')}</div>
         </section></div>`;
@@ -1747,10 +1753,16 @@ $('sheetBody').addEventListener('input', e=>{
 });
 $('sheetBody').addEventListener('keydown', e=>{ if(e.key==='Enter' && e.target.classList.contains('note')){ e.preventDefault(); e.target.blur(); } });
 $('sheetBody').addEventListener('click', e=>{ const b = e.target.closest('button[data-cat]'); if(b) ouvrirFeuille('cat', b.dataset.cat); });
-$('sheetBody').addEventListener('change', e=>{ const id = e.target.dataset.bm; if(!id || !estAdmin()) return;
+let RENDU_BM = false;
+$('sheetBody').addEventListener('change', e=>{ const id = e.target.dataset.bm; if(!id || !estAdmin() || RENDU_BM) return;
   CFG.budgetMois ||= {}; const m = CFG.budgetMois[YM_BUDGET] = {...(CFG.budgetMois[YM_BUDGET]||{})}; m[id] = e.target.value==='' ? 0 : Number(e.target.value);
-  enregistrer(); const y = $('sheetBody').scrollTop; render(); dessinerFeuille(); $('sheetBody').scrollTop = y; });
+  RENDU_BM = true; try { enregistrer(); const y = $('sheetBody').scrollTop; render(); dessinerFeuille(); $('sheetBody').scrollTop = y; } finally { RENDU_BM = false; } });
 $('sheetBody').addEventListener('click', e=>{
+  if(e.target.closest('[data-bmadd]')){ if(!estAdmin()) return; const nom = $('bmAddNom').value.trim(), m = Number($('bmAddM').value)||0;
+    if(!nom){ $('bmAddNom').focus(); return; }
+    const l = {id:nouvelId(), g:'Autres revenus', nom, m:0, f:'mois'}; budget().revenus.push(l);
+    CFG.budgetMois ||= {}; CFG.budgetMois[YM_BUDGET] = {...(CFG.budgetMois[YM_BUDGET]||{}), [l.id]: m};
+    enregistrer(); render(); dessinerFeuille(); return; }
   if(e.target.closest('[data-bmedit]')){ FEUILLE.edit = !FEUILLE.edit; dessinerFeuille(); return; }
   if(e.target.closest('[data-bmreset]')){ if(!confirm('Supprimer les ajustements du prévisionnel saisis pour ce mois ?')) return; CFG.budgetMois = {...CFG.budgetMois}; delete CFG.budgetMois[YM_BUDGET]; enregistrer(); render(); dessinerFeuille(); return; }
   const mv = e.target.closest('[data-mvts]'); if(mv){ const k = mv.dataset.mvts, l = mv.nextElementSibling; const o = l.hidden; l.hidden = !o; if(o) OUVERTS.add(k); else OUVERTS.delete(k);
