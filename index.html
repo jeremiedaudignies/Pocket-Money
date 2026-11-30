@@ -150,6 +150,7 @@
   .chip button:hover{background:rgba(11,94,78,.15)}
   .chips .addcode{flex:1;min-width:64px;border:0!important;padding:4px!important;font-size:13px!important;background:transparent;outline:none;box-shadow:none}
   .env{position:relative} .crayon-p{position:absolute;top:8px;right:8px;background:rgba(255,255,255,.85);border-radius:9px;padding:3px 7px;font-size:14px;cursor:pointer}
+  .deuxcol{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:14px;align-items:start} @media (max-width:800px){ .deuxcol{grid-template-columns:1fr} }
   .ro-banner{background:#fff7e6;border:1px solid #f3dfb3;font-size:14px} .ro-banner .more{margin-left:8px}
   .cl :disabled,#pochesCard :disabled{opacity:.75;cursor:not-allowed}
   .cl.h .th{background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1274,10 +1275,17 @@ function dessinerFeuille(){
     const parCat = {}; ops.forEach(o=>{ parCat[o.cat] = (parCat[o.cat]||0) + val(o); });
     const total = ops.reduce((s,o)=>s+val(o),0);
     $('sheetTitle').textContent = titres[T] + ' · ' + MOIS_LONG[new Date(M.A).getUTCMonth()];
-    $('sheetBody').innerHTML = `<section class="card"><div class="stat"><span>Total du mois</span><b class="${rev?'pos':''}">${eur2(total)}</b></div>
-        <div class="list" style="margin-top:6px">${Object.entries(parCat).sort((a,b)=>b[1]-a[1]).map(([id,v])=>{ const c = M.catById[id];
-          return `<button class="it" data-cat="${esc(id)}" style="width:100%;text-align:left;background:none;font:inherit;color:inherit;cursor:pointer"><div class="ico">${emoCat(c)}</div><div><div class="t">${esc(etiquetteCat(c).replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u,""))}</div><div class="s">${ops.filter(o=>o.cat===id).length} mouvement(s)</div></div><div class="m num">${eur2(v)}</div></button>`; }).join('') || vide('Aucun mouvement classé ce mois-ci.')}</div></section>
-      ${ops.length ? `<h3 style="font-size:14px;color:var(--ink2);margin:14px 4px 6px">Mouvements · change la catégorie pour reclasser</h3><section class="card">${ops.map(o=>ligneOp(M,o,false)).join('')}</section>` : ''}`;
+    // Prévisionnel du mois par catégorie
+    const prevuCat = c => rev ? (M.revenus.find(x=>x.c.id===c.id)?.prevu || 0) : (T==='fixe' || T==='credit') ? (M.fixes.find(x=>x.c.id===c.id)?.prevu || 0) : parMois(c.l);
+    const prev = Object.values(M.catById).filter(c=>c.type===T).map(c=>({c, v:prevuCat(c)})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v);
+    const totPrev = prev.reduce((s,x)=>s+x.v,0), nomC = c => etiquetteCat(c).replace(/^\p{Extended_Pictographic}️?\s*/u,'');
+    const ligneCatT = (c, v, sous) => `<button class="it" data-cat="${esc(c.id)}" style="width:100%;text-align:left;background:none;font:inherit;color:inherit;cursor:pointer"><div class="ico">${emoCat(c)}</div><div><div class="t">${esc(nomC(c))}</div>${sous?`<div class="s">${sous}</div>`:''}</div><div class="m num">${eur2(v)}</div></button>`;
+    $('sheetBody').innerHTML = `<div class="deuxcol">
+      <section class="card"><h2>Prévisionnel <span class="sub num" style="margin-left:auto">${T==='libre' ? '—' : eur2(totPrev)}</span></h2>
+        <div class="list">${T==='libre' ? vide('Pas de montant prévu pour les dépenses variables / imprévues.') : prev.map(x=>ligneCatT(x.c, x.v, x.c.l.f==='an' ? (x.c.l.mois ? 'prime de '+MOIS_LONG[x.c.l.mois-1] : 'annuel ÷ 12') : '')).join('') || vide('Aucun montant prévu ce mois-ci.')}</div></section>
+      <section class="card"><h2>Consolidé <span class="sub num ${rev?'pos':''}" style="margin-left:auto">${eur2(total)}</span></h2>
+        <div class="list">${Object.entries(parCat).sort((a,b)=>b[1]-a[1]).map(([id,v])=>ligneCatT(M.catById[id], v, ops.filter(o=>o.cat===id).length+' mouvement(s)')).join('') || vide('Aucun mouvement classé ce mois-ci.')}</div>
+        ${ops.length ? `<div style="margin-top:10px">${ops.map(o=>ligneOp(M,o,false)).join('')}</div>` : ''}</section></div>`;
   } else if(FEUILLE.type==='op'){
     const o = M.mvts.find(x=>x.id===FEUILLE.arg); if(!o){ fermerFeuille(); return; }
     if(o.cat && !FEUILLE.vu){ FEUILLE.vu = 1; EDITION.add(o.id); }
