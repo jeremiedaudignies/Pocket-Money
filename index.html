@@ -306,6 +306,17 @@ body.app-ready>#previewNotice{display:none}
 }
 
 
+
+@media (max-width:699px){
+ .envs{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important}
+ .env{padding:8px!important;border-radius:12px!important;gap:1px!important}
+ .env .e{font-size:14px!important;width:24px!important;height:24px!important;margin-top:0!important;justify-self:start!important}
+ .env .n{font-size:11.5px!important;margin-top:2px!important;max-width:100%!important;line-height:1.2;overflow-wrap:anywhere}
+ .env .l{font-size:9.5px!important;line-height:1.35} .env .l small{display:none} .env .pb{height:4px!important;margin-top:3px}
+ .env .crayon-p{top:5px!important;right:5px!important;min-width:0!important;min-height:0!important;font-size:10px!important;padding:2px 4px!important;border-radius:6px!important}
+ .envmv{font-size:9.5px!important;margin-top:3px!important}
+ .card.full:has(.envs) h2{margin-bottom:10px}
+}
 /* Mode paysage sur téléphone (faible hauteur) */
 @media (orientation:landscape) and (max-height:520px){
  .app{padding:12px max(16px,env(safe-area-inset-right)) calc(64px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))!important}
@@ -396,7 +407,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '2.23';
+const VERSION = '2.24';
 const LOGO = document.querySelector('link[rel="icon"]').href;
 const sansAccent = t => String(t ?? '').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const setStatus = t => { document.getElementById('status').textContent = t || ''; };
@@ -1077,6 +1088,7 @@ function vueAccueil(M){
   const sorties = M.fixReel + M.envReel + M.epReel + M.libReel, reste = M.revReel - sorties, restePrevu = M.revPrevu - (M.fixPrevu + M.envPrevu + M.epPrevu);
   const der = M.fins[11];
   return `<div class="grid two">
+    ${cartesProvisions(M)}
     <section class="card overview"><h2>Équilibre du budget</h2>
       <div class="hero">${(()=>{ const P = partiesDepenses(M), dP = [P[0].prevu||0, P[1].prevu||0, P[2].prevu||0], dR = [P[0].reel, P[1].reel, P[2].reel], som = a => a.reduce((s,v)=>s+v,0);
           return `<div class="ravg"><div class="legpie">${PARTS_RAV.map(([t,c])=>`<span><i style="background:${c}"></i>${t}</span>`).join('')}</div><div><h3>Prévisionnel</h3>${camembert(M.revPrevu, dP, 'Prévisionnel')}${balanceSVG(M.revPrevu, som(dP), 'Revenus', 'Dépenses')}<div class="bstat num">${etatBalance(M.revPrevu, som(dP))}</div></div>
@@ -1090,7 +1102,6 @@ function vueAccueil(M){
         </div>
       ${M.aClasser.length ? `<p class="hint">⚠️ ${M.aClasser.length} mouvement(s) non classé(s) ne sont pas comptés : voir « À traiter » plus bas.</p>` : ''}</section>
     ${carteRichesse(M)}
-    ${cartesProvisions(M)}
     ${tableau7j(M)}
   </div>`;
 }
