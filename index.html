@@ -180,7 +180,9 @@
   .totT{border-bottom:2px solid var(--line);padding-bottom:12px;margin-bottom:2px} .totT > div{display:flex;justify-content:space-between;align-items:baseline;gap:8px} .totT > div:last-child{padding-left:18px;border-left:1px solid var(--line)}
   .totT span{font-weight:700;font-size:15px} .totT b{font-size:22px;font-weight:800;letter-spacing:-.4px}
   @media (max-width:700px){ .totT > div{flex-direction:column;align-items:flex-start;gap:2px} .totT > div:last-child{padding-left:10px} .totT b{font-size:18px} .typeT .cel .s{padding-left:0} .typeT .cel input{width:100%!important} }
-  .cel .rest,.cel .mvts,.cel .mvtsL,.cel .lignesEd{grid-column:1 / -1} .cel .mvts{padding-left:52px}
+  .cel .rest,.cel .mvts,.cel .mvtsL,.cel .lignesEd,.cel .planL{grid-column:1 / -1} .cel .mvts{padding-left:52px}
+  .planL{display:grid;gap:2px;padding:2px 0 4px 52px} .planL > div{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:4px 0;border-top:1px dashed var(--line)} .planL span:first-child{color:var(--ink2)} .planL small{display:block;font-size:11px;color:var(--ink3)}
+  @media (max-width:700px){ .planL{padding-left:0} }
   .rest{display:flex;align-items:center;gap:8px;padding-left:52px} .rest .rb{flex:1;height:8px;border-radius:5px;background:#eceeed;overflow:hidden} .rest .rb i{display:block;height:100%;border-radius:5px}
   .rest span{font-size:12px;font-weight:600;min-width:42px;text-align:right}
   .lignesEd{display:grid;gap:4px;padding-left:52px} .lignesEd label{display:flex;align-items:center;gap:8px;font-size:13px;margin:0} .lignesEd span{flex:1;color:var(--ink2)} .lignesEd input{width:110px;text-align:right;padding:5px 8px}
@@ -364,7 +366,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '2.15';
+const VERSION = '2.16';
 const LOGO = document.querySelector('link[rel="icon"]').href;
 const sansAccent = t => String(t ?? '').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const setStatus = t => { document.getElementById('status').textContent = t || ''; };
@@ -1405,8 +1407,8 @@ function partiesDepenses(M){
     const pv = prevuC(c), r = ops.reduce((s,o)=>s-o.r[2],0); if(!pv && !ops.length) return;
     const k = cleGP('depenses', c.l), G = P[pt].groupes;
     if(!G.has(k)){ const po = k.startsWith('p:') ? CFG.poches.find(x=>'p:'+x.id===k) : null;
-      G.set(k, {k, part:pt, emo: po ? (po.emo||'💰') : (EMO_GROUPE[k.slice(2)] || '📁'), nom: po ? po.nom : k.slice(2), p:0, r:0, ops:[], ids:new Set(), lignes:[]}); }
-    const g = G.get(k); g.p += pv; g.r += r; g.ops.push(...ops); g.ids.add(c.id); if(['fixe','credit','env','epargne'].includes(c.type)) g.lignes.push(c); });
+      G.set(k, {k, part:pt, emo: po ? (po.emo||'💰') : (EMO_GROUPE[k.slice(2)] || '📁'), nom: po ? po.nom : k.slice(2), p:0, r:0, ops:[], ids:new Set(), lignes:[], plan:[]}); }
+    const g = G.get(k); g.p += pv; g.r += r; g.ops.push(...ops); g.ids.add(c.id); if(['fixe','credit','env','epargne'].includes(c.type)) g.lignes.push(c); if(pv) g.plan.push({c, pv}); });
   return ['pilot','impr','fixes'].map(k=>{ const x = P[k], groupes = [...x.groupes.values()]; groupes.forEach(g=>g.ops.sort((a,b)=>b.r[1].localeCompare(a.r[1])));
     return {k, titre:x.titre, groupes, prevu: k==='impr' ? null : groupes.reduce((s,g)=>s+g.p,0), reel: groupes.reduce((s,g)=>s+g.r,0)}; });
 }
@@ -1529,7 +1531,11 @@ function dessinerFeuille(){
       const tete = (g) => `<button class="it nomg" data-grp="${esc(g.k)}"><div class="ico">${esc(g.emo)}</div><div class="t">${esc(g.nom)}</div></button>`;
       const celluleP = (g, P) => P.k==='impr' ? `<div class="cel">${tete(g)}<div class="m num hint">—</div></div>`
         : edit && g.lignes.length ? `<div class="cel ed">${tete(g)}<div class="m num" title="Sous-total prévu de la catégorie">${eur2(g.p||0)}</div><div class="lignesEd">${g.lignes.map(c=>`<label><span>${esc(c.nom)}</span><input type="number" inputmode="decimal" step="any" data-bm="${esc(c.id)}" value="${Math.round(montantLigne(c.l)*100)/100}"></label>`).join('')}</div></div>`
-        : `<div class="cel">${tete(g)}<div class="m num">${g.p ? eur2(g.p) : '—'}</div></div>`;
+        : (()=>{ const cle = 'p|'+P.k+'|'+g.k, ouv = OUVERTS.has(cle), n = g.plan.length;
+            const frq = l => l.f==='an' ? (Number(l.mois) ? 'annuel · '+MOIS_LONG[l.mois-1] : 'annuel ÷ 12') : 'mensuel';
+            return `<div class="cel">${n ? `<button class="it nomg" data-plan="${esc(cle)}" title="Voir les lignes du prévisionnel"><div class="ico">${esc(g.emo)}</div><div class="t">${esc(g.nom)}</div></button>` : tete(g)}<div class="m num">${g.p ? eur2(g.p) : '—'}</div>
+              ${n ? `<button type="button" class="mvts" data-plan="${esc(cle)}">${n} ligne${n>1?'s':''} du prévisionnel ${ouv?'▾':'▸'}</button>
+              <div class="planL" data-planl="${esc(cle)}" ${ouv?'':'hidden'}>${g.plan.sort((a,b)=>b.pv-a.pv).map(x=>`<div><span>${esc(x.c.nom)}<small>${frq(x.c.l)}</small></span><span class="num">${eur2(x.pv)}</span></div>`).join('')}</div>` : ''}</div>`; })();
       const celluleR = (g, P) => `<div class="cel">${tete(g)}<div class="m num">${g.r || (g.p && P.k!=='impr') ? eur2(g.r||0) : '—'}</div>${P.k==='impr' ? '' : barreRestant(g.p, g.r)}${blocMouvements(M, g.ops, 'g|'+g.part+'|'+g.k)}</div>`;
       FEUILLE.ordre ||= {};
       const partie = P => { let L = P.groupes.filter(g=>g.p>0 || g.ops.length).sort((a,b)=>Math.max(b.p,b.r)-Math.max(a.p,a.r));
@@ -1798,6 +1804,9 @@ $('sheetBody').addEventListener('click', e=>{
   if(e.target.closest('[data-bmreset]')){ if(!confirm('Supprimer les ajustements du prévisionnel saisis pour ce mois ?')) return; CFG.budgetMois = {...CFG.budgetMois}; delete CFG.budgetMois[YM_BUDGET]; enregistrer(); render(); dessinerFeuille(); return; }
   const mv = e.target.closest('[data-mvts]'); if(mv){ const k = mv.dataset.mvts, l = mv.nextElementSibling; const o = l.hidden; l.hidden = !o; if(o) OUVERTS.add(k); else OUVERTS.delete(k);
     mv.textContent = mv.textContent.replace(/[▸▾]$/, o?'▾':'▸'); return; }
+  const pl = e.target.closest('[data-plan]'); if(pl){ const k = pl.dataset.plan, box = pl.closest('.cel').querySelector('.planL'); if(!box) return;
+    const o = box.hidden; box.hidden = !o; if(o) OUVERTS.add(k); else OUVERTS.delete(k);
+    const b = pl.closest('.cel').querySelector('button.mvts[data-plan]'); if(b) b.textContent = b.textContent.replace(/[▸▾]$/, o?'▾':'▸'); return; }
   const gp = e.target.closest('button[data-grp]'); if(gp){ const P = gp.closest('.deuxcol'); ouvrirFeuille('grp', gp.closest('[data-part]')?.dataset.part + '|' + gp.dataset.grp); } });
 $('sheetBody').addEventListener('click', e=>{ const i = e.target.closest('[data-iop]'); if(!i) return; const b = i.closest('.op').querySelector('.infos'); if(b) b.hidden = !b.hidden; });
 $('sheetBody').addEventListener('click', e=>{ if(!FEUILLE) return;
