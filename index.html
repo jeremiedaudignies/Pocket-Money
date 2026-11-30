@@ -141,7 +141,7 @@
   .cl{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1.1fr) minmax(0,.8fr) minmax(0,1.25fr) 92px 138px minmax(0,1.4fr) 38px;
       grid-template-areas:"nom g sg t m f code x";gap:6px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
   .cl > *{min-width:0} .cl input,.cl select{font-size:14px;padding:7px 8px}
-  .cl .c-nom{grid-area:nom} .cl .c-g{grid-area:g} .cl .c-sg{grid-area:sg} .cl .c-t{grid-area:t} .cl .c-p{grid-area:p} .cl .c-m{grid-area:m;text-align:right} .cl .c-f{grid-area:f} .cl .c-code{grid-area:code} .cl .c-x{grid-area:x;padding:0;width:38px;height:36px;color:var(--ink3)}
+  .cl .c-nom{grid-area:nom} .cl .c-g{grid-area:g} .cl .c-sg{grid-area:sg} .cl .c-t{grid-area:t} .cl .c-p{grid-area:p} .cl .c-m{grid-area:m;text-align:right} .cl .c-f{grid-area:f} .cl .ff{display:flex;gap:4px} .cl .ff select{min-width:0;flex:1} .cl .c-code{grid-area:code} .cl .c-x{grid-area:x;padding:0;width:38px;height:36px;color:var(--ink3)}
   .chips{display:flex;flex-wrap:wrap;gap:4px;align-items:center;min-height:36px;padding:3px 4px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:text}
   .chip{display:inline-flex;align-items:center;max-width:100%;background:#e3f2ed;color:#0b5e4e;border-radius:999px;padding:1px 2px 1px 9px;font-size:12.5px;font-weight:600}
   .chip.rec{background:#e7edfb;color:#24418f}
@@ -430,6 +430,21 @@ function ensureIds(){
       const prov = {id:nouvelId(), nom:'Provision '+(l.nom||''), t:'env', m:l.m, g:l.g, ...(l.poche?{poche:l.poche}:{}), ...(l.sg?{sg:l.sg}:{}), ...(l.fin?{fin:l.fin}:{})};
       l.t = 'libre'; l.m = 0; B.depenses.splice(j, 0, prov); } }
   if(!B.migCarburant){ B.migCarburant = 1; fusionnerCarburant(B); }
+  if(!B.migCorr1){ B.migCorr1 = 1;
+    // primes : mois de versement d'après le nom
+    B.revenus.forEach(l=>{ if(l.f==='an' && !l.mois){ const n = sansAccent(l.nom||''); if(/juin/.test(n)) l.mois = 6; else if(/decembre/.test(n)) l.mois = 12; } });
+    B.depenses.forEach(l=>{ const n = sansAccent(l.nom||'').trim();
+      if(/^provisions? loisirs/.test(n) && l.t==='epargne') l.t = 'env';
+      if(/vacances/.test(n)) l.cle = String(l.cle||'').split(',').map(c=>c.trim()).filter(c=>c && normCode(c)!=='instantane').join(', ');
+      // suite du découpage automatique des anciennes enveloppes : « Provision Provision X » → « Provision X », et la ligne de dépenses « Provision X » → « X »
+      if(l.t==='env' && /^provisions? provisions? /.test(n)) l.nom = String(l.nom).replace(/^\s*provisions?\s+/i,'');
+      else if(l.t==='libre' && /^provisions? /.test(n)) l.nom = String(l.nom).replace(/^\s*provisions?\s+/i,'').replace(/\s*\(.*\)\s*$/,'') || l.nom; });
+    // impôts : mensualisation (dépense fixe) + régularisation (dépense variable / imprévue)
+    const imp = B.depenses.filter(l=>/^impots?\b/.test(sansAccent(l.nom||'').trim()) && (l.t||'fixe')==='fixe');
+    const mens = imp.find(l=>Number(l.m)>0) || imp[0];
+    if(mens){ mens.nom = 'Impôt - Mensualisation';
+      if(!B.depenses.some(l=>/^impot - regularisation/.test(sansAccent(l.nom||''))))
+        B.depenses.splice(B.depenses.indexOf(mens)+1, 0, {id:nouvelId(), nom:'Impôt - Régularisation', t:'libre', m:0, g:mens.g, ...(mens.poche?{poche:mens.poche}:{})}); } }
   if(!B.migFusionQui && B.migSousGroupes){ B.migFusionQui = 1; fusionnerParPersonne(B); }
   if(!B.migSousGroupes){ B.migSousGroupes = 1;   // « Loisirs - Papa » → Loisirs › Papa › Divers ; Restaurant / Voyage → Loisirs › Famille
     B.depenses.forEach(l=>{ const m = String(l.nom||'').match(/^\s*Loisirs\s*-\s*(.+?)\s*$/i); if(!m || (l.sg||'').trim()) return;
@@ -597,7 +612,9 @@ function modele(){
   const somme = (ids, a=A, b=B, f=o=>-o.r[2]) => mvts.filter(o=>ids.has(o.cat) && o.r[1]>=a && o.r[1]<=b).reduce((s,o)=>s+f(o),0);
 
   // Revenus
-  const revenus = cats.filter(c=>c.type==='rev').map(c=>({c, reel: somme(new Set([c.id]), A, B, o=>o.r[2]), prevu: parMois(c.l)}));
+  const moisSel = new Date(y, m-MOIS_SEL, 1).getMonth()+1;
+  const prevuDuMois = l => l.f==='an' && Number(l.mois) ? (finie(l) ? 0 : (Number(l.mois)===moisSel ? Number(l.m)||0 : 0)) : parMois(l);
+  const revenus = cats.filter(c=>c.type==='rev').map(c=>({c, reel: somme(new Set([c.id]), A, B, o=>o.r[2]), prevu: prevuDuMois(c.l)}));
   const opsRevenus = mvts.filter(o=>duMois(o) && catById[o.cat]?.type==='rev').sort((a,b)=>b.r[1].localeCompare(a.r[1]));
   // Dépenses fixes
   const fixes = cats.filter(c=>(c.type==='fixe' || c.type==='credit') && (parMois(c.l) || somme(new Set([c.id])))).map(c=>{
@@ -1072,7 +1089,7 @@ function ligneCat(x){
     <select class="c-sg" ${d} data-f="sg" aria-label="Pour qui ?"><option value="">—</option>${personnes().map(x=>`<option ${x===(l.sg||'').trim()?'selected':''}>${esc(x)}</option>`).join('')}<option value="+">＋ Autre…</option></select>
     ${rev ? '<span class="c-t tag">Revenu</span>' : `<select class="c-t" ${d} data-f="t" aria-label="Type">${Object.entries(TYPES).map(([v,t])=>`<option value="${v}" ${l.t===v?'selected':''}>${t}</option>`).join('')}</select>`}
     ${l.t==='libre' && !rev ? '<input class="c-m" disabled placeholder="—" title="Dépense variable / imprévue : sans montant prévu">' : `<input class="c-m" type="number" inputmode="decimal" step="any" value="${l.m ?? ''}" ${d} data-f="m" aria-label="Montant">`}
-    ${rev ? `<select class="c-f" ${d} data-f="f" aria-label="Fréquence"><option value="mois" ${l.f!=='an'?'selected':''}>/ mois</option><option value="an" ${l.f==='an'?'selected':''}>/ an</option></select>`
+    ${rev ? `<span class="c-f ff"><select ${d} data-f="f" aria-label="Fréquence"><option value="mois" ${l.f!=='an'?'selected':''}>/ mois</option><option value="an" ${l.f==='an'?'selected':''}>/ an</option></select>${l.f==='an' ? `<select ${d} data-f="mois" aria-label="Mois de versement" title="Mois de versement : la prime n'est prévue que ce mois-là (÷ 12 = étalée sur l'année)"><option value="">÷ 12</option>${MOIS.map((x,j)=>`<option value="${j+1}" ${Number(l.mois)===j+1?'selected':''}>${x}</option>`).join('')}</select>` : ''}</span>`
           : `<input class="c-f" type="date" value="${esc(l.fin||'')}" ${d} data-f="fin" aria-label="Date de fin (facultatif)" title="Date de fin (facultatif)">`}
     ${celluleCodes(k,i,l)}
     <button class="x c-x" data-del="${k}" data-i="${i}" aria-label="Supprimer">✕</button></div>`;
@@ -1376,7 +1393,7 @@ $('view').addEventListener('change', e=>{
     l.sg = v.trim(); enregistrer(); renderGardeFocus(); return; }
   l[t.dataset.f] = t.dataset.f==='m' ? (t.value==='' ? 0 : Number(t.value)) : t.value;
   enregistrer(); renderBalance(); majTotauxCats();
-  if(['t','f','fin','sg'].includes(t.dataset.f)) renderGardeFocus();
+  if(['t','f','fin','sg','mois'].includes(t.dataset.f)) renderGardeFocus();
 });
 // Catégorisation (feuille du bas)
 $('sheetBody').addEventListener('click', e=>{
