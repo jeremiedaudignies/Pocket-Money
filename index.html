@@ -128,7 +128,7 @@
   /* Barre d'onglets */
   .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:rgba(255,255,255,.92);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line);
     display:flex;justify-content:center;padding:6px calc(env(safe-area-inset-right) + 8px) calc(env(safe-area-inset-bottom) + 6px) calc(env(safe-area-inset-left) + 8px)}
-  .tabbar > div[role="tablist"]{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:100%;max-width:680px}
+  .tabbar > div[role="tablist"]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;max-width:680px}
   .tabbar button{border:0;background:none;display:grid;justify-items:center;gap:2px;font-size:11px;font-weight:600;color:var(--ink3);padding:4px 0;border-radius:10px}
   .tabbar button svg{width:24px;height:24px}
   .tabbar button[aria-selected=true]{color:var(--pri)}
@@ -184,6 +184,10 @@
   @media (max-width:700px){ .partieD .ph{grid-template-columns:1fr 130px} .partieD .ph > div{grid-column:1 / -1} .bal.petite{max-width:130px}
     .g2{gap:0 10px} .g2.ligne > .cel:last-child,.g2.tetes > div:last-child{padding-left:10px} .cel{grid-template-columns:1fr} .cel .m{justify-self:start;font-size:13px}
     .cel .nomg .ico{display:none} .rest,.cel .mvts,.lignesEd{padding-left:0} .g2.bals h2 .sub{display:none} .lignesEd label{flex-direction:column;align-items:stretch} .lignesEd input{width:100%} }
+  .cpt{width:100%;border-collapse:collapse;font-size:14px} .cpt th{font-size:11px;color:var(--ink3);font-weight:600;text-align:left;padding:0 6px 6px}
+  .cpt td{padding:8px 6px;border-top:1px solid var(--line);vertical-align:middle} .cpt td small{color:var(--ink3)} .cpt select{min-height:36px;padding:4px 8px;font-size:13px;max-width:220px}
+  .cpt tr.ign td{opacity:.5}
+  @media (max-width:700px){ .cpt th:nth-child(2),.cpt td:nth-child(2){display:none} .cpt select{max-width:130px} }
   .ro-banner{background:#fff7e6;border:1px solid #f3dfb3;font-size:14px} .ro-banner .more{margin-left:8px}
   .cl :disabled,#pochesCard :disabled{opacity:.75;cursor:not-allowed}
   .cl.h .th{background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -255,7 +259,7 @@ body.app-ready>#previewNotice{display:none}
 @media(max-width:1049px){
  .tabbar>.brand,.tabbar>.nav-foot{display:none!important}
  .tabbar{display:flex;align-items:center;justify-content:center;left:0;right:0;top:auto;width:auto;height:auto;min-height:64px;background:#fff;padding:6px max(6px,env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));border-top:1px solid var(--line)}
- .tabbar>div[role="tablist"]{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;width:100%;max-width:600px;margin:0}
+ .tabbar>div[role="tablist"]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;width:100%;max-width:600px;margin:0}
  .tabbar [role="tab"]{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;padding:6px 0;min-height:50px;min-width:0;width:100%;font-size:10px;line-height:1.2;white-space:nowrap;letter-spacing:-.15px;border-radius:10px}
  .tabbar [role="tab"] svg{width:22px;height:22px;flex-shrink:0}
  .nav-long{display:none}.nav-short{display:inline}
@@ -306,9 +310,7 @@ body.app-ready>#previewNotice{display:none}
 
 <nav class="tabbar" aria-label="Navigation principale"><div class="brand"><span class="nav-brand-mark">P</span>Pocket-Money</div><div role="tablist" aria-label="Rubriques">
   <button role="tab" data-tab="accueil" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Accueil</button>
-  <button role="tab" data-tab="revenus" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/></svg><span class="nav-long">Revenus / Dépenses</span><span class="nav-short">Flux</span></button>
-  <button role="tab" data-tab="enveloppes" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 8l9 6 9-6"/></svg>Provisions</button>
-  <button role="tab" data-tab="epargne" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11a7 6 0 0 1 13.5-1.5H20v4h-1.6A7 6 0 0 1 16 17v3h-3v-2h-3v2H7v-3.3A6 6 0 0 1 5 11z"/><path d="M15 9h.01M10 6.5h3"/></svg>Épargne</button>
+  <button role="tab" data-tab="epargne" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11a7 6 0 0 1 13.5-1.5H20v4h-1.6A7 6 0 0 1 16 17v3h-3v-2h-3v2H7v-3.3A6 6 0 0 1 5 11z"/><path d="M15 9h.01M10 6.5h3"/></svg><span class="nav-long">Comptes &amp; Épargnes</span><span class="nav-short">Comptes</span></button>
   <button role="tab" data-tab="prev" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6M9 11h6M9 15h3"/></svg><span class="nav-long">Prévisionnel</span><span class="nav-short">Budget</span></button>
 </div><div class="nav-foot"><button id="navSettings">Réglages et connexion</button><small>Une vision claire.<br>Des décisions sereines.</small></div></nav>
 
@@ -359,7 +361,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '2.4';
+const VERSION = '2.5';
 const LOGO = document.querySelector('link[rel="icon"]').href;
 const sansAccent = t => String(t ?? '').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const setStatus = t => { document.getElementById('status').textContent = t || ''; };
@@ -1021,6 +1023,7 @@ function vueAccueil(M){
         <div class="stat"><span>🧺 Poche de dépenses</span><b>${eur(M.ldd[11])} <small class="hint">/ ${eur(M.plafLdd)}</small></b></div></div>
       ${courbes(M.fins, [{nom:'Mobilisable', v:M.mob, c:'#0e7c66', fill:'rgba(14,124,102,.08)'}, {nom:'Épargne de sécurité', v:M.secu, c:'#3d7dd8'}, {nom:'Poche de dépenses', v:M.ldd, c:'#e09f3e'}],
         [M.plafSecu && {nom:'Plafond sécurité', v:M.plafSecu, c:'#3d7dd8'}, M.plafLdd && {nom:'Plafond LDD', v:M.plafLdd, c:'#e09f3e'}].filter(Boolean))}</section>
+    ${cartesProvisions(M)}
     ${tableau7j(M)}
   </div>`;
 }
@@ -1052,6 +1055,15 @@ function vueRevenus(M){
   </div>`;
 }
 
+function cartesProvisions(M){
+  const envs = M.poches.filter(x=>x.env.length || estAdmin()), adm = estAdmin();
+  return `<section class="card full"><h2>Provisions du mois ${adm ? `<button class="more" id="addPoche">＋ Ajouter une provision</button>` : ''}</h2>
+    <div class="envs">${envs.map(x=>{ const over = x.budget && x.depense>x.budget;
+      return `<button class="env card" data-env="${esc(x.p.id)}" style="background:${x.p.coul}">${adm && CFG.poches.some(p=>p.id===x.p.id) ? `<span class="crayon-p" data-pedit="${esc(x.p.id)}" role="button" title="Modifier la provision">✏️</span>` : ''}<div class="e">${esc(x.p.emo)}</div><div class="n">${esc(x.p.nom)}</div>
+        ${x.budget ? `<div class="l num">Montant : <b>${eur(x.budget)}</b></div><div class="l num">Restant : <b class="${over?'neg':''}">${eur(x.budget-x.depense)}</b></div>`
+          : `<div class="l num">Dépensé : <b>${eur(x.depense)}</b></div><div class="l num">Solde : <b class="${x.solde<0?'neg':''}">${eur(x.solde)}</b></div>`}
+        <div class="pb ${over?'over':''}"><i style="width:${x.budget?Math.min(100,x.depense/x.budget*100):0}%"></i></div></button>`; }).join('') || vide('Aucune provision.')}</div></section>`;
+}
 function vueEnveloppes(M){
   const envs = M.poches.filter(x=>x.env.length || estAdmin()), adm = estAdmin();
   const budget = envs.reduce((s,x)=>s+x.budget,0), dep = envs.reduce((s,x)=>s+x.depense,0);
@@ -1074,12 +1086,35 @@ function vueEnveloppes(M){
   </div>`;
 }
 
+function carteComptes(M){
+  const adm = estAdmin(), accs = (CACHE?.accounts||[]).filter(a=>!a.archived), ordre = Object.keys(ROLES);
+  const L = accs.map(a=>({a, role:roleDe(a), solde:soldeActuel(a)})).sort((x,y)=>ordre.indexOf(x.role)-ordre.indexOf(y.role) || x.a.name.localeCompare(y.a.name,'fr'));
+  const tot = L.filter(x=>x.role!=='ignore').reduce((s,x)=>s+x.solde,0);
+  const optP = sel => `<option value="">—</option>` + CFG.poches.map(p=>`<option value="${esc(p.id)}" ${p.id===sel?'selected':''}>${esc(p.emo+' '+p.nom)}</option>`).join('');
+  const choisi = FLUX_CPT && accs.some(a=>a.id===FLUX_CPT) ? FLUX_CPT : (L[0]?.a.id || '');
+  const a = accs.find(x=>x.id===choisi), mvtsSuivis = new Map(M.mvts.map(o=>[o.id,o]));
+  const recs = a ? Object.entries(CACHE.records).filter(([,r])=>r[0]===a.id && r[1]>=M.A && r[1]<=M.B).sort((x,y)=>y[1][1].localeCompare(x[1][1])) : [];
+  const entree = recs.filter(([,r])=>r[2]>0).reduce((s,[,r])=>s+r[2],0), sortie = recs.filter(([,r])=>r[2]<0).reduce((s,[,r])=>s+r[2],0);
+  return `<section class="card full"><h2>Comptes synchronisés <span class="sub num" style="margin-left:auto">Total ${eur(tot)}</span></h2>
+    <table class="cpt num"><thead><tr><th>Compte</th><th>Rôle</th><th>Provision associée</th><th style="text-align:right">Solde actuel</th></tr></thead><tbody>
+      ${L.map(x=>{ const pk = (CFG.accounts[x.a.id]||{}).poche || '', po = CFG.poches.find(p=>p.id===pk);
+        return `<tr class="${x.role==='ignore'?'ign':''}"><td>${esc(x.a.name)}${soldeManuel(x.a)?' <small title="solde réel saisi">✎</small>':''}</td><td><small>${esc(ROLES[x.role]||x.role)}</small></td>
+          <td>${adm ? `<select data-cptpoche="${esc(x.a.id)}" aria-label="Provision associée">${optP(pk)}</select>` : (po ? esc(po.emo+' '+po.nom) : '—')}</td>
+          <td class="${x.solde<0?'neg':''}" style="text-align:right"><b>${eur2(x.solde)}</b></td></tr>`; }).join('') || `<tr><td colspan="4">${vide('Aucun compte : connecte Wallet dans les réglages.')}</td></tr>`}</tbody></table>
+    <p class="hint">Soldes à jour de la dernière synchronisation (✎ : solde réel saisi dans les réglages). Les rôles se règlent dans Réglages → Comptes.</p></section>
+  <section class="card full"><h2>Flux du compte <select id="fluxCpt" style="margin-left:12px;max-width:320px">${L.map(x=>`<option value="${esc(x.a.id)}" ${x.a.id===choisi?'selected':''}>${esc(x.a.name)}</option>`).join('')}</select>
+      <span class="sub num" style="margin-left:auto">${MOIS_LONG[new Date(M.A).getUTCMonth()]} · entrées <b class="pos">${eur(entree)}</b> · sorties <b>${eur(-sortie)}</b></span></h2>
+    ${recs.map(([id,r])=>{ const o = mvtsSuivis.get(id);
+      return o ? ligneOp(M, o, false) : `<div class="op num"><span class="d">${r[1].slice(8,10)}/${r[1].slice(5,7)}</span><span class="t">${esc(noteOp(id) || r[6] || 'Opération')}</span><span class="m ${r[2]>0?'pos':''}">${r[2]>0?'+':''}${eur2(r[2])}</span></div>`; }).join('') || vide('Aucun mouvement sur ce compte ce mois-ci.')}</section>`;
+}
+let FLUX_CPT = '';
 function vueEpargne(M){
   const eps = M.poches.filter(x=>x.ep.length);
   const parts = eps.filter(x=>x.solde>0).map(x=>({v:x.solde, c:PAL[CFG.poches.indexOf(x.p)%PAL.length], nom:x.p.nom}));
   const tot = parts.reduce((s,p)=>s+p.v,0);
   return `<div class="grid two">
-    <section class="card"><h2>Épargne des poches</h2>
+    ${carteComptes(M)}
+    <section class="card"><h2>Épargne des provisions</h2>
       <div class="hero">${donut(parts, eur(tot), 'épargnés')}
         <div class="dleg num">${parts.map(p=>`<div><i style="background:${p.c}"></i><span>${esc(p.nom)}</span><b>${eur(p.v)}</b></div>`).join('') || vide('Aucune poche d\'épargne.')}
           <div style="margin-top:6px" class="hint">Versé ce mois : ${eur(M.epReel)} sur ${eur(M.epPrevu)} prévus</div></div></div></section>
@@ -1330,7 +1365,7 @@ function render(){
   if(!pret){ $('view').innerHTML = `<section class="card welcome"><span class="nav-brand-mark">P</span><h2>Votre budget prend<br>une nouvelle dimension.</h2><p class="intro">Revenus, dépenses, projets : retrouvez vos repères dans un espace clair, pensé pour votre foyer.</p><div class="welcome-steps"><div><span class="step-n">01</span><b>Connectez Wallet</b><p>Utilisez votre jeton personnel pour retrouver vos comptes.</p></div><div><span class="step-n">02</span><b>Organisez votre budget</b><p>Définissez vos catégories et vos provisions.</p></div><div><span class="step-n">03</span><b>Suivez votre mois</b><p>Visualisez vos dépenses et votre reste à vivre.</p></div></div><button class="pri" id="openSettings">Configurer ma connexion →</button><p class="hint">Vos réglages existants sont conservés sur cet appareil.</p></section>`; $('todoN').hidden = true; return; }
   const M = DERNIER_M = modele();
   $('todoN').textContent = M.aClasser.length; $('todoN').hidden = !M.aClasser.length;
-  $('view').innerHTML = ({accueil:vueAccueil, revenus:vueRevenus, enveloppes:vueEnveloppes, epargne:vueEpargne})[ONGLET](M);
+  $('view').innerHTML = (({accueil:vueAccueil, epargne:vueEpargne})[ONGLET] || vueAccueil)(M);
   if(ONGLET==='revenus') renderBalance();
 }
 
@@ -1606,6 +1641,14 @@ $('view').addEventListener('keydown', e=>{
   if(e.key==='Enter' || e.key===','){ e.preventDefault(); const v = t.value; t.value = ''; if(v.trim()) ajouterCodes(t.dataset.r, +t.dataset.i, v); }
   else if(e.key==='Backspace' && !t.value){ const l = budget()[t.dataset.r][+t.dataset.i], c = listeCodes(l); if(c.length){ c.pop(); l.cle = c.join(', '); enregistrer(); redessinerCodes(t.dataset.r, +t.dataset.i, true); } }
 });
+$('view').addEventListener('change', e=>{
+  const t = e.target;
+  if(t.id==='fluxCpt'){ FLUX_CPT = t.value; render(); return; }
+  if(t.dataset.cptpoche && estAdmin()){ const id = t.dataset.cptpoche; CFG.accounts[id] = {...(CFG.accounts[id]||{}), poche: t.value || undefined}; if(!t.value) delete CFG.accounts[id].poche; enregistrer(); render(); }
+});
+// ℹ️ et « n mouvements » dans les pages (hors fenêtres)
+$('view').addEventListener('click', e=>{ const i = e.target.closest('[data-iop]'); if(i){ const b = i.closest('.op').querySelector('.infos'); if(b) b.hidden = !b.hidden; return; }
+  const ed = e.target.closest('[data-edit]'); if(ed && estAdmin()){ ouvrirFeuille('op', ed.dataset.edit); } });
 const CF_IDS = {cQ:'q', cSens:'sens', cType:'type', cGP:'gp', cSG:'sg', cTri:'tri'};
 let minuteurCats = null;
 $('view').addEventListener('input', e=>{ if(e.target.id==='cQ'){ CF.q = e.target.value; clearTimeout(minuteurCats); minuteurCats = setTimeout(()=>{ FIGE = null; dessinerCats(); }, 200); } });
@@ -2002,7 +2045,7 @@ function uxFilters(){
 new MutationObserver(uxFilters).observe($('sheetBody'),{childList:true});
 
 ensureIds(); enregistrer();
-try{ const t = localStorage.getItem('budget.tab'); if(['accueil','revenus','fixes','enveloppes','equilibre','epargne','profil','prev'].includes(t)) ONGLET = t==='fixes' ? 'revenus' : t==='equilibre' ? 'accueil' : t; }catch(e){}
+try{ const t = localStorage.getItem('budget.tab'); if(['accueil','revenus','fixes','enveloppes','equilibre','epargne','profil','prev'].includes(t)) ONGLET = ['fixes','revenus','enveloppes','equilibre'].includes(t) ? 'accueil' : t; }catch(e){}
 render();
 
 tirerFoyer();
