@@ -707,10 +707,13 @@ let J7_OUVERT = false;
 document.addEventListener('toggle', e=>{ if(e.target.classList && e.target.classList.contains('j7val')) J7_OUVERT = e.target.open; }, true);
 function tableau7j(M){
   const lim = new Date(Date.now() - 7*864e5).toISOString().slice(0,10);
-  const L = M.mvts.filter(o=>o.r[1]>=lim && o.cat!==DOUBLON).sort((a,b)=>b.r[1].localeCompare(a.r[1]) || a.id.localeCompare(b.id));
+  // Tout ce qui reste à traiter : les mouvements à classer (3 derniers mois, comme le compteur) + ceux des 7 derniers jours
+  const vus = new Set(), L = [...M.aClasser, ...M.mvts.filter(o=>o.r[1]>=lim && o.cat!==DOUBLON)].filter(o=>!vus.has(o.id) && vus.add(o.id))
+    .sort((a,b)=>b.r[1].localeCompare(a.r[1]) || a.id.localeCompare(b.id));
+  const nbAClasser = L.filter(o=>!o.cat).length;
   const nomCat = id => id===INTERNE ? 'Transfert interne' : id===PRELCARTE ? 'Prélèvement des cartes' : M.catById[id] ? etiquetteCat(M.catById[id]) : '';
   const nonVal = L.filter(o=>o.cat && !(CFG.valide||{})[o.id]).length;
-  return `<section class="card full"><h2>7 derniers jours <span class="sub" style="margin-left:8px">${L.length} mouvement(s)${nonVal?` · ${nonVal} à valider`:''}</span>
+  return `<section class="card full"><h2>À traiter <span class="sub" style="margin-left:8px">${nbAClasser ? `<b class="neg">${nbAClasser} à classer</b> · ` : ''}${nonVal} à valider · 7 derniers jours + non classés</span>
       ${nonVal ? `<button class="more" data-valtout="1">Tout valider ✓</button>` : ''}</h2>
     ${(()=>{ const val = L.filter(o=>o.cat && (CFG.valide||{})[o.id]), aTraiter = L.filter(o=>!(o.cat && (CFG.valide||{})[o.id]));
       const table = liste => `<table class="j7"><thead><tr><th>Date</th><th>Intitulé</th><th>Catégorie</th><th>Pour qui</th><th style="text-align:right">Montant</th><th></th></tr></thead><tbody>
@@ -723,7 +726,7 @@ function tableau7j(M){
           <td class="ac">${o.cat ? `<button class="ok" data-valide="${esc(o.id)}" title="${v?'Annuler la validation':'Valider le classement'}">✓</button>` : ''}<button data-editop="${esc(o.id)}" title="Modifier le classement">✏️</button></td></tr>`; }).join('')}
       </tbody></table>`;
       if(!L.length) return vide('Aucun mouvement ces 7 derniers jours.');
-      return (aTraiter.length ? table(aTraiter) : vide('Tout est validé pour ces 7 derniers jours ✓'))
+      return (aTraiter.length ? table(aTraiter) : vide('Tout est classé et validé ✓'))
         + (val.length ? `<details class="j7val" ${J7_OUVERT?'open':''}><summary>Classés (${val.length})</summary>${table(val)}</details>` : ''); })()}</section>`;
 }
 function vueAccueil(M){
@@ -742,7 +745,7 @@ function vueAccueil(M){
           <button class="stat sep lien" data-typeops="libre"><span>Dépenses variables / imprévues</span><b>${eur(M.varReel)}</b></button>
           <div class="stat sep"><span>Prévu (Répartition)</span><b class="${restePrevu<0?'neg':''}">${eur(restePrevu)}</b></div>
         </div></div>
-      ${M.aClasser.length ? `<p class="hint">⚠️ ${M.aClasser.length} mouvement(s) à classer ne sont pas encore comptés. <button class="more" data-open="todo">Classer</button></p>` : ''}</section>
+      ${M.aClasser.length ? `<p class="hint">⚠️ ${M.aClasser.length} mouvement(s) non classé(s) ne sont pas comptés : voir « À traiter » ci-dessus.</p>` : ''}</section>
     <section class="card"><h2>Richesse mobilisable <button class="more" data-info="mob">Détail</button></h2>
       <div class="big num">${eur(M.mob[11])}</div><div class="sub">${finTexte(der)}</div>
       <div class="hint" id="infoMob" hidden><div class="list num" style="margin:4px 0">${['courant','carte','securite','ldd'].flatMap(ro=>M.detailMob.filter(x=>x.role===ro)).map(x=>
