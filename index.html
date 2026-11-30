@@ -215,6 +215,8 @@
       <input type="password" id="foyerCode" autocomplete="off" placeholder="Code foyer : la même phrase sur chaque appareil">
       <div class="acts" style="margin-top:6px"><button class="pri" id="foyerOn">Activer</button><button id="foyerOff">Désactiver sur cet appareil</button></div>
       <p class="muted" id="foyerEtat" style="margin-bottom:0"></p>
+      <div class="acts" style="margin-top:8px"><select id="sauvListe" style="flex:1;min-width:0"></select><button id="sauvRest">Restaurer</button></div>
+      <p class="muted" style="margin:4px 0 0">Sauvegardes automatiques de cet appareil, faites avant chaque mise à jour venue du foyer. Restaurer les renvoie aussi au foyer.</p>
     </div>
     <div class="acts">
       <button id="closeSettings">Fermer</button>
@@ -254,8 +256,23 @@ let CACHE = load(K_CACHE, null);
 const PARTAGE = ['accounts','budget','poches','affect','codesInternes','groupes','notes','pq','valide'];
 const partage = () => JSON.stringify(PARTAGE.map(k=>CFG[k] ?? null));
 let signature = '';
+// Suivi des modifications faites SUR CET APPAREIL depuis la dernière synchronisation (clé entière, ou entrées des tables)
+const CLES_TABLE = ['accounts','affect','notes','pq','valide'];
+let SNAP = null, DIRTY = (()=>{ try{ return JSON.parse(localStorage.getItem('budget.dirty')||'{}'); }catch(e){ return {}; } })();
+const garderDirty = () => { try{ localStorage.setItem('budget.dirty', JSON.stringify(DIRTY)); }catch(e){} };
+const partageObj = () => Object.fromEntries(PARTAGE.map(k=>[k, CFG[k] ?? null]));
+const prendreSnap = () => { const d = partageObj(); SNAP = Object.fromEntries(PARTAGE.map(k=>[k, JSON.stringify(d[k])])); };
+function noterChangements(){
+  if(!SNAP) return prendreSnap();
+  const d = partageObj();
+  PARTAGE.forEach(k=>{ const j = JSON.stringify(d[k]); if(j===SNAP[k]) return;
+    if(CLES_TABLE.includes(k) && DIRTY[k]!==true){ const avant = JSON.parse(SNAP[k]) || {}, apres = d[k] || {}; const l = DIRTY[k] ||= [];
+      new Set([...Object.keys(avant), ...Object.keys(apres)]).forEach(e=>{ if(JSON.stringify(avant[e])!==JSON.stringify(apres[e]) && !l.includes(e)) l.push(e); }); }
+    else DIRTY[k] = true; });
+  garderDirty(); prendreSnap();
+}
 const enregistrer = () => { const s = partage();
-  if(signature && s!==signature){ CFG.majFoyer = Date.now(); planifierEnvoi(); }
+  if(signature && s!==signature){ noterChangements(); planifierEnvoi(); } else if(!SNAP) prendreSnap();
   signature = s; return save(K_CFG, CFG); };
 
 /* ------------------------------------------------------------------
@@ -502,6 +519,21 @@ function detecterAuto(recs, roleDuCompte){
   return auto;
 }
 let QUI_REGLE = {}, NOTE_REGLE = {};
+// Données attachées à un mouvement (classement manuel, commentaire, pour qui, validation) : enregistrées sous son identifiant Wallet
+// ET sous une empreinte (compte, date, montant, libellé), pour être retrouvées si Wallet recrée le mouvement avec un autre identifiant.
+const CARTES_OP = ['affect','notes','pq','valide'];
+const empreinte = r => r ? 'f:'+r[0]+'|'+r[1]+'|'+cts(r[2])+'|'+libelleBase(r).slice(0,48) : null;
+function majOp(cle, id, v){
+  CFG[cle] ||= {}; const fp = empreinte(CACHE?.records?.[id]);
+  if(v===undefined || v===null || v===''){ delete CFG[cle][id]; if(fp) delete CFG[cle][fp]; }
+  else { CFG[cle][id] = v; if(fp) CFG[cle][fp] = v; }
+}
+function relierEmpreintes(recs){
+  CARTES_OP.forEach(cle=>{ const m = CFG[cle]; if(!m) return;
+    recs.forEach(([id,r])=>{ const fp = empreinte(r); if(!fp) return;
+      if(m[id]===undefined && m[fp]!==undefined) m[id] = m[fp];
+      else if(m[id]!==undefined && m[fp]===undefined) m[fp] = m[id]; }); });
+}
 function classer(id, r){
   const m = CFG.affect[id]; if(m) return m;
   if(AUTO[id]===DOUBLON) return DOUBLON;
@@ -539,7 +571,7 @@ function modele(){
   const roleDuCompte = Object.fromEntries(accs.map(a=>[a.id, roleDe(a)]));
   const recsSuivis = recs.filter(([,r])=>suivis.has(r[0]));
   AUTO = detecterAuto(recsSuivis, roleDuCompte);
-  QUI_REGLE = {}; NOTE_REGLE = {}; REGLES_MT = null;
+  QUI_REGLE = {}; NOTE_REGLE = {}; REGLES_MT = null; relierEmpreintes(recsSuivis);
   const mvts = recsSuivis.map(([id,r])=>({id, r, cat: classer(id, r)}));
   const debut = k => iso(y, m-k, 1), fin = k => k ? iso(y, m-k+1, 0) : today;
   const A = debut(MOIS_SEL), B = fin(MOIS_SEL);
@@ -1195,9 +1227,9 @@ $('view').addEventListener('click', e=>{
     (l.reglesMontant||[]).splice(+t.dataset.cmont, 1); enregistrer(); redessinerCodes(k, i, false); return; }
   if(t.dataset.ccode!==undefined){ const cell = t.closest('.chips'), k = cell.dataset.r, i = +cell.dataset.i, l = budget()[k][i];
     const codes = listeCodes(l); codes.splice(+t.dataset.ccode, 1); l.cle = codes.join(', '); enregistrer(); redessinerCodes(k, i, false); return; }
-  if(t.dataset.valide){ CFG.valide ||= {}; if(CFG.valide[t.dataset.valide]) delete CFG.valide[t.dataset.valide]; else CFG.valide[t.dataset.valide] = 1; enregistrer(); render(); return; }
+  if(t.dataset.valide){ majOp('valide', t.dataset.valide, (CFG.valide||{})[t.dataset.valide] ? null : 1); enregistrer(); render(); return; }
   if(t.dataset.valtout){ CFG.valide ||= {}; const lim = new Date(Date.now()-7*864e5).toISOString().slice(0,10);
-    (DERNIER_M?.mvts||[]).filter(o=>o.r[1]>=lim && o.cat).forEach(o=>CFG.valide[o.id] = 1); enregistrer(); render(); return; }
+    (DERNIER_M?.mvts||[]).filter(o=>o.r[1]>=lim && o.cat).forEach(o=>majOp('valide', o.id, 1)); enregistrer(); render(); return; }
   if(t.dataset.editop) return ouvrirFeuille('op', t.dataset.editop);
   if(t.dataset.typeops) return ouvrirFeuille('type', t.dataset.typeops);
   if(t.dataset.info==='mob'){ const i = $('infoMob'); i.hidden = !i.hidden; return; }
@@ -1281,15 +1313,15 @@ $('sheetBody').addEventListener('click', e=>{
     const k = sansAccent(code).replace(/\s+/g,' ').trim(), m = cts(o ? o.r[2] : 0);
     c.l.reglesMontant = c.l.reglesMontant.filter(x=>!(sansAccent(x.code).replace(/\s+/g,' ').trim()===k && x.cts===m));
     c.l.reglesMontant.push({code, cts:m, ...(qui?{qui}:{}), ...(note?{note}:{})});
-    if(qui){ CFG.pq ||= {}; CFG.pq[id] = qui; }
+    if(qui) majOp('pq', id, qui);
     enregistrer(); render(); dessinerFeuille(); return;
   }
   if(code && cat!==PRELCARTE && cat!==DOUBLON){
     if(cat===INTERNE) CFG.codesInternes = [CFG.codesInternes, code].filter(Boolean).join(', ');
     else { const c = categories().find(x=>x.id===cat); if(!codesDe(c.l.cle).includes(sansAccent(code))) c.l.cle = [c.l.cle, code].filter(Boolean).join(', '); }
-  } else CFG.affect[id] = cat;
+  } else majOp('affect', id, cat);
   { const qui = row.querySelector('.selPQ')?.value || ''; CFG.pq ||= {};
-    if(qui){ CFG.pq[id] = qui; const c = categories().find(x=>x.id===cat);
+    if(qui){ majOp('pq', id, qui); const c = categories().find(x=>x.id===cat);
       if(code && c){ const k = codesDe(code)[0]; if(k){ c.l.quiCodes ||= {}; c.l.quiCodes[k] = qui; } } } }
   enregistrer(); render(); dessinerFeuille();
 });
@@ -1302,13 +1334,13 @@ $('sheetBody').addEventListener('input', e=>{
 });
 $('sheetBody').addEventListener('keydown', e=>{ if(e.key==='Enter' && e.target.classList.contains('note')){ e.preventDefault(); e.target.blur(); } });
 $('sheetBody').addEventListener('click', e=>{ const b = e.target.closest('button[data-cat]'); if(b) ouvrirFeuille('cat', b.dataset.cat); });
-$('sheetBody').addEventListener('click', e=>{ const vf = e.target.dataset?.valideFerme; if(vf){ CFG.valide ||= {}; CFG.valide[vf] = 1; enregistrer(); fermerFeuille(); render(); return; } });
+$('sheetBody').addEventListener('click', e=>{ const vf = e.target.dataset?.valideFerme; if(vf){ majOp('valide', vf, 1); enregistrer(); fermerFeuille(); render(); return; } });
 $('sheetBody').addEventListener('click', e=>{ if(e.target.id==='plusOps'){ LIMITE += 200; dessinerListe(); } });
 $('sheetBody').addEventListener('change', e=>{
   if(e.target.classList.contains('selGrp') || e.target.classList.contains('selPQ')){ ARBRE = null;
     const act = e.target.parentNode, sg = act.querySelector('.selGrp'), cible = sg.dataset.cible, s2 = act.querySelector('.'+cible), pq = act.querySelector('.selPQ').value;
     if(e.target.classList.contains('selPQ')){ retenirPQ(pq);
-      if(act.classList.contains('court')){ const id = e.target.closest('.op').dataset.id; CFG.pq ||= {}; if(pq) CFG.pq[id] = pq; else delete CFG.pq[id]; enregistrer(); render(); return; } }
+      if(act.classList.contains('court')){ const id = e.target.closest('.op').dataset.id; majOp('pq', id, pq); enregistrer(); render(); return; } }
     s2.innerHTML = optionsNiveau2(sg.value, '', pq); const l = catsFiltrees(arbreCats().find(x=>x.key===sg.value), pq);
     if(l.length===1 && cible==='selCat') s2.value = l[0].id;
     s2.focus(); return; }
@@ -1319,10 +1351,10 @@ $('sheetBody').addEventListener('change', e=>{
     dessinerListe(); return; }
   if(e.target.classList.contains('manuel')){ const c = e.target.closest('.op').querySelector('.code'); c.disabled = e.target.checked; c.style.opacity = e.target.checked ? .4 : 1; return; }
   if(e.target.classList.contains('note')){ const op = e.target.closest('.op'), id = op.dataset.id, v = e.target.value.trim();
-    CFG.notes ||= {}; if(v) CFG.notes[id] = v; else delete CFG.notes[id]; enregistrer();
+    majOp('notes', id, v); enregistrer();
     const M = DERNIER_M, o = M && M.mvts.find(x=>x.id===id); if(o) op.querySelector('.t').innerHTML = titreOp(M, id, o.r); return; }
   if(!e.target.classList.contains('chgCat')) return;
-  const id = e.target.closest('.op').dataset.id; if(e.target.value) CFG.affect[id] = e.target.value; else delete CFG.affect[id];
+  const id = e.target.closest('.op').dataset.id; majOp('affect', id, e.target.value);
   enregistrer(); render(); dessinerFeuille();
 });
 // Réglages
@@ -1437,21 +1469,50 @@ async function lireFoyer(){            // → null (vide) | {u, d}
        return JSON.parse(new TextDecoder().decode(clair)); }
   catch(e){ throw new Error('Impossible de déchiffrer : le code foyer n\'est pas le même que sur les autres appareils.'); }
 }
-async function envoyerFoyer(){
+// Fusion : on part de l'état du foyer et on n'y reporte QUE ce qui a été modifié sur cet appareil
+function fusionner(R){
+  const L = partageObj(), out = {};
+  PARTAGE.forEach(k=>{
+    const r = R ? R[k] : undefined, dk = DIRTY[k];
+    if(r===undefined || r===null){ out[k] = L[k]; return; }          // le foyer ne connaît pas cette donnée : on garde la nôtre
+    if(!dk){ out[k] = r; return; }                                     // pas touchée ici : la version du foyer fait foi
+    if(dk===true || !CLES_TABLE.includes(k)){ out[k] = L[k]; return; }
+    const res = {...r}, lm = L[k] || {}; dk.forEach(e=>{ if(lm[e]!==undefined) res[e] = lm[e]; else delete res[e]; }); out[k] = res;
+  });
+  return out;
+}
+// Sauvegardes locales des réglages partagés (avant chaque changement venu du foyer)
+const K_SAUV = 'budget.sauvegardes';
+const sauvegardes = () => { try{ return JSON.parse(localStorage.getItem(K_SAUV)||'[]'); }catch(e){ return []; } };
+function sauvegarder(raison){
+  const l = sauvegardes(), d = partageObj(), j = JSON.stringify(d);
+  if(l.length && JSON.stringify(l[0].d)===j) return;
+  l.unshift({t:Date.now(), raison, d}); while(l.length>8) l.pop();
+  for(;;){ try{ localStorage.setItem(K_SAUV, JSON.stringify(l)); break; }catch(e){ if(l.length<=1) break; l.pop(); } }
+  majListeSauvegardes();
+}
+function appliquerDonnees(d, u){
+  const avant = partage();
+  if(avant !== JSON.stringify(PARTAGE.map(k=>d[k] ?? null))) sauvegarder('avant synchronisation');
+  PARTAGE.forEach(k=>{ if(d[k]!==undefined && d[k]!==null) CFG[k] = d[k]; });
+  CFG.majFoyer = u; DIRTY = {}; garderDirty(); ensureIds(); signature = partage(); prendreSnap(); save(K_CFG, CFG);
+  if(signature!==avant){ renderAccList(); render(); }
+}
+async function envoyerFoyer(forcer){
   if(!await prepFoyer()) return;
-  if(!CFG.majFoyer){ CFG.majFoyer = Date.now(); save(K_CFG,CFG); }
+  const distant = forcer ? null : await lireFoyer();
+  const d = forcer ? partageObj() : fusionner(distant && distant.d), u = Math.max(Date.now(), (distant?.u||0)+1);
   const iv = crypto.getRandomValues(new Uint8Array(12));
-  const clair = new TextEncoder().encode(JSON.stringify({u:CFG.majFoyer, d:Object.fromEntries(PARTAGE.map(k=>[k, CFG[k] ?? null]))}));
+  const clair = new TextEncoder().encode(JSON.stringify({u, v:2, d}));
   const ct = new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM', iv}, clefFoyer, clair));
   let r; try{ r = await fetch(urlFoyer(), {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({v:1, iv:enB64(iv), ct:enB64(ct)})}); }
   catch(e){ throw new Error(erreurFoyer(e)); }
   if(!r.ok) throw new Error(erreurFoyer(null, r));
+  appliquerDonnees(d, u);
   etatFoyer('Synchronisé : modifications envoyées à ' + heure() + '.');
 }
 function appliquerFoyer(o){
-  PARTAGE.forEach(k=>{ if(o.d && o.d[k]!==undefined && o.d[k]!==null) CFG[k] = o.d[k]; });
-  CFG.majFoyer = o.u; ensureIds(); signature = partage(); save(K_CFG, CFG);
-  renderAccList(); render();
+  appliquerDonnees(fusionner(o.d), o.u);
   etatFoyer('Synchronisé : réglages du foyer reçus à ' + heure() + '.');
 }
 function planifierEnvoi(){
@@ -1466,7 +1527,7 @@ async function tirerFoyer(){
   try{
     if(!await prepFoyer()) return;
     const o = await lireFoyer();
-    if(!o || (o.u||0) < (CFG.majFoyer||0)) return envoyerFoyer();
+    if(!o || Object.keys(DIRTY).length || (o.u||0) < (CFG.majFoyer||0)) return envoyerFoyer();
     if((o.u||0) > (CFG.majFoyer||0)) return appliquerFoyer(o);
     etatFoyer('Synchronisé (vérifié à ' + heure() + ').');
   }catch(e){ etatFoyer(e.message); }
@@ -1480,14 +1541,29 @@ $('foyerOn').addEventListener('click', async ()=>{
   try{
     await prepFoyer();
     const o = await lireFoyer();
-    if(!o){ CFG.majFoyer = Date.now(); save(K_CFG,CFG); await envoyerFoyer(); etatFoyer('Nouveau foyer créé avec ce code : les réglages de cet appareil servent de référence. (Si un autre appareil est déjà synchronisé, le code saisi est différent : vérifie-le.)'); return; }
+    if(!o){ await envoyerFoyer(true); etatFoyer('Nouveau foyer créé avec ce code : les réglages de cet appareil servent de référence. (Si un autre appareil est déjà synchronisé, le code saisi est différent : vérifie-le.)'); return; }
     const pareil = JSON.stringify(PARTAGE.map(k=>o.d?.[k] ?? null)) === partage();
     if(pareil){ CFG.majFoyer = o.u; save(K_CFG,CFG); etatFoyer('Foyer rejoint : réglages déjà identiques.'); return; }
     if(confirm('Des réglages existent déjà pour ce foyer.\n\nOK : les récupérer sur cet appareil (remplace les réglages actuels).\nAnnuler : envoyer ceux de cet appareil au foyer.'))
-      appliquerFoyer(o);
-    else { CFG.majFoyer = Date.now(); save(K_CFG,CFG); await envoyerFoyer(); }
+      { DIRTY = {}; appliquerFoyer(o); }
+    else await envoyerFoyer(true);
   }catch(e){ etatFoyer(e.message); }
 });
+function majListeSauvegardes(){
+  const el = $('sauvListe'); if(!el) return; const l = sauvegardes();
+  el.innerHTML = l.length ? l.map((x,i)=>`<option value="${i}">${new Date(x.t).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})} · ${Object.keys(x.d.affect||{}).filter(k=>!k.startsWith('f:')).length} classements · ${Object.keys(x.d.valide||{}).filter(k=>!k.startsWith('f:')).length} validations</option>`).join('')
+    : '<option value="">Aucune sauvegarde pour l\'instant</option>';
+}
+$('sauvRest').addEventListener('click', ()=>{
+  const x = sauvegardes()[+$('sauvListe').value]; if(!x) return;
+  if(!confirm('Remplacer les réglages actuels par la sauvegarde du ' + new Date(x.t).toLocaleString('fr-FR') + ' ?\nLes réglages actuels sont eux-mêmes sauvegardés avant.')) return;
+  sauvegarder('avant restauration');
+  PARTAGE.forEach(k=>{ if(x.d[k]!==undefined && x.d[k]!==null) CFG[k] = x.d[k]; });
+  ensureIds(); signature = partage(); save(K_CFG, CFG); renderAccList(); render();
+  if((CFG.foyer||'').trim()) envoyerFoyer(true).then(()=>etatFoyer('Sauvegarde restaurée et envoyée au foyer.')).catch(e=>etatFoyer(e.message));
+  else etatFoyer('Sauvegarde restaurée.');
+});
+majListeSauvegardes();
 $('foyerOff').addEventListener('click', ()=>{ delete CFG.foyer; delete CFG.majFoyer; clefFoyer=null; codeClef='';
   save(K_CFG,CFG); $('foyerCode').value=''; etatFoyer('Synchronisation désactivée sur cet appareil.'); });
 if(CFG.foyer){ $('foyerCode').value = CFG.foyer; etatFoyer('Synchronisation active.'); }
