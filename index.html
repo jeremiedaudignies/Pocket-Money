@@ -305,6 +305,26 @@ body.app-ready>#previewNotice{display:none}
  .welcome{margin:0;padding:20px}.welcome h2{font-size:24px}.welcome .intro{font-size:14px}.welcome-steps{margin:22px 0}
 }
 
+
+/* Mode paysage sur téléphone (faible hauteur) */
+@media (orientation:landscape) and (max-height:520px){
+ .app{padding:12px max(16px,env(safe-area-inset-right)) calc(64px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))!important}
+ .top{padding-bottom:10px!important;margin-bottom:12px!important} .hello .ver{display:none}
+ .grid.two{grid-template-columns:1fr!important} .grid{gap:14px!important} .card{padding:16px!important}
+ .tabbar{min-height:0!important;padding:4px max(10px,env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))!important}
+ .tabbar [role="tab"]{flex-direction:row!important;gap:8px!important;min-height:40px!important;padding:4px 10px!important;font-size:13px!important}
+ .tabbar [role="tab"] svg{width:18px!important;height:18px!important}
+ .overview .ravg{grid-template-columns:auto minmax(0,1fr) minmax(0,1fr)!important;gap:16px!important}
+ .overview .ravg .ring{width:140px!important;height:140px!important} .ravg .bal{max-width:240px!important} .ravg .bstat{font-size:13px!important}
+ .legpie{font-size:12px!important;max-width:none!important;margin-top:44px!important}
+ .big{font-size:30px!important}
+ .envs{grid-template-columns:repeat(3,minmax(0,1fr))!important} .cpts{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+ .sheetBg{align-items:center!important} .sheetBox,.sheetBox.large{max-height:calc(100vh - 12px)!important;max-width:calc(100vw - 24px)!important;width:calc(100vw - 24px)!important;border-radius:18px!important;padding:10px max(16px,env(safe-area-inset-right)) 14px max(16px,env(safe-area-inset-left))!important}
+ .g2.bals .bal{max-width:220px!important} .partieD .ph{grid-template-columns:auto 150px 1fr!important} .partieD .ph > div{grid-column:auto!important} .bal.petite{max-width:150px!important}
+ .cel{grid-template-columns:minmax(0,1fr) auto!important} .cel .m{justify-self:end!important} .cel .nomg .ico{display:flex!important}
+ .lignesEd label{flex-direction:row!important;align-items:center!important} .lignesEd input{width:110px!important}
+ .totT > div{flex-direction:row!important;align-items:baseline!important}
+}
 </style>
 </head>
 <body>
@@ -376,7 +396,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '2.22';
+const VERSION = '2.23';
 const LOGO = document.querySelector('link[rel="icon"]').href;
 const sansAccent = t => String(t ?? '').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const setStatus = t => { document.getElementById('status').textContent = t || ''; };
