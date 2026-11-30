@@ -151,6 +151,12 @@
   .chips .addcode{flex:1;min-width:64px;border:0!important;padding:4px!important;font-size:13px!important;background:transparent;outline:none;box-shadow:none}
   .env{position:relative} .crayon-p{position:absolute;top:8px;right:8px;background:rgba(255,255,255,.85);border-radius:9px;padding:3px 7px;font-size:14px;cursor:pointer}
   .deuxcol{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:14px;align-items:start} @media (max-width:800px){ .deuxcol{grid-template-columns:1fr} }
+  .dep{width:100%;border-collapse:collapse;font-size:14px} .dep th{font-size:11px;color:var(--ink3);font-weight:600;text-align:right;padding:0 0 6px}
+  .dep td{padding:7px 4px;text-align:right;white-space:nowrap;border-top:1px solid var(--line)} .dep td:first-child{text-align:left;white-space:normal}
+  .dep tr.g{cursor:pointer} .dep tr.g:hover{background:rgba(14,124,102,.05)} .dep tr.g td:first-child{font-weight:600}
+  .dep tr.sc td{border-top:0;padding:4px 4px;color:var(--ink2);font-size:13px} .dep tr.sc td:first-child{padding-left:22px} .dep tr.sc small{color:var(--ink3)}
+  .dep .lien{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px;text-align:left}
+  .dep tr.tot td{border-top:2px solid var(--line);font-weight:700;padding-top:9px}
   .ro-banner{background:#fff7e6;border:1px solid #f3dfb3;font-size:14px} .ro-banner .more{margin-left:8px}
   .cl :disabled,#pochesCard :disabled{opacity:.75;cursor:not-allowed}
   .cl.h .th{background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1275,6 +1281,24 @@ function dessinerFeuille(){
     const parCat = {}; ops.forEach(o=>{ parCat[o.cat] = (parCat[o.cat]||0) + val(o); });
     const total = ops.reduce((s,o)=>s+val(o),0);
     $('sheetTitle').textContent = titres[T] + ' · ' + MOIS_LONG[new Date(M.A).getUTCMonth()];
+    // « Dépenses récurrentes » : vue d'ensemble de toutes les sorties, regroupées par groupe / provision
+    if(T==='fixe'){
+      const TYPES_DEP = ['fixe','credit','env','epargne','libre'];
+      const prevuC = c => (c.type==='fixe' || c.type==='credit') ? (M.fixes.find(x=>x.c.id===c.id)?.prevu || 0) : (c.type==='env' || c.type==='epargne') ? parMois(c.l) : 0;
+      const reelC = c => M.mvts.filter(o=>o.cat===c.id && o.r[1]>=M.A && o.r[1]<=M.B).reduce((s,o)=>s-o.r[2],0);
+      const G = new Map();
+      Object.values(M.catById).filter(c=>TYPES_DEP.includes(c.type)).forEach(c=>{ const k = cleGP('depenses', c.l), p = prevuC(c), r = reelC(c); if(!p && !r) return;
+        if(!G.has(k)) G.set(k, {k, label: libelleGP(k), p:0, r:0, cats:[]}); const g = G.get(k); g.p += p; g.r += r; g.cats.push({c, p, r}); });
+      const L = [...G.values()].sort((a,b)=>Math.max(b.p,b.r)-Math.max(a.p,a.r)), tp = L.reduce((s,g)=>s+g.p,0), tr = L.reduce((s,g)=>s+g.r,0);
+      const TAG = {fixe:'fixe', credit:'crédit', env:'provision', epargne:'épargne', libre:'variable'};
+      $('sheetTitle').textContent = 'Dépenses · ' + MOIS_LONG[new Date(M.A).getUTCMonth()];
+      $('sheetBody').innerHTML = `<section class="card"><table class="dep num"><thead><tr><th></th><th>Prévisionnel</th><th>Consolidé</th></tr></thead>
+        ${L.map(g=>`<tbody class="grp"><tr class="g" data-grp="${esc(g.k)}"><td>▸ ${esc(g.label)}</td><td>${eur(g.p)}</td><td class="${g.r>g.p*1.02 && g.p?'neg':''}"><b>${eur(g.r)}</b></td></tr>
+          ${g.cats.sort((a,b)=>Math.max(b.p,b.r)-Math.max(a.p,a.r)).map(x=>`<tr class="sc" hidden><td><button class="lien" data-cat="${esc(x.c.id)}">${esc(x.c.nom)}</button> <small>${TAG[x.c.type]||''}</small></td><td>${x.p?eur(x.p):'—'}</td><td>${x.r?eur(x.r):'—'}</td></tr>`).join('')}</tbody>`).join('')}
+        <tbody><tr class="tot"><td>Total des dépenses</td><td>${eur(tp)}</td><td class="${tr>tp?'neg':''}"><b>${eur(tr)}</b></td></tr></tbody></table>
+        <p class="hint">Prévisionnel : dépenses fixes, crédits, provisions et épargne. Consolidé : tout ce qui est sorti, y compris les dépenses variables / imprévues, rangées en face de leur groupe ou provision. Clique sur un groupe pour voir ses catégories.</p></section>`;
+      return;
+    }
     // Prévisionnel du mois par catégorie
     const prevuCat = c => rev ? (M.revenus.find(x=>x.c.id===c.id)?.prevu || 0) : (T==='fixe' || T==='credit') ? (M.fixes.find(x=>x.c.id===c.id)?.prevu || 0) : parMois(c.l);
     const prev = Object.values(M.catById).filter(c=>c.type===T).map(c=>({c, v:prevuCat(c)})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v);
@@ -1498,6 +1522,8 @@ $('sheetBody').addEventListener('input', e=>{
 });
 $('sheetBody').addEventListener('keydown', e=>{ if(e.key==='Enter' && e.target.classList.contains('note')){ e.preventDefault(); e.target.blur(); } });
 $('sheetBody').addEventListener('click', e=>{ const b = e.target.closest('button[data-cat]'); if(b) ouvrirFeuille('cat', b.dataset.cat); });
+$('sheetBody').addEventListener('click', e=>{ const g = e.target.closest('tr.g'); if(!g) return; const ouvert = g.classList.toggle('ouvert');
+  g.firstElementChild.textContent = (ouvert?'▾ ':'▸ ') + g.firstElementChild.textContent.slice(2); g.parentNode.querySelectorAll('tr.sc').forEach(r=>r.hidden = !ouvert); });
 $('sheetBody').addEventListener('click', e=>{
   if(!estAdmin() && (e.target.closest('[data-edit]') || e.target.classList.contains('edSave'))) return;
   const ed = e.target.closest('[data-edit]'); if(ed){ EDITION.add(ed.dataset.edit); redessinerListes(); return; }
