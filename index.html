@@ -201,6 +201,9 @@
   .segR{display:flex;flex-wrap:wrap;gap:4px;background:#eef0f2;border-radius:12px;padding:4px;margin:-6px 0 12px} .segR button{flex:1 1 auto;border:0;background:none;border-radius:9px;padding:7px 10px;font-size:12px;font-weight:600;color:var(--ink2);min-height:0;cursor:pointer}
   .segR button[aria-selected="true"]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
   .dmv > summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px} .dmv > summary::-webkit-details-marker{display:none} .dmv > summary h2{margin:0!important;flex:1} .dmv > summary::before{content:'▸';color:var(--ink3);font-size:14px} .dmv[open] > summary::before{content:'▾'} .dmv[open] > summary{margin-bottom:12px}
+  .cptRow{display:grid;grid-template-columns:170px minmax(0,1fr);gap:10px;align-items:center;border-top:1px solid var(--line)} .cptRow .op{border-top:0!important}
+  .ctag{justify-self:start;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;color:var(--c);background:color-mix(in srgb, var(--c) 14%, white);border:1px solid color-mix(in srgb, var(--c) 35%, white)}
+  @media (max-width:700px){ .cptRow{grid-template-columns:1fr;gap:0;padding-top:6px} }
   .cpts{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
   .cptc{border:1px solid var(--line);border-radius:16px;padding:14px;display:grid;gap:4px;cursor:pointer;background:#fff;align-content:start} .cptc:hover{border-color:var(--pri)}
   .cptc.sel{border:2px solid var(--pri);background:var(--pri2)} .cptc.ign{opacity:.55} .cptc .cn{font-weight:700;font-size:14px} .cptc .cr{color:var(--ink3);font-size:11px}
@@ -456,7 +459,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '2.29';
+const VERSION = '2.30';
 const LOGO = document.querySelector('link[rel="icon"]').href;
 const sansAccent = t => String(t ?? '').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const setStatus = t => { document.getElementById('status').textContent = t || ''; };
@@ -1225,47 +1228,33 @@ function carteComptes(M){
   const L = accs.map(a=>({a, role:roleDe(a), solde:soldeActuel(a)})).sort((x,y)=>ordre.indexOf(x.role)-ordre.indexOf(y.role) || x.a.name.localeCompare(y.a.name,'fr'));
   const tot = L.filter(x=>x.role!=='ignore').reduce((s,x)=>s+x.solde,0);
   const optP = sel => `<option value="">— aucune provision</option>` + CFG.poches.map(p=>`<option value="${esc(p.id)}" ${p.id===sel?'selected':''}>${esc(p.emo+' '+p.nom)}</option>`).join('');
-  const choisi = FLUX_CPT && accs.some(a=>a.id===FLUX_CPT) ? FLUX_CPT : (L[0]?.a.id || ''), a = accs.find(x=>x.id===choisi); CPT_ACTIF = choisi;
+  const choisi = FLUX_CPT && accs.some(a=>a.id===FLUX_CPT) ? FLUX_CPT : '', a = accs.find(x=>x.id===choisi); CPT_ACTIF = choisi;
+  COUL_CPT = Object.fromEntries(L.map((x,i)=>[x.a.id, PAL_CPT[i % PAL_CPT.length]]));
   return `<section class="card full"><h2>Comptes synchronisés <span class="sub num" style="margin-left:auto">Total ${eur(tot)}</span></h2>
     <div class="cpts">${L.map(x=>{ const pk = (CFG.accounts[x.a.id]||{}).poche || '', po = CFG.poches.find(p=>p.id===pk);
-      return `<div class="cptc ${x.a.id===choisi?'sel':''} ${x.role==='ignore'?'ign':''}" data-cptsel="${esc(x.a.id)}" role="button" tabindex="0">
+      return `<div class="cptc ${x.a.id===choisi?'sel':''} ${x.role==='ignore'?'ign':''}" data-cptsel="${esc(x.a.id)}" role="button" tabindex="0" style="border-left:5px solid ${COUL_CPT[x.a.id]}">
         <div class="cn">${esc(x.a.name)}${soldeManuel(x.a)?' <small title="solde réel saisi">✎</small>':''}</div><small class="cr">${esc(ROLES[x.role]||x.role)}</small>
         <div class="cs num ${x.solde<0?'neg':''}">${eur2(x.solde)}</div>
         ${adm ? `<select data-cptpoche="${esc(x.a.id)}" aria-label="Provision associée">${optP(pk)}</select>` : `<small>${po ? esc(po.emo+' '+po.nom) : 'Aucune provision'}</small>`}</div>`; }).join('') || vide('Aucun compte : connecte Wallet dans les réglages.')}</div>
-    <p class="hint">Soldes à jour de la dernière synchronisation (✎ : solde réel saisi dans les réglages). Clique sur un compte pour voir ses dernières transactions.</p></section>
-  ${a ? `<section class="card full"><h2>Dernières transactions · ${esc(a.name)}</h2>
+    <p class="hint">Soldes à jour de la dernière synchronisation (✎ : solde réel saisi dans les réglages). Clique sur un compte pour n'afficher que ses mouvements (re-clic : tous les comptes).</p></section>
+  ${L.length ? `<section class="card full"><h2>Derniers mouvements · ${a ? esc(a.name)+' <button class="more" data-cptsel="">Tous les comptes</button>' : 'tous comptes confondus'}</h2>
     <input type="search" id="cptQ" value="${esc(CPT_Q)}" placeholder="Rechercher (libellé, catégorie, montant…)" style="width:100%;margin-bottom:8px">
-    <div id="cptList">${listeCpt(M, a.id)}</div></section>` : ''}`;
+    <div id="cptList">${listeCpt(M, choisi)}</div></section>` : ''}`;
 }
-let CPT_Q = '', CPT_ACTIF = '';
+let CPT_Q = '', CPT_ACTIF = '', COUL_CPT = {};
+const PAL_CPT = ['#0e7c66','#3d7dd8','#e0569a','#e09f3e','#7a5ea8','#2aa198','#d1495b','#6c8a1f','#b5651d','#4a6fa5','#c06c84','#5b8c85','#8d6e63','#546e7a'];
 function listeCpt(M, id){
   const suivis = new Map(M.mvts.map(o=>[o.id,o])), mots = sansAccent(CPT_Q).trim().split(/\s+/).filter(Boolean);
-  let recs = Object.entries(CACHE.records).filter(([,r])=>r[0]===id).sort((x,y)=>y[1][1].localeCompare(x[1][1]));
-  if(mots.length) recs = recs.filter(([rid,r])=>{ const o = suivis.get(rid), t = sansAccent([noteOp(rid), r[6], r[5], o && M.catById[o.cat]?.nom, o?.qui, String(Math.abs(r[2])).replace('.',','), String(Math.abs(r[2]))].join(' ')); return mots.every(m=>t.includes(m)); });
+  let recs = Object.entries(CACHE.records).filter(([,r])=>!id || r[0]===id).sort((x,y)=>y[1][1].localeCompare(x[1][1]));
+  if(mots.length) recs = recs.filter(([rid,r])=>{ const o = suivis.get(rid), t = sansAccent([noteOp(rid), r[6], r[5], M.nomCompte[r[0]], o && M.catById[o.cat]?.nom, o?.qui, String(Math.abs(r[2])).replace('.',','), String(Math.abs(r[2]))].join(' ')); return mots.every(m=>t.includes(m)); });
   const max = mots.length ? 200 : 50;
+  const tag = r => `<span class="ctag" style="--c:${COUL_CPT[r[0]]||'#888'}" title="${esc(M.nomCompte[r[0]]||'')}">${esc(M.nomCompte[r[0]]||'?')}</span>`;
   return `<div class="fltRes"><span>${recs.length} transaction(s)${recs.length>max?` · ${max} affichées`:''}</span></div>` + (recs.slice(0,max).map(([rid,r])=>{ const o = suivis.get(rid);
-    return o ? ligneOp(M, o, false) : `<div class="op num"><span class="d">${r[1].slice(8,10)}/${r[1].slice(5,7)}/${r[1].slice(2,4)}</span><span class="t">${esc(noteOp(rid) || r[6] || 'Opération')}</span><span class="m ${r[2]>0?'pos':''}">${r[2]>0?'+':''}${eur2(r[2])}</span></div>`; }).join('') || vide(mots.length ? 'Aucune transaction ne correspond.' : 'Aucune transaction sur ce compte.'));
+    return `<div class="cptRow">${tag(r)}<div>` + (o ? ligneOp(M, o, false) : `<div class="op num"><span class="d">${r[1].slice(8,10)}/${r[1].slice(5,7)}/${r[1].slice(2,4)}</span><span class="t">${esc(noteOp(rid) || r[6] || 'Opération')}</span><span class="m ${r[2]>0?'pos':''}">${r[2]>0?'+':''}${eur2(r[2])}</span></div>`) + '</div></div>'; }).join('') || vide(mots.length ? 'Aucune transaction ne correspond.' : 'Aucune transaction sur ce compte.'));
 }
 let FLUX_CPT = '';
 function vueEpargne(M){
-  const eps = M.poches.filter(x=>x.ep.length);
-  const parts = eps.filter(x=>x.solde>0).map(x=>({v:x.solde, c:PAL[CFG.poches.indexOf(x.p)%PAL.length], nom:x.p.nom}));
-  const tot = parts.reduce((s,p)=>s+p.v,0);
-  return `<div class="grid two">
-    ${carteComptes(M)}
-    <section class="card"><h2>Épargne des provisions</h2>
-      <div class="hero">${donut(parts, eur(tot), 'épargnés')}
-        <div class="dleg num">${parts.map(p=>`<div><i style="background:${p.c}"></i><span>${esc(p.nom)}</span><b>${eur(p.v)}</b></div>`).join('') || vide('Aucune poche d\'épargne.')}
-          <div style="margin-top:6px" class="hint">Versé ce mois : ${eur(M.epReel)} sur ${eur(M.epPrevu)} prévus</div></div></div></section>
-    <section class="card"><h2>Objectifs</h2><div class="list">
-      ${eps.map(x=>{ const obj = Number(x.p.objectif)||0; return `<div class="it"><div class="ico" style="background:${x.p.coul}">${esc(x.p.emo)}</div>
-        <div><div class="t">${esc(x.p.nom)}</div><div class="s num">versé ce mois ${eur(x.verse)} / ${eur(x.versCible)}</div>${obj?`<div class="pb"><i style="width:${Math.min(100,Math.max(0,x.solde/obj*100))}%"></i></div>`:''}</div>
-        <div class="m num">${eur(x.solde)}<small>${obj?'sur '+eur(obj):'solde'}</small></div></div>`; }).join('') || vide('Mets des catégories en type « Épargne » (versements) rattachées à une poche.')}</div></section>
-    <section class="card"><h2>Richesse non mobilisable</h2><div class="big num">${eur(M.nonmob[11])}</div><div class="sub">${finTexte(M.fins[11])} · ${M.comptesNonmob.map(esc).join(' + ')||'aucun compte'}</div>
-      ${courbes(M.fins, [{nom:'Non mobilisable', v:M.nonmob, c:'#8e6cc9', fill:'rgba(142,108,201,.08)'}])}</section>
-    <section class="card"><h2>Richesse des enfants</h2><div class="big num">${eur(M.enfants[11])}</div><div class="sub">${finTexte(M.fins[11])} · ${M.comptesEnfants.map(esc).join(' + ')||'aucun compte'}</div>
-      ${courbes(M.fins, [{nom:'Enfants', v:M.enfants, c:'#e09f3e', fill:'rgba(224,159,62,.08)'}])}</section>
-  </div>`;
+  return `<div class="grid two">${carteComptes(M)}</div>`;
 }
 
 // Balance : plateau gauche / droit, le côté le plus lourd descend
@@ -1822,7 +1811,7 @@ $('view').addEventListener('keydown', e=>{
 });
 $('view').addEventListener('input', e=>{ if(e.target.id!=='cptQ') return; CPT_Q = e.target.value;
   const box = $('cptList'); if(box && DERNIER_M) box.innerHTML = listeCpt(DERNIER_M, CPT_ACTIF); });
-$('view').addEventListener('click', e=>{ const c = e.target.closest('[data-cptsel]'); if(!c || e.target.closest('select')) return; FLUX_CPT = c.dataset.cptsel; render(); });
+$('view').addEventListener('click', e=>{ const c = e.target.closest('[data-cptsel]'); if(!c || e.target.closest('select')) return; const id = c.dataset.cptsel; FLUX_CPT = id && FLUX_CPT===id ? '' : id; render(); });
 $('view').addEventListener('keydown', e=>{ const c = e.target.closest && e.target.closest('[data-cptsel]'); if(c && e.target===c && (e.key==='Enter' || e.key===' ')){ e.preventDefault(); FLUX_CPT = c.dataset.cptsel; render(); } });
 $('view').addEventListener('change', e=>{
   const t = e.target;
