@@ -195,6 +195,8 @@
   .cpt{width:100%;border-collapse:collapse;font-size:14px} .cpt th{font-size:11px;color:var(--ink3);font-weight:600;text-align:left;padding:0 6px 6px}
   .cpt td{padding:8px 6px;border-top:1px solid var(--line);vertical-align:middle} .cpt td small{color:var(--ink3)} .cpt select{min-height:36px;padding:4px 8px;font-size:13px;max-width:220px}
   .cpt tr.ign td{opacity:.5}
+  .segR{display:flex;flex-wrap:wrap;gap:4px;background:#eef0f2;border-radius:12px;padding:4px;margin:-6px 0 12px} .segR button{flex:1 1 auto;border:0;background:none;border-radius:9px;padding:7px 10px;font-size:12px;font-weight:600;color:var(--ink2);min-height:0;cursor:pointer}
+  .segR button[aria-selected="true"]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
   .cpts{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
   .cptc{border:1px solid var(--line);border-radius:16px;padding:14px;display:grid;gap:4px;cursor:pointer;background:#fff;align-content:start} .cptc:hover{border-color:var(--pri)}
   .cptc.sel{border:2px solid var(--pri);background:var(--pri2)} .cptc.ign{opacity:.55} .cptc .cn{font-weight:700;font-size:14px} .cptc .cr{color:var(--ink3);font-size:11px}
@@ -373,7 +375,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '2.18';
+const VERSION = '2.19';
 const LOGO = document.querySelector('link[rel="icon"]').href;
 const sansAccent = t => String(t ?? '').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const setStatus = t => { document.getElementById('status').textContent = t || ''; };
@@ -802,6 +804,8 @@ function modele(){
     detailMob: accs.filter(a=>MOBILISABLE.includes(roleDe(a))).map(a=>({nom:a.name, role:roleDe(a), v:balAt(a, fins[11].date), manuel:!!soldeManuel(a)})),
     nonmob: serie(['nonmob']), comptesNonmob: compte('nonmob').map(a=>a.name),
     enfants: serie(['enfants']), comptesEnfants: compte('enfants').map(a=>a.name),
+    parEnfant: compte('enfants').map(a=>({nom:a.name, v:fins.map(f=>balAt(a,f.date))})),
+    detailTous: accs.filter(a=>roleDe(a)!=='ignore').map(a=>({nom:a.name, role:roleDe(a), v:balAt(a, fins[11].date), manuel:!!soldeManuel(a)})),
     revenus, opsRevenus, fixes, poches, libres, libReel, aClasser, mvts, debut3: debut(2), catById, nomCompte: Object.fromEntries(accs.map(a=>[a.id, a.name])),
     revReel, revPrevu, fixReel, fixPrevu, varReel, provReel, recReel, recPrevu, credReel, credPrevu, envReel, envPrevu, epReel, epPrevu};
 }
@@ -1028,6 +1032,23 @@ function tableau7j(M){
       return (aTraiter.length ? table(aTraiter) : vide('Tout est classé et validé ✓'))
         + (val.length ? `<details class="j7val" ${J7_OUVERT?'open':''}><summary>Classés (${val.length})</summary>${table(val)}</details>` : ''); })()}</section>`;
 }
+let RICH_VUE = 'tot';
+function carteRichesse(M){
+  const V = {tot:{t:'Richesse totale', roles:[...MOBILISABLE,'nonmob','enfants']}, cpt:{t:'Comptes & Livrets', roles:MOBILISABLE}, plac:{t:'Placements', roles:['nonmob']}, enf:{t:'Enfants', roles:['enfants']}};
+  const v = V[RICH_VUE] || V.tot, det = M.detailTous.filter(x=>v.roles.includes(x.role)).sort((a,b)=>v.roles.indexOf(a.role)-v.roles.indexOf(b.role));
+  const add = (...L) => M.fins.map((_,i)=>L.reduce((s,a)=>s+a[i],0));
+  const series = RICH_VUE==='enf' ? M.parEnfant.map((e,i)=>({nom:e.nom.replace(/^LCL\s+(Compte\s+)?/i,''), v:e.v, c:['#3d7dd8','#e0569a','#e09f3e'][i%3]}))
+    : [{nom:v.t, v: RICH_VUE==='cpt' ? M.mob : RICH_VUE==='plac' ? M.nonmob : add(M.mob, M.nonmob, M.enfants), c:'#0e7c66', fill:'rgba(14,124,102,.08)'}];
+  const total = det.reduce((s,x)=>s+x.v,0);
+  return `<section class="card"><h2>Richesse <button class="more" data-info="mob">Détail</button></h2>
+      <div class="segR" role="tablist">${Object.entries(V).map(([k,x])=>`<button role="tab" aria-selected="${k===RICH_VUE}" data-richvue="${k}">${x.t}</button>`).join('')}</div>
+      <div class="big num">${eur(total)}</div><div class="sub">${finTexte(M.fins[11])}${RICH_VUE==='cpt' || RICH_VUE==='tot' ? ' · débits différés CB déduits' : ''}</div>
+      <div class="hint" id="infoMob" hidden><div class="list num" style="margin:4px 0">${det.map(x=>
+          `<div style="display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-top:1px solid var(--line)"><span>${esc(x.nom)}${x.manuel?' ✎':''} <small style="color:var(--ink3)">· ${esc((ROLES[x.role]||x.role).replace(/ \(.*\)/,''))}</small></span><b>${eur(x.v)}</b></div>`).join('') || vide('Aucun compte.')}
+        <div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px solid var(--line)"><span>Total</span><b>${eur(total)}</b></div></div>
+        ✎ = solde réel saisi (Réglages → Comptes).</div>
+      ${courbes(M.fins, series)}</section>`;
+}
 const soldeTexte = v => { const r = Math.round(v); return r>0 ? 'Excédent de '+eur(r) : r<0 ? 'Déficit de '+eur(-r) : 'Équilibre parfait !'; };
 function vueAccueil(M){
   const sorties = M.fixReel + M.envReel + M.epReel + M.libReel, reste = M.revReel - sorties, restePrevu = M.revPrevu - (M.fixPrevu + M.envPrevu + M.epPrevu);
@@ -1044,16 +1065,7 @@ function vueAccueil(M){
         </tbody></table>
         </div>
       ${M.aClasser.length ? `<p class="hint">⚠️ ${M.aClasser.length} mouvement(s) non classé(s) ne sont pas comptés : voir « À traiter » plus bas.</p>` : ''}</section>
-    <section class="card"><h2>Richesse mobilisable <button class="more" data-info="mob">Détail</button></h2>
-      <div class="big num">${eur(M.mob[11])}</div><div class="sub">${finTexte(der)}</div>
-      <div class="hint" id="infoMob" hidden><div class="list num" style="margin:4px 0">${['courant','carte','securite','ldd'].flatMap(ro=>M.detailMob.filter(x=>x.role===ro)).map(x=>
-          `<div style="display:flex;justify-content:${'space-between'};gap:8px;padding:3px 0;border-top:1px solid var(--line)"><span>${esc(x.nom)}${x.manuel?' ✎':''} <small style="color:var(--ink3)">· ${esc(ROLES[x.role].replace(/ \(.*\)/,''))}</small></span><b>${eur(x.v)}</b></div>`).join('')}
-        <div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px solid var(--line)"><span>Total au ${finTexte(M.fins[11]).replace(/^au /,'')}</span><b>${eur(M.detailMob.reduce((s,x)=>s+x.v,0))}</b></div></div>
-        Encours cartes déduit : ${eur(M.encours)} · ✎ = solde réel saisi (Réglages → Comptes).</div>
-      <div class="stats num" style="margin-top:8px"><div class="stat"><span>🛟 Épargne de sécurité</span><b>${eur(M.secu[11])} <small class="hint">/ ${eur(M.plafSecu)}</small></b></div>
-        <div class="stat"><span>🧺 Poche de dépenses</span><b>${eur(M.ldd[11])} <small class="hint">/ ${eur(M.plafLdd)}</small></b></div></div>
-      ${courbes(M.fins, [{nom:'Mobilisable', v:M.mob, c:'#0e7c66', fill:'rgba(14,124,102,.08)'}, {nom:'Épargne de sécurité', v:M.secu, c:'#3d7dd8'}, {nom:'Poche de dépenses', v:M.ldd, c:'#e09f3e'}],
-        [M.plafSecu && {nom:'Plafond sécurité', v:M.plafSecu, c:'#3d7dd8'}, M.plafLdd && {nom:'Plafond LDD', v:M.plafLdd, c:'#e09f3e'}].filter(Boolean))}</section>
+    ${carteRichesse(M)}
     ${cartesProvisions(M)}
     ${tableau7j(M)}
   </div>`;
@@ -1682,6 +1694,7 @@ $('view').addEventListener('click', e=>{
     (DERNIER_M?.mvts||[]).filter(o=>o.r[1]>=lim && o.cat).forEach(o=>majOp('valide', o.id, 1)); enregistrer(); render(); return; }
   if(t.dataset.editop) return ouvrirFeuille('op', t.dataset.editop);
   if(t.dataset.typeops) return ouvrirFeuille('type', t.dataset.typeops);
+  if(t.dataset.richvue){ RICH_VUE = t.dataset.richvue; render(); return; }
   if(t.dataset.info==='mob'){ const i = $('infoMob'); i.hidden = !i.hidden; return; }
   // Profil : poches et catégories
   if(t.id==='addPoche'){ if(!estAdmin()) return; const np = {id:nouvelId(), nom:'Nouvelle provision', emo:'💰', coul:COULEURS[CFG.poches.length%COULEURS.length], initial:0, depuis:iso(new Date().getFullYear(), new Date().getMonth(), 1)};
