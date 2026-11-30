@@ -176,6 +176,10 @@
   .cel{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 8px;padding:8px 0}
   .cel .nomg{display:flex;align-items:center;gap:10px;background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer;min-width:0}
   .cel .nomg .t{font-weight:600;overflow-wrap:anywhere} .cel .m{font-weight:700;white-space:nowrap}
+  .typeT .cel .m{font-weight:400} .typeT .cel .nomg .t{font-weight:500} .typeT .cel .s{grid-column:1 / -1;padding-left:52px;font-size:12px}
+  .totT{border-bottom:2px solid var(--line);padding-bottom:12px;margin-bottom:2px} .totT > div{display:flex;justify-content:space-between;align-items:baseline;gap:8px} .totT > div:last-child{padding-left:18px;border-left:1px solid var(--line)}
+  .totT span{font-weight:700;font-size:15px} .totT b{font-size:22px;font-weight:800;letter-spacing:-.4px}
+  @media (max-width:700px){ .totT > div{flex-direction:column;align-items:flex-start;gap:2px} .totT > div:last-child{padding-left:10px} .totT b{font-size:18px} .typeT .cel .s{padding-left:0} .typeT .cel input{width:100%!important} }
   .cel .rest,.cel .mvts,.cel .mvtsL,.cel .lignesEd{grid-column:1 / -1} .cel .mvts{padding-left:52px}
   .rest{display:flex;align-items:center;gap:8px;padding-left:52px} .rest .rb{flex:1;height:8px;border-radius:5px;background:#eceeed;overflow:hidden} .rest .rb i{display:block;height:100%;border-radius:5px}
   .rest span{font-size:12px;font-weight:600;min-width:42px;text-align:right}
@@ -360,7 +364,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '2.9';
+const VERSION = '2.10';
 const LOGO = document.querySelector('link[rel="icon"]').href;
 const sansAccent = t => String(t ?? '').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const setStatus = t => { document.getElementById('status').textContent = t || ''; };
@@ -1549,20 +1553,26 @@ function dessinerFeuille(){
     const prevuCat = c => rev ? (M.revenus.find(x=>x.c.id===c.id)?.prevu || 0) : (T==='fixe' || T==='credit') ? (M.fixes.find(x=>x.c.id===c.id)?.prevu || 0) : parMois(c.l);
     const prev = Object.values(M.catById).filter(c=>c.type===T).map(c=>({c, v:prevuCat(c)})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v);
     const totPrev = prev.reduce((s,x)=>s+x.v,0), nomC = c => c.nom;
-    const ligneCatT = (c, v, sous) => `<button class="it" data-cat="${esc(c.id)}" style="width:100%;text-align:left;background:none;font:inherit;color:inherit;cursor:pointer"><div class="ico">${emoCat(c)}</div><div><div class="t">${esc(nomC(c))}</div>${sous?`<div class="s">${sous}</div>`:''}</div><div class="m num">${eur2(v)}</div></button>`;
     const adm = estAdmin(), edit = rev && adm && FEUILLE.edit, ym = YM_BUDGET, nomM = MOIS_LONG[new Date(M.A).getUTCMonth()];
-    const editRev = () => { const L = Object.values(M.catById).filter(c=>c.type==='rev' && !finie(c.l) && (!c.l.ponctuel || c.l.ponctuel===ym) && (c.l.f!=='an' || !Number(c.l.mois) || prevuCat(c)>0));
-      return `<div class="lignesEd" style="padding-left:0">${L.map(c=>`<label><span>${emoCat(c)} ${esc(nomC(c))}</span><input type="number" inputmode="decimal" step="any" data-bm="${esc(c.id)}" value="${Math.round(montantLigne(c.l)*100)/100}"></label>`).join('')}</div>
-        <div class="lignesEd" style="padding-left:0;margin-top:10px"><label><input type="text" id="bmAddNom" placeholder="Nouvelle ligne de revenu" style="flex:1;width:auto;text-align:left"><input type="number" inputmode="decimal" step="any" id="bmAddM" placeholder="Montant"><button data-bmadd="1">＋ Ajouter</button></label></div>
-        <p class="hint">Les montants saisis ne valent que pour ${nomM} ; les mois suivants repartent du prévisionnel de base (onglet Prévisionnel). Une ligne ajoutée ici est ponctuelle : elle ne compte que pour ${nomM} et n'apparaît pas dans l'onglet Prévisionnel.</p>`; };
     const boutonsRev = rev && adm ? `<div class="acts" style="justify-content:center;margin-top:10px"><button data-bmedit="1" class="${edit?'pri':''}">${edit ? '✓ Terminer l\'ajustement' : '✏️ Ajuster le prévisionnel de '+nomM}</button>
         ${CFG.budgetMois && CFG.budgetMois[ym] ? `<button data-bmreset="1" title="Supprimer les ajustements saisis pour ${nomM}">Annuler les ajustements de ${nomM}</button>` : ''}</div>` : '';
-    $('sheetBody').innerHTML = `<div class="deuxcol">
-      <section class="card"><h2>Prévisionnel <span class="sub num" style="margin-left:auto">${T==='libre' ? '—' : eur2(totPrev)}</span></h2>
-        <div class="list">${edit ? editRev() : T==='libre' ? vide('Pas de montant prévu pour les dépenses variables / imprévues.') : prev.map(x=>ligneCatT(x.c, x.v, x.c.l.f==='an' ? (x.c.l.mois ? 'prime de '+MOIS_LONG[x.c.l.mois-1] : 'annuel ÷ 12') : '')).join('') || vide('Aucun montant prévu ce mois-ci.')}</div>${boutonsRev}</section>
-      <section class="card"><h2>Consolidé <span class="sub num ${rev?'pos':''}" style="margin-left:auto">${eur2(total)}</span></h2>
-        <div class="list">${Object.entries(parCat).sort((a,b)=>b[1]-a[1]).map(([id,v])=>ligneCatT(M.catById[id], v, '') + blocMouvements(M, ops.filter(o=>o.cat===id), 'c|'+id)).join('') || vide('Aucun mouvement classé ce mois-ci.')}</div>
-        </section></div>`;
+    // Lignes alignées : une ligne par catégorie, prévisionnel à gauche, consolidé à droite
+    const editables = edit ? Object.values(M.catById).filter(c=>c.type==='rev' && !finie(c.l) && (!c.l.ponctuel || c.l.ponctuel===ym) && (c.l.f!=='an' || !Number(c.l.mois) || prevuCat(c)>0)) : [];
+    const pv = Object.fromEntries(prev.map(x=>[x.c.id, x.v]));
+    const ids = [...new Set([...prev.map(x=>x.c.id), ...Object.keys(parCat), ...editables.map(c=>c.id)])].filter(id=>M.catById[id])
+      .sort((a,b)=>Math.max(pv[b]||0, parCat[b]||0) - Math.max(pv[a]||0, parCat[a]||0));
+    const tete = c => `<button class="it nomg" data-cat="${esc(c.id)}"><div class="ico">${emoCat(c)}</div><div class="t">${esc(nomC(c))}</div></button>`;
+    const sousP = c => c.l.f==='an' && pv[c.id] ? `<div class="s hint">${c.l.mois ? 'prime de '+MOIS_LONG[c.l.mois-1] : 'annuel ÷ 12'}</div>` : '';
+    const celP = c => edit && editables.includes(c) ? `<div class="cel">${tete(c)}<input class="num" type="number" inputmode="decimal" step="any" data-bm="${esc(c.id)}" value="${Math.round(montantLigne(c.l)*100)/100}" style="width:110px;text-align:right;padding:5px 8px"></div>`
+      : `<div class="cel">${tete(c)}<div class="m num">${T==='libre' || !pv[c.id] ? '<span class="hint">—</span>' : eur2(pv[c.id])}</div>${sousP(c)}</div>`;
+    const celR = c => `<div class="cel">${tete(c)}<div class="m num">${parCat[c.id] ? eur2(parCat[c.id]) : '<span class="hint">—</span>'}</div>${parCat[c.id] ? blocMouvements(M, ops.filter(o=>o.cat===c.id), 'c|'+c.id) : ''}</div>`;
+    const ajout = edit ? `<div class="lignesEd" style="padding-left:0;margin-top:12px"><label><input type="text" id="bmAddNom" placeholder="Nouvelle ligne de revenu (ponctuelle)" style="flex:1;width:auto;text-align:left"><input type="number" inputmode="decimal" step="any" id="bmAddM" placeholder="Montant"><button data-bmadd="1">＋ Ajouter</button></label></div>
+        <p class="hint">Les montants saisis ne valent que pour ${nomM} ; les mois suivants repartent du prévisionnel de base (onglet Prévisionnel). Une ligne ajoutée ici est ponctuelle : elle ne compte que pour ${nomM} et n'apparaît pas dans l'onglet Prévisionnel.</p>` : '';
+    $('sheetBody').innerHTML = `<section class="card typeT">
+        <div class="g2 totT"><div><span>Prévisionnel</span><b class="num">${T==='libre' ? '—' : eur2(totPrev)}</b></div><div><span>Consolidé</span><b class="num ${rev?'pos':''}">${eur2(total)}</b></div></div>
+        ${ids.map(id=>`<div class="g2 ligne">${celP(M.catById[id])}${celR(M.catById[id])}</div>`).join('') || vide('Rien ce mois-ci.')}
+        ${T==='libre' ? '<p class="hint">Pas de montant prévu pour les dépenses variables / imprévues.</p>' : ''}
+        ${ajout}${boutonsRev}</section>`;
   } else if(FEUILLE.type==='op'){
     const o = M.mvts.find(x=>x.id===FEUILLE.arg); if(!o){ fermerFeuille(); return; }
     if(o.cat && !FEUILLE.vu && estAdmin()){ FEUILLE.vu = 1; EDITION.add(o.id); }
