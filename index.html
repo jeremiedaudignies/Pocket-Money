@@ -320,6 +320,21 @@ body.app-ready>#previewNotice{display:none}
  .envmv{font-size:9.5px!important;margin-top:3px!important}
  .card.full:has(.envs) h2{margin-bottom:10px}
 }
+
+/* Densité : occuper toute la largeur, réduire les espaces vides */
+@media (min-width:1050px){
+ .app,body.large .app{max-width:none!important;padding:16px 24px 28px!important}
+ .top{padding-bottom:10px!important;margin-bottom:12px!important}
+ .month{margin-bottom:12px!important}
+ .grid{gap:14px!important} .card{padding:18px 20px!important} .card h2{margin-bottom:12px!important}
+ .envs{gap:10px!important} .env{padding:10px 12px!important;gap:2px!important} .env .l{line-height:1.45} .env .e{width:36px!important;height:36px!important;font-size:20px!important;margin-right:30px} .env .n{max-width:calc(100% - 70px)!important;margin-top:-34px!important}
+}
+@media (max-width:699px){
+ .app{padding:10px 10px calc(84px + env(safe-area-inset-bottom))!important}
+ .top{padding-bottom:8px!important;margin-bottom:10px!important}
+ .month{margin-bottom:10px!important}
+ .grid{gap:10px!important} .card{padding:14px 12px!important} .card h2{margin-bottom:10px!important}
+}
 /* Mode paysage sur téléphone (faible hauteur) */
 @media (orientation:landscape) and (max-height:520px){
  .app{padding:12px max(16px,env(safe-area-inset-right)) calc(64px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))!important}
@@ -410,7 +425,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '2.26';
+const VERSION = '2.27';
 const LOGO = document.querySelector('link[rel="icon"]').href;
 const sansAccent = t => String(t ?? '').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const setStatus = t => { document.getElementById('status').textContent = t || ''; };
