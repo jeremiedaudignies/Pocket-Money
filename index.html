@@ -420,6 +420,27 @@ svg .hit{cursor:pointer} svg [data-tip]{cursor:pointer}
 .tendStats{display:flex;justify-content:space-between;gap:12px;margin-top:10px} .tendStats div{display:flex;flex-direction:column} .tendStats div:last-child{text-align:right}
 .tendStats b{font-size:22px;font-weight:600;color:var(--ink)} .tendStats b.neg{color:var(--warn)} .tendStats span{font-size:14px;color:var(--ink2)}
 
+/* v2.39 : provisions en encarts, titres compacts, balance en ligne, carte Provision à onglets */
+.card.provs{background:transparent!important;padding:0!important;box-shadow:none!important}
+.card.provs > h2{padding:0 4px 8px!important;margin-bottom:10px!important}
+.provs .envs{gap:12px!important;align-items:stretch!important}
+.provs .env.card{background:var(--card)!important;border-radius:22px!important;padding:14px!important;display:flex!important;flex-direction:column;gap:3px!important;outline-offset:-2px}
+.env .eh{display:flex;align-items:center;gap:6px;min-height:20px;margin:0 0 4px!important}
+.env .eh .e{width:20px!important;height:20px!important;min-width:20px;font-size:12px!important;border-radius:6px!important;margin:0!important;justify-self:auto!important}
+.env .eh .n{flex:1;min-width:0;margin:0!important;max-width:none!important;font-size:13px!important;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.env .pact{display:flex;gap:4px;margin-left:auto} .env .pgr{display:grid;place-items:center;width:22px;height:22px;border-radius:6px;background:#2c2c2e;font-size:11px;cursor:pointer}
+.env .l{font-size:12px!important} .envDet.card{margin-top:12px}
+.bline{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 10px;font-size:12px;color:var(--ink2);margin-top:8px;text-align:center}
+.bline b{color:var(--ink)} .bline .pos b{color:var(--ok)} .bline .neg b{color:var(--warn)}
+.card.tend{display:flex;flex-direction:column} .card.tend .segR{margin-bottom:8px}
+.tendList{max-height:320px;overflow:auto;-webkit-overflow-scrolling:touch}
+.cptActs{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-start;margin:-4px 0 8px} .cptActs .more{font-size:13px!important;padding:6px 12px!important;min-height:32px!important;width:auto!important;border-radius:16px!important} .cptActs .more.on{background:rgba(255,69,58,.16)}
+.legC{display:flex;gap:14px;font-size:12px;color:var(--ink2);margin:6px 0 10px} .legC i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+@media (max-width:699px){ .provs .envs{gap:6px!important} .provs .env.card{padding:8px!important;border-radius:14px!important} .env .eh{min-height:16px;gap:4px}
+  .env .eh .e{width:16px!important;height:16px!important;min-width:16px;font-size:10px!important;border-radius:4px!important} .env .eh .n{font-size:11px!important}
+  .env .pgr{width:18px;height:18px;font-size:9px} .env .l{font-size:10px!important}
+  .env .eh{flex-wrap:wrap;row-gap:3px} .env .eh .n{order:3;flex-basis:100%;white-space:normal;overflow-wrap:anywhere} .bline{font-size:10.5px;gap:0 6px} }
+
 /* v2.37 : PC — Équilibre, Richesse, Tendance côte à côte */
 @media (min-width:1050px){
  .grid.two:has(> .overview){grid-template-columns:repeat(3,minmax(0,1fr))!important}
@@ -499,9 +520,9 @@ button.pri{background:var(--pri);border-color:var(--pri);color:#fff} button.pri:
 </div>
 
 <nav class="tabbar" aria-label="Navigation principale"><div class="brand"><span class="nav-brand-mark">P</span>Pocket-Money</div><button type="button" class="nav-user" id="navUser" aria-label="Profil"></button><div role="tablist" aria-label="Rubriques">
-  <button role="tab" data-tab="accueil" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Accueil</button>
-  <button role="tab" data-tab="epargne" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11a7 6 0 0 1 13.5-1.5H20v4h-1.6A7 6 0 0 1 16 17v3h-3v-2h-3v2H7v-3.3A6 6 0 0 1 5 11z"/><path d="M15 9h.01M10 6.5h3"/></svg><span class="nav-long">Comptes &amp; Épargnes</span></button>
-  <button role="tab" data-tab="prev" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6M9 11h6M9 15h3"/></svg><span class="nav-long">Prévisionnel</span></button>
+  <button role="tab" data-tab="accueil" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Synthèse</button>
+  <button role="tab" data-tab="epargne" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11a7 6 0 0 1 13.5-1.5H20v4h-1.6A7 6 0 0 1 16 17v3h-3v-2h-3v2H7v-3.3A6 6 0 0 1 5 11z"/><path d="M15 9h.01M10 6.5h3"/></svg><span class="nav-long">Soldes &amp; Mouvements</span></button>
+  <button role="tab" data-tab="prev" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6M9 11h6M9 15h3"/></svg><span class="nav-long">Catégories &amp; Paramètres</span></button>
 </div><div class="nav-foot"><button id="navSettings">Réglages et connexion</button><small>Une vision claire.<br>Des décisions sereines.</small></div></nav>
 
 <div class="sheetBg" id="sheetBg" hidden><div class="sheetBox" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" tabindex="-1"><div class="sheetHead"><h3 id="sheetTitle"></h3><button id="sheetClose">‹ Retour</button></div><div id="sheetBody"></div></div></div>
@@ -551,7 +572,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '2.38';
+const VERSION = '2.39';
 const LOGO = document.querySelector('link[rel="icon"]').href;
 const sansAccent = t => String(t ?? '').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const setStatus = t => { document.getElementById('status').textContent = t || ''; };
@@ -971,7 +992,8 @@ function modele(){
     const solde = (Number(p.initial)||0) + somme(idsEp, depuis, B, o=>Math.abs(o.r[2])) - somme(idsEnv, depuis, B);
     const hist = [2,1,0].map(k=>{ const kk = k+MOIS_SEL; return {mois: new Date(y, m-kk, 1).getMonth(), x: somme(idsEnv, debut(kk), fin(kk)), v: somme(idsEp, debut(kk), fin(kk), o=>Math.abs(o.r[2]))}; });
     const comptes = (CACHE?.accounts||[]).filter(ac=>!ac.archived && (CFG.accounts[ac.id]||{}).poche===p.id);
-    return {p, env, ep, idsEnv, comptes, soldeCompte: comptes.reduce((s,ac)=>s+soldeActuel(ac),0), budget: env.reduce((s,c)=>s+parMois(c.l),0), depense: somme(idsEnv),
+    const evol = {solde: fins.map(f=>comptes.reduce((s,ac)=>s+balAt(ac, f.date),0)), dep: fins.map(f=>somme(idsEnv, f.date.slice(0,8)+'01', f.date))};
+    return {p, env, ep, idsEnv, comptes, evol, soldeCompte: comptes.reduce((s,ac)=>s+soldeActuel(ac),0), budget: env.reduce((s,c)=>s+parMois(c.l),0), depense: somme(idsEnv),
       versCible: ep.reduce((s,c)=>s+parMois(c.l),0), verse: somme(idsEp, A, B, o=>Math.abs(o.r[2])), solde, hist,
       ops: mvts.filter(o=>(idsEnv.has(o.cat)||idsEp.has(o.cat)) && duMois(o)).sort((a,b)=>b.r[1].localeCompare(a.r[1]))};
   });
@@ -1046,7 +1068,7 @@ function courbes(fins, series, plafonds=[]){
 }
 // Anneau : part consommée / total, texte central
 // Diagramme circulaire du reste à vivre : parts de dépenses + reste (si positif), sur la base de max(revenus, dépenses)
-const PARTS_RAV = [['Obligatoires','#bf5af2'],['Par choix et bloquées','#3b82f6'],['Par choix et ajustables','#ff9f0a'],['Reste à vivre','#30d158']];
+const PARTS_RAV = [['Charges fixes et besoin','#30d158'],['Dettes bloquées','#ff453a'],['Dettes ajustables','#ff9f0a'],['Reste à vivre','#3b82f6']];
 function camembert(rev, deps, titre){
   const dep = deps.reduce((s,v)=>s+v,0), reste = rev - dep, vals = [...deps, Math.max(0, reste)], tot = Math.max(rev, dep, 1);
   const r = 52, C = 2*Math.PI*r; let pos = 0;
@@ -1265,11 +1287,10 @@ function vueAccueil(M){
   const der = M.fins[11];
   return `<div class="grid two">
     ${cartesProvisions(M)}
-    ${carteTendance(M)}
-    <section class="card overview"><h2>Équilibre du budget</h2>
+    <section class="card overview"><h2>Balance du mois ${(t=>t.charAt(0).toUpperCase()+t.slice(1))(MOIS_LONG[Number(M.A.slice(5,7))-1])} ${M.A.slice(0,4)}</h2>
       <div class="hero">${(()=>{ const P = partiesDepenses(M), dP = [P[0].prevu||0, P[1].prevu||0, P[2].prevu||0], dR = [P[0].reel, P[1].reel, P[2].reel], som = a => a.reduce((s,v)=>s+v,0);
-          return `<div class="ravg"><div class="legpie">${PARTS_RAV.map(([t,c])=>`<span><i style="background:${c}"></i>${t}</span>`).join('')}</div><div><h3>Prévisionnel</h3>${camembert(M.revPrevu, dP, 'Prévisionnel')}${balanceSVG(M.revPrevu, som(dP), 'Revenus', 'Dépenses')}<div class="bstat num">${etatBalance(M.revPrevu, som(dP))}</div></div>
-            <div><h3>Réalisé</h3>${camembert(M.revReel, dR, 'Réalisé')}${balanceSVG(M.revReel, som(dR), 'Revenus', 'Dépenses')}<div class="bstat num">${etatBalance(M.revReel, som(dR))}</div></div></div>`; })()}
+          return `<div class="ravg"><div class="legpie">${PARTS_RAV.map(([t,c])=>`<span><i style="background:${c}"></i>${t}</span>`).join('')}</div><div><h3>Prévisionnel</h3>${camembert(M.revPrevu, dP, 'Prévisionnel')}${ligneBalance(M.revPrevu, som(dP))}</div>
+            <div><h3>Réalisé</h3>${camembert(M.revReel, dR, 'Réalisé')}${ligneBalance(M.revReel, som(dR))}</div></div>`; })()}
         <table class="rav num"><thead><tr><th></th><th>Prévisionnel</th><th>Réalisé</th></tr></thead><tbody>
           ${(()=>{ const P = partiesDepenses(M), sp = P.reduce((s,x)=>s+(x.prevu||0),0), sr = P.reduce((s,x)=>s+x.reel,0);
             return [['rev','Revenus',M.revPrevu,M.revReel,1],['dep','Dépenses',sp,sr,0,1],...P.map(x=>['',(t=>t.charAt(0).toUpperCase()+t.slice(1))(x.titre.replace('Dépenses ','')),x.prevu,x.reel])]; })().map(([k,t,p,r,pos,sep])=>
@@ -1277,9 +1298,9 @@ function vueAccueil(M){
           <tr class="tot"><td>Total</td><td class="${restePrevu<0?'neg':''}">${soldeTexte(restePrevu)}</td><td class="${reste<0?'neg':'pos'}"><b>${soldeTexte(reste)}</b></td></tr>
         </tbody></table>
         </div>
-      ${M.aClasser.length ? `<p class="hint">⚠️ ${M.aClasser.length} mouvement(s) non classé(s) ne sont pas comptés : voir « Derniers mouvements » plus bas.</p>` : ''}</section>
+      ${M.aClasser.length ? `<p class="hint">⚠️ ${M.aClasser.length} mouvement(s) non classé(s) ne sont pas comptés : à classer dans l'onglet Soldes &amp; Mouvements (« Derniers mouvements »).</p>` : ''}</section>
     ${carteRichesse(M)}
-    ${tableau7j(M)}
+    ${carteTendance(M)}
   </div>`;
 }
 
@@ -1306,12 +1327,13 @@ function vueRevenus(M){
       ${[...M.fixes.filter(x=>x.c.type!=='credit'), ...M.fixes.filter(x=>x.c.type==='credit')].map((x,j,arr)=>{
         const titre = (j===0 || (arr[j-1].c.type==='credit')!==(x.c.type==='credit')) ? `<h3 style="font-size:13px;color:var(--ink2);margin:${j?14:2}px 0 2px">${x.c.type==='credit'?'Crédits':'Dépenses récurrentes'}</h3>` : ''; const etat = x.reel<=0 ? '<span class="tag wait">attendu</span>' : (x.prevu && x.reel>x.prevu*1.02 ? '<span class="tag over">au-dessus</span>' : '<span class="tag ok">prélevé</span>');
         return titre + `<button class="it" data-cat="${esc(x.c.id)}" ${bt}><div class="ico">${emoCat(x.c)}</div><div><div class="t">${esc(x.c.nom)}</div><div class="s">${etat}${x.date?' · '+x.date.slice(8,10)+'/'+x.date.slice(5,7):''}${finie(x.c.l)?'':(x.c.l.fin?' · jusqu\'au '+x.c.l.fin.split('-').reverse().join('/'):'')}</div></div>
-          <div class="m num">${eur2(x.reel)}<small>sur ${eur2(x.prevu)}</small></div></button>`; }).join('') || vide('Aucun prélèvement prévu : définis-les dans Prévisionnel → Catégories (type « Prélèvement prévu »).')}</div></section>
+          <div class="m num">${eur2(x.reel)}<small>sur ${eur2(x.prevu)}</small></div></button>`; }).join('') || vide('Aucun prélèvement prévu : définis-les dans Catégories &amp; Paramètres (type « Prélèvement prévu »).')}</div></section>
   </div>`;
 }
 
 let ENV_OUVERT = '';
 // Tendance du mois pour la provision Alimentaire : cumul réel (vert), projection au rythme actuel (bleu, rouge au-delà du budget), budget en pointillés
+let TEND_VUE = 't';
 function carteTendance(M){
   const x = M.poches.find(z=>/aliment/.test(sansAccent(z.p.nom||''))); if(!x || !x.budget || MOIS_SEL<0) return '';
   const [y, m] = M.A.split('-').map(Number), N = new Date(y, m, 0).getDate(), auj = new Date(), enCours = MOIS_SEL===0;
@@ -1342,22 +1364,25 @@ function carteTendance(M){
     ${enCours ? `<text x="${Math.min(W-60, Math.max(60, X(jA)))}" y="${H-8}" font-size="15" fill="#aeaeb2" text-anchor="middle" letter-spacing="1">AUJOURD'HUI</text>` : ''}
     ${cx!==null ? `<g transform="translate(${X(cx).toFixed(1)} ${yb})"><path d="M0 -17 L16 11 H-16 Z" fill="#ffd60a" stroke="#ffd60a" stroke-width="4" stroke-linejoin="round"/><rect x="-2" y="-8" width="4" height="10" rx="1.5" fill="#1c1c1e"/><circle cx="0" cy="6" r="2.2" fill="#1c1c1e"/><title>Budget dépassé${cx>jA?' (projection)':''} vers le ${Math.ceil(cx)}</title></g>` : ''}
     ${hits}</svg>`;
-  return `<section class="card tend"><h2>Tendance · ${esc(x.p.emo+' '+x.p.nom)} <span class="sub num" style="margin-left:auto">${eur(c)} / ${eur(x.budget)}</span></h2>${svg}
-    <div class="tendStats num"><div><b class="${moy>reco?'neg':''}">${eur2(moy)}</b><span>Moyenne quotidienne</span></div><div><b>${eur2(reco)}</b><span>Recommandé par jour</span></div></div></section>`;
+  const dep = x.ops.filter(o=>x.idsEnv.has(o.cat));
+  return `<section class="card tend"><h2>Provision · ${esc(x.p.emo+' '+x.p.nom)} <span class="sub num" style="margin-left:auto">${eur(c)} / ${eur(x.budget)}</span></h2>
+    <div class="segR" role="tablist"><button role="tab" aria-selected="${TEND_VUE!=='dep'}" data-tendvue="t">Tendance</button><button role="tab" aria-selected="${TEND_VUE==='dep'}" data-tendvue="dep">Dépenses (${dep.length})</button></div>
+    ${TEND_VUE==='dep' ? `<div class="tendList">${dep.map(o=>ligneOp(M,o,false)).join('') || vide('Aucune dépense rattachée ce mois-ci.')}</div>`
+      : `${svg}<div class="tendStats num"><div><b class="${moy>reco?'neg':''}">${eur2(moy)}</b><span>Moyenne quotidienne</span></div><div><b>${eur2(reco)}</b><span>Recommandé par jour</span></div></div>`}</section>`;
 }
 function cartesProvisions(M){
   const adm = estAdmin(), envs = M.poches.filter(x=>x.p.id!=='_sans' && (x.env.length || x.comptes.length || adm));
   const ouvert = envs.find(x=>x.p.id===ENV_OUVERT);
-  return `<section class="card full"><h2>Provisions du mois ${adm ? `<button class="more" id="addPoche">＋ Ajouter une provision</button>` : ''}</h2>
+  return `<section class="card full provs"><h2>Provisions ${adm ? `<button class="more" id="addPoche">＋ Ajouter une provision</button>` : ''}</h2>
     <div class="envs">${envs.map(x=>{ const cpt = x.comptes.length, over = !cpt && x.budget && x.depense>x.budget, n = x.ops.length;
-      const lignes = cpt ? `<div class="l num">Dépensé : <b>${eur(x.depense)}</b></div><div class="l num">Solde du compte : <b class="${x.soldeCompte<0?'neg':''}">${eur(x.soldeCompte)}</b></div><div class="l"><small>🏦 ${esc(x.comptes.map(a=>a.name).join(', '))}</small></div>`
-        : x.budget ? `<div class="l num">Prévu : <b>${eur(x.budget)}</b></div><div class="l num">Dépensé : <b>${eur(x.depense)}</b></div><div class="l num">Restant : <b class="${over?'neg':''}">${eur(x.budget-x.depense)}</b></div>`
-        : `<div class="l num">Dépensé : <b>${eur(x.depense)}</b></div><div class="l"><small>Aucun compte associé (onglet Comptes &amp; Épargnes)</small></div>`;
-      return `<button class="env card ${ENV_OUVERT===x.p.id?'sel':''}" data-env="${esc(x.p.id)}" style="--pc:${x.p.coul}">${adm && CFG.poches.some(p=>p.id===x.p.id) ? `<span class="crayon-p" data-pedit="${esc(x.p.id)}" role="button" title="Modifier la provision">✏️</span>` : ''}
-        <div class="e">${esc(x.p.emo)}</div><div class="n">${esc(x.p.nom)}</div>${lignes}
+      const lignes = cpt ? `<div class="l num">Solde du compte : <b class="${x.soldeCompte<0?'neg':''}">${eur(x.soldeCompte)}</b></div><div class="l num">Dépensé : <b>${eur(x.depense)}</b></div><div class="l"><small>🏦 ${esc(x.comptes.map(a=>a.name).join(', '))}</small></div>`
+        : x.budget ? `<div class="l num">Dépensé : <b>${eur(x.depense)}</b></div><div class="l num">Prévu : <b>${eur(x.budget)}</b></div><div class="l num">Restant : <b class="${over?'neg':''}">${eur(x.budget-x.depense)}</b></div>`
+        : `<div class="l num">Dépensé : <b>${eur(x.depense)}</b></div><div class="l"><small>Aucun compte associé (onglet Soldes &amp; Mouvements)</small></div>`;
+      return `<button class="env card ${ENV_OUVERT===x.p.id?'sel':''}" data-env="${esc(x.p.id)}" style="--pc:${x.p.coul}">
+        <div class="eh"><span class="e">${esc(x.p.emo)}</span><span class="n">${esc(x.p.nom)}</span><span class="pact"><span class="pgr" data-pgraph="${esc(x.p.id)}" role="button" title="Évolution mois par mois" aria-label="Évolution mois par mois">📈</span>${adm && CFG.poches.some(p=>p.id===x.p.id) ? `<span class="pgr" data-pedit="${esc(x.p.id)}" role="button" title="Modifier la provision" aria-label="Modifier la provision">✏️</span>` : ''}</span></div>${lignes}
         ${!cpt && x.budget ? `<div class="pb ${over?'over':''}"><i style="width:${Math.min(100,x.depense/x.budget*100)}%"></i></div>` : ''}
         <span class="envmv" data-envmv="${esc(x.p.id)}" role="button">${n} mouvement${n>1?'s':''} ${ENV_OUVERT===x.p.id?'▾':'▸'}</span></button>`; }).join('') || vide('Aucune provision.')}</div>
-    ${ouvert ? `<div class="envDet"><h3>${esc(ouvert.p.emo+' '+ouvert.p.nom)} · flux du mois</h3>${ouvert.ops.map(o=>ligneOp(M,o,false)).join('') || vide('Aucun mouvement rattaché ce mois-ci.')}</div>` : ''}</section>`;
+    ${ouvert ? `<div class="envDet card"><h3>${esc(ouvert.p.emo+' '+ouvert.p.nom)} · flux du mois</h3>${ouvert.ops.map(o=>ligneOp(M,o,false)).join('') || vide('Aucun mouvement rattaché ce mois-ci.')}</div>` : ''}</section>`;
 }
 function vueEnveloppes(M){
   const envs = M.poches.filter(x=>x.env.length || estAdmin()), adm = estAdmin();
@@ -1396,14 +1421,18 @@ function carteComptes(M){
         ${adm ? `<select data-cptpoche="${esc(x.a.id)}" aria-label="Provision associée">${optP(pk)}</select>` : `<small>${po ? esc(po.emo+' '+po.nom) : 'Aucune provision'}</small>`}</div>`; }).join('') || vide('Aucun compte : connecte Wallet dans les réglages.')}</div>
     <p class="hint">Soldes à jour de la dernière synchronisation (✎ : solde réel saisi dans les réglages). Clique sur un compte pour n'afficher que ses mouvements (re-clic : tous les comptes).</p></section>
   ${L.length ? `<section class="card full"><h2>Derniers mouvements · ${a ? esc(a.name)+' <button class="more" data-cptsel="">Tous les comptes</button>' : 'tous comptes confondus'}</h2>
+    ${(()=>{ const nb = M.aClasser.length, lim = new Date(Date.now()-7*864e5).toISOString().slice(0,10), nonVal = M.mvts.filter(o=>o.r[1]>=lim && o.cat && o.cat!==DOUBLON && !(CFG.valide||{})[o.id]).length;
+      return `<div class="acts cptActs">${nb ? `<button class="more ${CPT_NC?'on':''}" data-cptnc="1" aria-pressed="${CPT_NC}"><b class="neg">${nb} à classer</b>${CPT_NC?' ✕':''}</button>` : '<span class="hint">Tout est classé ✓</span>'}
+        <button class="more" data-open="todo">Rechercher et classer ▸</button>${nonVal && estAdmin() ? `<button class="more" data-valtout="1">Tout valider ✓ (${nonVal})</button>` : ''}</div>`; })()}
     <input type="search" id="cptQ" value="${esc(CPT_Q)}" placeholder="Rechercher (libellé, catégorie, montant…)" style="width:100%;margin-bottom:8px">
     <div id="cptList">${listeCpt(M, choisi)}</div></section>` : ''}`;
 }
-let CPT_Q = '', CPT_ACTIF = '', COUL_CPT = {};
+let CPT_Q = '', CPT_ACTIF = '', COUL_CPT = {}, CPT_NC = false;
 const PAL_CPT = ['#0e7c66','#3d7dd8','#e0569a','#e09f3e','#7a5ea8','#2aa198','#d1495b','#6c8a1f','#b5651d','#4a6fa5','#c06c84','#5b8c85','#8d6e63','#546e7a'];
 function listeCpt(M, id){
   const suivis = new Map(M.mvts.map(o=>[o.id,o])), mots = sansAccent(CPT_Q).trim().split(/\s+/).filter(Boolean);
   let recs = Object.entries(CACHE.records).filter(([,r])=>!id || r[0]===id).sort((x,y)=>y[1][1].localeCompare(x[1][1]));
+  if(CPT_NC){ const nc = new Set(M.aClasser.map(o=>o.id)); recs = recs.filter(([rid])=>nc.has(rid)); }
   if(mots.length) recs = recs.filter(([rid,r])=>{ const o = suivis.get(rid), t = sansAccent([noteOp(rid), r[6], r[5], M.nomCompte[r[0]], o && M.catById[o.cat]?.nom, o?.qui, String(Math.abs(r[2])).replace('.',','), String(Math.abs(r[2]))].join(' ')); return mots.every(m=>t.includes(m)); });
   const max = mots.length ? 200 : 50;
   const tag = r => `<span class="ctag" style="--c:${COUL_CPT[r[0]]||'#888'}" title="${esc(M.nomCompte[r[0]]||'')}">${esc(M.nomCompte[r[0]]||'?')}</span>`;
@@ -1432,6 +1461,8 @@ function balanceSVG(gv, dv, gl, dl, petit, sansAlerte){
     <g style="transform-origin:280px 90px;transform:rotate(${angle}deg)"><rect x="60" y="84" width="440" height="12" rx="6" fill="${C}"/><circle cx="280" cy="90" r="9" fill="var(--accent)"/>
       <g style="transform-origin:110px 90px;transform:rotate(${-angle}deg)">${plateau(110,gl,g)}</g><g style="transform-origin:450px 90px;transform:rotate(${-angle}deg)">${plateau(450,dl,d)}</g></g></svg>`;
 }
+const ligneBalance = (a, b) => { const d = Math.round(a) - Math.round(b);
+  return `<div class="bline num"><span>Revenus <b>${eur(a)}</b></span><span>Dépenses <b>${eur(b)}</b></span><span class="${d>0?'pos':d<0?'neg':''}">${d===0 ? 'Équilibre' : d>0 ? 'Excédent' : 'Déficit'} <b>${d>0?'+':''}${eur(d)}</b></span></div>`; };
 const etatBalance = (a, b) => { const d = Math.round(a) - Math.round(b); return `<b class="${d>=0?'pos':'neg'}">${d<0?'⚠️ ':''}${d===0 ? 'Équilibre' : d>0 ? 'Excédent' : 'Déficit'} : ${d>0?'+':''}${eur(d)}</b>`; };
 // Barre « consommé » : part du prévu déjà prélevée (0 % tant que rien n'est passé), du vert vers le rouge en approchant de 100 %
 function barreRestant(p, r){
@@ -1564,7 +1595,7 @@ function editeurCat(x){
     <label class="fe">Catégorie<input class="c-nom" value="${esc(l.nom)}" ${d} data-f="nom" aria-label="Nom" placeholder="Nom de la catégorie"></label>
     <label class="fe">Groupe / Provision<select class="c-g" ${d} data-f="gp" aria-label="Groupe ou provision">${optionsGP(k, cleGP(k,l))}</select></label>
     <label class="fe">Pour qui ?<select class="c-sg" ${d} data-f="sg" aria-label="Pour qui ?"><option value="">—</option>${personnes().map(x=>`<option ${x===(l.sg||'').trim()?'selected':''}>${esc(x)}</option>`).join('')}<option value="+">＋ Autre…</option></select></label>
-    <div class="fe">Type${rev ? `<span class="c-t tp"><select ${d} data-f="t" aria-label="Type"><option value="rev" selected>Revenu</option>${Object.entries(TYPES).map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></span>` : `<span class="c-t tp"><select ${d} data-f="t" aria-label="Type"><option value="rev">Revenu</option>${Object.entries(TYPES).map(([v,t])=>`<option value="${v}" ${l.t===v?'selected':''}>${t}</option>`).join('')}</select><select ${d} data-f="part" aria-label="Partie du budget" title="Partie du budget : obligatoire, par choix et bloquée, ou par choix et ajustable">${Object.entries(PARTIES).map(([v,t])=>`<option value="${v}" ${partieLigne(l)===v?'selected':''}>${t}</option>`).join('')}</select></span>`}
+    <div class="fe">Type${rev ? `<span class="c-t tp"><select ${d} data-f="t" aria-label="Type"><option value="rev" selected>Revenu</option>${Object.entries(TYPES).map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></span>` : `<span class="c-t tp"><select ${d} data-f="t" aria-label="Type"><option value="rev">Revenu</option>${Object.entries(TYPES).map(([v,t])=>`<option value="${v}" ${l.t===v?'selected':''}>${t}</option>`).join('')}</select><select ${d} data-f="part" aria-label="Partie du budget" title="Partie du budget : charges fixes et besoin, dette bloquée ou dette ajustable">${Object.entries(PARTIES).map(([v,t])=>`<option value="${v}" ${partieLigne(l)===v?'selected':''}>${t}</option>`).join('')}</select></span>`}
 </div>
     <label class="fe">Montant${l.t==='libre' && !rev ? '<input class="c-m" disabled placeholder="—" title="Dépense au réel : sans montant prévu">' : `<input class="c-m" type="number" inputmode="decimal" step="any" value="${l.m ?? ''}" ${d} data-f="m" aria-label="Montant">`}</label>
     <div class="fe">Fréquence / fin${rev ? `<span class="c-f ff"><select ${d} data-f="f" aria-label="Fréquence"><option value="mois" ${l.f!=='an'?'selected':''}>/ mois</option><option value="an" ${l.f==='an'?'selected':''}>/ an</option></select>${l.f==='an' ? `<select ${d} data-f="mois" aria-label="Mois de versement" title="Mois de versement : la prime n'est prévue que ce mois-là (÷ 12 = étalée sur l'année)"><option value="">÷ 12</option>${MOIS.map((x,j)=>`<option value="${j+1}" ${Number(l.mois)===j+1?'selected':''}>${x}</option>`).join('')}</select>` : ''}</span>`
@@ -1599,7 +1630,7 @@ function carteAdmin(){
   if(!CFG.adminHash) return `<section class="card"><h2>Administrateur</h2>
     <p class="hint">Aucun code administrateur : tous les appareils peuvent modifier le prévisionnel. Définis un code pour réserver les modifications à cet appareil (et à ceux où tu le saisiras).</p>
     <div class="acts"><input type="password" id="admCode" placeholder="Nouveau code administrateur (6 caractères min.)" style="max-width:320px"><button class="pri" id="admDef">Définir le code</button></div><p class="hint" id="admMsg"></p></section>`;
-  if(estAdmin()) return `<section class="card"><h2>Administrateur</h2><p>✅ Cet appareil est <b>administrateur</b> : il peut modifier l'onglet Prévisionnel.</p>
+  if(estAdmin()) return `<section class="card"><h2>Administrateur</h2><p>✅ Cet appareil est <b>administrateur</b> : il peut modifier l'onglet Catégories &amp; Paramètres.</p>
     <div class="acts"><button id="admLock">Verrouiller cet appareil</button><button id="admSuppr">Supprimer le code (tout le monde pourra modifier)</button></div>
     <div class="acts"><input type="password" id="admCode" placeholder="Nouveau code" style="max-width:320px"><button id="admDef">Changer le code</button></div><p class="hint" id="admMsg"></p></section>`;
   return `<section class="card"><h2>Administrateur</h2><p class="hint">🔒 Cet appareil consulte le prévisionnel en lecture seule.</p>
@@ -1643,7 +1674,7 @@ function vueCategoriesPoches(){
       <div class="radd haut"><button class="pri" data-addcat="${CF.sens==='revenus'?'revenus':'depenses'}" data-haut="1">＋ Créer une catégorie</button></div>
       <datalist id="dlSG">${sousGroupes.map(g=>`<option value="${esc(g)}">`).join('')}</datalist>
       <div id="catList"></div>
-      <p class="hint">Les lignes barrées sont terminées (date de fin passée) et ne comptent plus. Dans une poche : la « Provision » fixe le budget mensuel, les « Dépenses au réel » le consomment, l'« Épargne » (virements réels) alimente son solde. « Dépense au réel » : sans montant mensuel prévu. Partie du budget : Obligatoire, Par choix et bloquée, ou Par choix et ajustable.</p></section>
+      <p class="hint">Les lignes barrées sont terminées (date de fin passée) et ne comptent plus. Dans une poche : la « Provision » fixe le budget mensuel, les « Dépenses au réel » le consomment, l'« Épargne » (virements réels) alimente son solde. « Dépense au réel » : sans montant mensuel prévu. Partie du budget : Charges fixes et besoin, Dette bloquée ou Dette ajustable.</p></section>
 `;
 }
 const editeurProvision = i => { const p = CFG.poches[i]; return `<div class="pr"><input class="emo" value="${esc(p.emo)}" maxlength="4" data-pk="${i}" data-f="emo" aria-label="Émoji">
@@ -1706,13 +1737,13 @@ window.addEventListener('scroll', ()=>document.querySelectorAll('.ctip').forEach
 let FEUILLE = null;
 // Répartition des dépenses du mois : pilotables (provisions, épargne et leurs dépenses), imprévues (variables hors provision), fixes (fixes et crédits)
 // Partie d'une ligne de dépense : réglable par ligne (onglet Prévisionnel), sinon déduite du type
-const PARTIES = {fixes:'Obligatoire', ajust:'Par choix et bloquée', impr:'Par choix et ajustable'};
+const PARTIES = {fixes:'Charges fixes et besoin', ajust:'Dette bloquée', impr:'Dette ajustable'};
 const partieDefaut = l => (l.t==='fixe' || l.t==='credit') ? 'fixes' : (l.t==='libre' && !CFG.poches.some(p=>p.id===l.poche)) ? 'impr' : 'ajust';
 const partieLigne = l => PARTIES[l.part] ? l.part : partieDefaut(l);
 function partiesDepenses(M){
   const partie = c => TYPES[c.type] && c.type!=='rev' ? partieLigne(c.l) : null;
   const prevuC = c => (c.type==='fixe' || c.type==='credit') ? (M.fixes.find(x=>x.c.id===c.id)?.prevu || 0) : (c.type==='env' || c.type==='epargne') ? parMois(c.l) : 0;
-  const P = {fixes:{titre:'Dépenses obligatoires', groupes:new Map()}, ajust:{titre:'Dépenses par choix et bloquées', groupes:new Map()}, impr:{titre:'Dépenses par choix et ajustables', groupes:new Map()}};
+  const P = {fixes:{titre:'Charges fixes et besoin', groupes:new Map()}, ajust:{titre:'Dettes bloquées', groupes:new Map()}, impr:{titre:'Dettes ajustables', groupes:new Map()}};
   Object.values(M.catById).forEach(c=>{ const pt = partie(c); if(!pt) return;
     const ops = M.mvts.filter(o=>o.cat===c.id && o.r[1]>=M.A && o.r[1]<=M.B).sort((a,b)=>b.r[1].localeCompare(a.r[1]));
     const pv = prevuC(c), r = ops.reduce((s,o)=>s-o.r[2],0); if(!pv && !ops.length) return;
@@ -1824,6 +1855,14 @@ function dessinerFeuille(){
     $('sheetTitle').textContent = `À classer (${M.aClasser.length})`;
     if(!$('opsList')) $('sheetBody').innerHTML = (estAdmin() ? '' : `<p class="ro-banner card" style="margin:0 0 10px">🔒 <b>Lecture seule</b> — le classement est réservé à l'appareil administrateur (Profil → Administrateur).</p>`) + barreFiltres(M) + `<div class="fltRes" id="opsRes"></div><section class="card" id="opsList"></section>`;
     dessinerListe();
+  } else if(FEUILLE.type==='pgraph'){
+    const x = M.poches.find(z=>z.p.id===FEUILLE.arg); if(!x){ fermerFeuille(); return; }
+    $('sheetTitle').textContent = x.p.emo + ' ' + x.p.nom + ' · évolution';
+    const cpt = x.comptes.length, series = cpt ? [{nom:'Solde du compte', v:x.evol.solde, c:'#3b82f6', fill:1}, {nom:'Dépensé', v:x.evol.dep, c:'#ff9f0a'}] : [{nom:'Dépensé', v:x.evol.dep, c:'#ff9f0a', fill:1}];
+    const der = cpt ? x.evol.solde[11] : x.evol.dep[11];
+    $('sheetBody').innerHTML = `<section class="card rich"><div class="big num">${eur(der)}</div><div class="sub">${cpt ? 'Solde du compte' : 'Dépensé'} · ${finTexte(M.fins[11])}</div>
+      ${courbes(M.fins, series)}
+      <div class="soldesR num">${M.fins.map((f,i)=>`<div><span>${MOIS_LONG[f.mois].charAt(0).toUpperCase()+MOIS_LONG[f.mois].slice(1)} ${f.date.slice(0,4)}</span><b>${cpt ? eur(x.evol.solde[i])+' <small class="hint">· dépensé '+eur(x.evol.dep[i])+'</small>' : eur(x.evol.dep[i])}</b></div>`).reverse().join('')}</div></section>`;
   } else if(FEUILLE.type==='poche'){
     const i = CFG.poches.findIndex(p=>p.id===FEUILLE.arg); if(i<0 || !estAdmin()){ fermerFeuille(); return; }
     $('sheetTitle').textContent = 'Modifier la provision';
@@ -1862,7 +1901,7 @@ function dessinerFeuille(){
             ${adm ? `<div class="acts" style="justify-content:center"><button data-bmedit="1" class="${edit?'pri':''}">${edit ? '✓ Terminer l\'ajustement' : '✏️ Ajuster le prévisionnel de '+nomMois}</button>
               ${CFG.budgetMois && CFG.budgetMois[ym] ? `<button data-bmreset="1" title="Supprimer les ajustements saisis pour ${nomMois}">Annuler les ajustements de ${nomMois}</button>` : ''}</div>` : ''}</div>
           <div><h2>Consolidé <span class="sub num" style="margin-left:auto">${nomMois}</span></h2>${balanceSVG(M.revReel, totR, 'Revenus', 'Dépenses')}<div class="bstat num">${etatBalance(M.revReel, totR)}</div></div></div>
-          ${edit ? `<p class="hint">Les montants saisis ne valent que pour ${nomMois} ; les mois suivants repartent du prévisionnel de base. Les montants de base se règlent dans l'onglet Prévisionnel.</p>` : ''}</section>`
+          ${edit ? `<p class="hint">Les montants saisis ne valent que pour ${nomMois} ; les mois suivants repartent du prévisionnel de base. Les montants de base se règlent dans l'onglet Catégories &amp; Paramètres (prévisionnel.</p>` : ''}</section>`
         + parts.map(partie).join('');
       return;
     }
@@ -1884,7 +1923,7 @@ function dessinerFeuille(){
       : `<div class="cel">${tete(c)}<div class="m num">${T==='libre' || !pv[c.id] ? '<span class="hint">—</span>' : eur2(pv[c.id])}</div>${sousP(c)}</div>`;
     const celR = c => `<div class="cel">${tete(c)}<div class="m num">${parCat[c.id] ? eur2(parCat[c.id]) : '<span class="hint">—</span>'}</div>${parCat[c.id] ? blocMouvements(M, ops.filter(o=>o.cat===c.id), 'c|'+c.id) : ''}</div>`;
     const ajout = edit ? `<div class="lignesEd" style="padding-left:0;margin-top:12px"><label><input type="text" id="bmAddNom" placeholder="Nouvelle ligne de revenu (ponctuelle)" style="flex:1;width:auto;text-align:left"><input type="number" inputmode="decimal" step="any" id="bmAddM" placeholder="Montant"><button data-bmadd="1">＋ Ajouter</button></label></div>
-        <p class="hint">Les montants saisis ne valent que pour ${nomM} ; les mois suivants repartent du prévisionnel de base (onglet Prévisionnel). Une ligne ajoutée ici est ponctuelle : elle ne compte que pour ${nomM} et n'apparaît pas dans l'onglet Prévisionnel.</p>` : '';
+        <p class="hint">Les montants saisis ne valent que pour ${nomM} ; les mois suivants repartent du prévisionnel de base (onglet Catégories &amp; Paramètres). Une ligne ajoutée ici est ponctuelle : elle ne compte que pour ${nomM} et n'apparaît pas dans l'onglet Prévisionnel.</p>` : '';
     $('sheetBody').innerHTML = `<section class="card typeT">
         <div class="g2 totT"><div><span>Prévisionnel</span><b class="num">${T==='libre' ? '—' : eur2(totPrev)}</b></div><div><span>Consolidé</span><b class="num ${rev?'pos':''}">${eur2(total)}</b></div></div>
         ${ids.map(id=>`<div class="g2 ligne">${celP(M.catById[id])}${celR(M.catById[id])}</div>`).join('') || vide('Rien ce mois-ci.')}
@@ -1983,6 +2022,8 @@ $('view').addEventListener('click', e=>{
   if(t.dataset.editop) return ouvrirFeuille('op', t.dataset.editop);
   if(t.dataset.typeops) return ouvrirFeuille('type', t.dataset.typeops);
   if(t.dataset.richvue){ RICH_VUE = t.dataset.richvue; render(); return; }
+  if(t.dataset.cptnc){ CPT_NC = !CPT_NC; render(); return; }
+  if(t.dataset.tendvue){ TEND_VUE = t.dataset.tendvue; render(); return; }
   if(t.dataset.info==='mob'){ const i = $('infoMob'); i.hidden = !i.hidden; return; }
   // Profil : poches et catégories
   if(t.id==='addPoche'){ if(!estAdmin()) return; const np = {id:nouvelId(), nom:'Nouvelle provision', emo:'💰', coul:COULEURS[CFG.poches.length%COULEURS.length], initial:0, depuis:iso(new Date().getFullYear(), new Date().getMonth(), 1)};
@@ -2028,6 +2069,8 @@ let minuteurCats = null;
 $('view').addEventListener('input', e=>{ if(e.target.id==='cQ'){ CF.q = e.target.value; clearTimeout(minuteurCats); minuteurCats = setTimeout(()=>{ FIGE = null; dessinerCats(); }, 200); } });
 document.addEventListener('click', e=>{ const mv = e.target.closest && e.target.closest('[data-envmv]'); if(!mv) return;
   e.stopPropagation(); e.preventDefault(); ENV_OUVERT = ENV_OUVERT===mv.dataset.envmv ? '' : mv.dataset.envmv; render(); }, true);
+document.addEventListener('click', e=>{ const pg = e.target.closest && e.target.closest('[data-pgraph]'); if(!pg) return;
+  e.stopPropagation(); e.preventDefault(); ouvrirFeuille('pgraph', pg.dataset.pgraph); }, true);
 document.addEventListener('click', e=>{ const pe = e.target.closest && e.target.closest('[data-pedit]'); if(!pe || !estAdmin()) return;
   e.stopPropagation(); e.preventDefault(); ouvrirFeuille('poche', pe.dataset.pedit); }, true);
 $('sheetBody').addEventListener('change', e=>{ const t = e.target; if(t.dataset.pk===undefined || !estAdmin()) return;
