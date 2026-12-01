@@ -621,6 +621,8 @@ body.app-ready>#previewNotice{display:none}
 .nav-user .nu small{display:block;font-weight:400;font-size:10.5px;color:var(--ink3);margin-top:3px}
 .nav-user .ver{display:flex !important;margin-left:0 !important;width:fit-content;align-items:center;gap:4px;font-size:10.5px;font-weight:600;color:var(--pri);margin-top:3px}
 .nav-user .ver img{width:13px;height:13px;border-radius:3px}
+.nav-user .ver{max-width:100%;white-space:nowrap;letter-spacing:0;font-size:10px !important;padding:1px 6px 1px 2px;overflow:hidden}
+.nav-user .nu{min-width:0;max-width:100%}
 }
 
 /* Comptes & Épargnes compact */
@@ -981,7 +983,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '2.51';
+const VERSION = '2.52';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -1523,6 +1525,9 @@ function modele(){
   QUI_REGLE = {}; NOTE_REGLE = {}; SOURCE = {}; REGLES_MT = null; relierEmpreintes(recsSuivis);
   CAT_IDS = new Set(categories().map(c=>c.id));
   const mvts = recsSuivis.map(([id,r])=>({id, r, cat: classer(id, r)}));
+  // Compte courant qui règle les cartes à débit différé : celui qui porte le plus de « prélèvements des cartes » (sinon un compte courant nommé « CB »)
+  const nbPC = {}; mvts.forEach(o=>{ if(o.cat===PRELCARTE && roleDuCompte[o.r[0]]==='courant') nbPC[o.r[0]] = (nbPC[o.r[0]]||0) + 1; });
+  const payeurCB = Object.keys(nbPC).sort((a,b)=>nbPC[b]-nbPC[a])[0] || (accs.find(a=>roleDe(a)==='courant' && /\bCB\b/i.test(a.name))||{}).id || null;
   const debut = k => iso(y, m-k, 1), fin = k => k ? iso(y, m-k+1, 0) : today;
   const A = debut(MOIS_SEL), B = fin(MOIS_SEL);
   const duMois = o => o.r[1]>=A && o.r[1]<=B;
@@ -1579,7 +1584,7 @@ function modele(){
   // Épargne versée : tous les mouvements de type Épargne du mois (versements vers une poche, PER, assurance vie…)
   const catsEp = cats.filter(c=>c.type==='epargne');
   const epReel = somme(new Set(catsEp.map(c=>c.id))), epPrevu = catsEp.reduce((s,c)=>s+parMois(c.l),0);
-  return {fins, A, B, balAt, accsTous: accs, mob: serie(MOBILISABLE), secu: serie(['securite']), ldd: serie(['ldd']),
+  return {fins, A, B, balAt, accsTous: accs, payeurCB, mob: serie(MOBILISABLE), secu: serie(['securite']), ldd: serie(['ldd']),
     plafSecu: compte('securite').length*PLAFOND.securite, plafLdd: compte('ldd').length*PLAFOND.ldd,
     encours: compte('carte').reduce((s,a)=>s+balAt(a, fins[11].date),0),
     comptesMob: accs.filter(a=>MOBILISABLE.includes(roleDe(a))).map(a=>a.name),
@@ -1587,7 +1592,7 @@ function modele(){
     nonmob: serie(['nonmob']), comptesNonmob: compte('nonmob').map(a=>a.name),
     enfants: serie(['enfants']), comptesEnfants: compte('enfants').map(a=>a.name),
     parEnfant: compte('enfants').map(a=>({nom:a.name, v:fins.map(f=>balAt(a,f.date))})),
-    detailTous: accs.filter(a=>roleDe(a)!=='ignore').map(a=>({nom:a.name, role:roleDe(a), v:balAt(a, fins[11].date), manuel:!!soldeManuel(a)})),
+    detailTous: accs.filter(a=>roleDe(a)!=='ignore').map(a=>({id:a.id, nom:a.name, role:roleDe(a), v:balAt(a, fins[11].date), manuel:!!soldeManuel(a)})),
     revenus, opsRevenus, fixes, poches, libres, libReel, aClasser, mvts, debut3: debut(2), catById, nomCompte: Object.fromEntries(accs.map(a=>[a.id, a.name])),
     revReel, revPrevu, fixReel, fixPrevu, varReel, provReel, recReel, recPrevu, credReel, credPrevu, envReel, envPrevu, epReel, epPrevu};
 }
@@ -1853,9 +1858,18 @@ function carteRichesse(M){
       ${graphGemba({id:'rich-'+RICH_VUE, titre:v.t+' en fin de mois', regles:false, nomSerie:'Total', autres:parEnf, points:pts,
         question:'Combien possédons-nous à la fin de chaque mois ?',
         def:'Somme des soldes des comptes « '+v.t+' » en fin de mois (mois en cours : solde à date)'+(RICH_VUE==='cpt'||RICH_VUE==='tot'?', débits différés CB déduits':'')+' ; un stock, sans règles d\'interprétation', source:sourceWallet()})}
-      <details class="soldesD" ${RICH_OUVERT?'open':''}><summary><span>Comptes (${det.length})</span><b class="num">${eur(total)}</b></summary><div class="soldesR num">${det.map(x=>`<div><span>${esc(x.nom)}${x.manuel?' <small title="solde réel saisi">✎</small>':''} <small>· ${esc((ROLES[x.role]||x.role).replace(/ \(.*\)/,''))}</small></span><b class="${x.v<0?'neg':''}">${eur(x.v)}</b></div>`).join('') || vide('Aucun compte.')}
+      <details class="soldesD" ${RICH_OUVERT?'open':''}><summary><span>Comptes (${det.length})</span><b class="num">${eur(total)}</b></summary><div class="soldesR num">${soldesOrdonnes(M, det).map(x=>`<div><span>${esc(x.nom)}${x.manuel?' <small title="solde réel saisi">✎</small>':''} <small>· ${esc((ROLES[x.role]||x.role).replace(/ \(.*\)/,''))}</small></span><span>${montantSolde(x)}</span></div>`).join('') || vide('Aucun compte.')}
         <div class="totR"><span>Total</span><b>${eur(total)}</b></div></div></details></section>`;
 }
+// Liste des soldes : le compte qui règle les CB juste au-dessus des cartes, avec entre parenthèses son solde une fois les CB déduites
+function soldesOrdonnes(M, det){
+  const cartes = det.filter(x=>x.role==='carte'), pay = det.find(x=>x.id===M.payeurCB);
+  if(!pay || !cartes.length) return det.map(x=>({...x}));
+  const reste = det.filter(x=>x!==pay && x.role!=='carte'), i = det.indexOf(cartes[0]) - (det.indexOf(pay) < det.indexOf(cartes[0]) ? 1 : 0);
+  const pos = Math.max(0, Math.min(reste.length, i));
+  return [...reste.slice(0,pos), {...pay, apresCB: pay.v + cartes.reduce((s,c)=>s+c.v,0)}, ...cartes.map(c=>({...c})), ...reste.slice(pos)];
+}
+const montantSolde = (x, f=eur) => `<b class="${x.v<0?'neg':''}">${f(x.v)}</b>${x.apresCB!=null ? ` <small class="${x.apresCB<0?'neg':''}" title="Solde une fois les débits différés des cartes déduits">(${f(x.apresCB)})</small>` : ''}`;
 const soldeTexte = v => { const r = Math.round(v); return r>0 ? 'Excédent de '+eur(r) : r<0 ? 'Déficit de '+eur(-r) : 'Équilibre parfait !'; };
 function vueAccueil(M){
   const sorties = M.fixReel + M.envReel + M.epReel + M.libReel, reste = M.revReel - sorties, restePrevu = M.revPrevu - (M.fixPrevu + M.envPrevu + M.epPrevu);
@@ -2218,11 +2232,10 @@ let DERNIER_M = null;
 /* ------------------------------------------------------------------
    RAPPORT : page HTML autonome du mois sélectionné, à joindre à un mail pour la consulter sur iPhone (lecture seule)
    ------------------------------------------------------------------ */
-function rapportHTML(M){
-  const ym = M.A.slice(0,7), titreMois = nomMoisLong(ym), futur = MOIS_SEL<0, clos = MOIS_SEL>0;
+function rapportMois(M, ext){
+  const futur = MOIS_SEL<0 || M.A > new Date().toISOString().slice(0,10), clos = MOIS_SEL>0;
   const P = partiesDepenses(M), dP = P.map(x=>x.prevu||0), dR = P.map(x=>x.reel), som = a => a.reduce((s,v)=>s+v,0);
   const maj = s => s.charAt(0).toUpperCase()+s.slice(1);
-  // Balance : barres empilées en HTML (lisibles à toute largeur)
   const tot = Math.max(M.revPrevu, M.revReel, som(dP), som(dR), 1);
   const barre = (lib, rev, deps) => { const reste = rev - som(deps), segs = [...deps, Math.max(0, reste)];
     return `<div class="bb"><div class="bl">${lib}</div><div class="bt">${segs.map((v,i)=>v>0 ? `<i style="width:${v/tot*100}%;background:${PARTS_RAV[i][1]}"></i>` : '').join('')}<b style="left:${rev/tot*100}%"></b></div></div>`; };
@@ -2234,58 +2247,95 @@ function rapportHTML(M){
     <tr><td><b>Dépenses</b></td><td>${eur(som(dP))}</td><td><b>${futur?'—':eur(som(dR))}</b></td></tr>
     ${P.map((x,i)=>`<tr class="sl"><td><i class="pt" style="background:${PARTS_RAV[i][1]}"></i>${esc(maj(x.titre.replace('Dépenses ','')))}</td><td>${x.prevu==null?'—':eur(x.prevu)}</td><td>${futur?'—':eur(x.reel)}</td></tr>`).join('')}
     <tr class="tt"><td>Total</td><td>${soldeTexte(M.revPrevu-som(dP))}</td><td><b>${futur?'—':soldeTexte(M.revReel-som(dR))}</b></td></tr></tbody></table></section>`;
-  // Provisions
+  // Provisions : chiffres à gauche, graphique de la provision à droite, sur la même ligne
   const envs = M.poches.filter(x=>x.p.id!=='_sans' && (x.env.length || x.comptes.length || x.ep.length));
   const provisions = `<section><h2>Provisions</h2>${envs.map(x=>{ const ep = !x.env.length && x.ep.length, reste = x.prevuMois - x.depense;
     const pct = x.prevuMois ? Math.min(100, x.depense/x.prevuMois*100) : 0;
-    return `<div class="pv"><h3>${esc(x.p.emo+' '+x.p.nom)}</h3>
+    const graph = miniCourbe(serieCats(M, ep ? new Set(x.ep.map(c=>c.id)) : x.idsEnv, ep ? (o=>Math.abs(o.r[2])) : (o=>-o.r[2]), ym=>(ep ? x.ep : x.env).reduce((s,c)=>s+prevu(c.l, ym),0)), ep ? 'Versé' : 'Dépensé', OI.bleu);
+    return `<div class="pv"><div><h3>${esc(x.p.emo+' '+x.p.nom)}</h3>
       ${ep ? `<div class="k"><b>${eur(x.verse)}</b> versés sur ${eur(x.versCible)} prévus</div>`
         : `<div class="k"><b class="${reste<0?'neg':''}">${eur(x.depense)}</b> dépensés sur ${eur(x.prevuMois)} prévus</div>
         ${x.prevuMois ? `<div class="pb"><i style="width:${pct}%;background:${reste<0?OI.vermillon:'#8e8e93'}"></i></div>` : ''}
         <div class="r">${reste<0 ? `Dépassement : <b class="neg">${eur(-reste)}</b>` : `${clos ? 'À cagnotter' : 'Reste à dépenser'} : <b class="pos">${eur(reste)}</b>`}</div>`}
-      ${x.comptes.length ? `<div class="r s">Solde du compte : <b>${eur(x.soldeCompte)}</b> · ${esc(x.comptes.map(a=>a.name).join(', '))}</div>` : ''}</div>`; }).join('') || '<p class="s">Aucune provision.</p>'}</section>`;
-  // Richesse et soldes
-  const det = M.detailTous, total = det.reduce((s,x)=>s+x.v,0);
+      ${x.comptes.length ? `<div class="r s">Solde du compte : <b>${eur(x.soldeCompte)}</b> · ${esc(x.comptes.map(a=>a.name).join(', '))}</div>` : ''}</div><div class="pg">${graph}</div></div>`; }).join('') || '<p class="s">Aucune provision.</p>'}</section>`;
+  const det = soldesOrdonnes(M, M.detailTous), total = M.detailTous.reduce((s,x)=>s+x.v,0);
   const richesse = `<section><h2>Richesse et soldes</h2><div class="big">${eur(total)}</div><p class="s">${finTexte(M.fins[11])} · débits différés CB déduits</p>
     ${graphGemba({id:'rapport-rich', titre:'Richesse totale en fin de mois', regles:false, statique:true, etroit:true, nomSerie:'Total', points:soldeHisto(M, M.accsTous.filter(a=>roleDe(a)!=='ignore')),
       question:'Combien possédons-nous à la fin de chaque mois ?', def:'Somme des soldes des comptes suivis en fin de mois (mois en cours : solde à date)', source:sourceWallet()})}
-    <table><tbody>${det.map(x=>`<tr><td>${esc(x.nom)} <small>· ${esc((ROLES[x.role]||x.role).replace(/ \(.*\)/,''))}</small></td><td class="${x.v<0?'neg':''}">${eur2(x.v)}</td></tr>`).join('')}
+    <table><tbody>${det.map(x=>`<tr><td>${esc(x.nom)} <small>· ${esc((ROLES[x.role]||x.role).replace(/ \(.*\)/,''))}</small></td><td>${montantSolde(x, eur2)}</td></tr>`).join('')}
     <tr class="tt"><td>Total</td><td>${eur2(total)}</td></tr></tbody></table></section>`;
-  // Mouvements du mois, par catégorie
   const ops = M.mvts.filter(o=>o.r[1]>=M.A && o.r[1]<=M.B && o.cat && o.cat!==DOUBLON), grp = new Map();
   ops.forEach(o=>{ const k = nomClassement(M, o.cat); if(!grp.has(k)) grp.set(k, []); grp.get(k).push(o); });
   const ligne = o => `<div class="op"><span>${o.r[1].slice(8,10)}/${o.r[1].slice(5,7)}</span><span>${esc(noteOp(o.id) || o.r[6] || 'Opération')}</span><b class="${o.r[2]>0?'pos':''}">${o.r[2]>0?'+':''}${eur2(o.r[2])}</b></div>`;
   const nc = M.aClasser.filter(o=>o.r[1]>=M.A && o.r[1]<=M.B);
   const mouvements = `<section><h2>Mouvements du mois</h2>${nc.length ? `<details open><summary><span class="neg">À classer (${nc.length})</span><b>${eur2(nc.reduce((s,o)=>s+o.r[2],0))}</b></summary>${nc.sort((a,b)=>b.r[1].localeCompare(a.r[1])).map(ligne).join('')}</details>` : ''}
     ${[...grp.entries()].sort((a,b)=>a[0].localeCompare(b[0],'fr')).map(([k,L])=>`<details><summary><span>${esc(k)} (${L.length})</span><b>${eur2(L.reduce((s,o)=>s+o.r[2],0))}</b></summary>${L.sort((a,b)=>b.r[1].localeCompare(a.r[1])).map(ligne).join('')}</details>`).join('') || '<p class="s">Aucun mouvement.</p>'}</section>`;
-  const css = `:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#000;color:#f5f5f7;font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:16px 14px 40px;max-width:720px;margin:auto}
+  const feuilles = `<section class="fe"><h2>Dépenses</h2>${ext.dep}</section><section class="fe"><h2>Revenus</h2>${ext.rev}</section>`;
+  return balance + provisions + feuilles + richesse + mouvements;
+}
+// Feuille « Dépenses » ou « Revenus » du mois courant du modèle, en HTML statique (lignes du prévisionnel déployées, sans boutons)
+function feuilleStatique(arg){
+  FEUILLE = {type:'type', arg}; OUVERTS.clear(); dessinerFeuille();
+  const t = document.createElement('div'); t.innerHTML = $('sheetBody').innerHTML;
+  t.querySelectorAll('[data-planl]').forEach(e=>e.removeAttribute('hidden'));
+  t.querySelectorAll('button.mvts, [data-bmedit], .acts, .hint, input, .ic').forEach(e=>e.remove());
+  t.querySelectorAll('button').forEach(b=>{ const d = document.createElement('div'); d.className = b.className; d.innerHTML = b.innerHTML; b.replaceWith(d); });
+  t.querySelectorAll('svg .hit').forEach(e=>e.remove());
+  t.querySelectorAll('.card').forEach(e=>e.classList.remove('card'));
+  return t.innerHTML;
+}
+const CSS_RAPPORT = `:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#000;color:#f5f5f7;font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:16px 12px 40px;max-width:760px;margin:auto}
 h1{font-size:22px;margin:0 0 2px}h2{font-size:17px;margin:0 0 10px}h3{font-size:15px;margin:0 0 6px}section{background:#1c1c1e;border-radius:16px;padding:14px;margin:12px 0}
-.s,.q{color:#aeaeb2;font-size:13px;margin:4px 0}.q{color:#d1d1d6}.neg{color:#ff6b5b}.pos{color:#30d158}.big{font-size:28px;font-weight:800}
-table{width:100%;border-collapse:collapse;margin-top:10px;font-variant-numeric:tabular-nums}td,th{padding:7px 4px;border-bottom:1px solid #2c2c2e;text-align:right}td:first-child,th:first-child{text-align:left}th{color:#aeaeb2;font-weight:600;font-size:13px}
+.s,.q{color:#aeaeb2;font-size:13px;margin:4px 0}.q{color:#d1d1d6}.neg{color:#ff6b5b!important}.pos{color:#30d158}.big{font-size:28px;font-weight:800}small{color:#aeaeb2}
+table{width:100%;border-collapse:collapse;margin-top:10px;font-variant-numeric:tabular-nums}td,th{padding:7px 4px;border-bottom:1px solid #2c2c2e;text-align:right;vertical-align:top}td:first-child,th:first-child{text-align:left}th{color:#aeaeb2;font-weight:600;font-size:13px}
 tr.sl td{color:#d1d1d6;font-size:14px}tr.tt td{font-weight:700;border-top:2px solid #48484a;border-bottom:0}.pt{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
-.bb{display:flex;align-items:center;gap:8px;margin:8px 0}.bl{width:62px;font-size:13px;font-weight:700}.bt{position:relative;flex:1;height:26px;display:flex;border-radius:6px;overflow:visible;background:#2c2c2e}.bt i{height:100%}.bt b{position:absolute;top:-4px;bottom:-4px;width:0;border-left:2px dashed #fff}
+.bb{display:flex;align-items:center;gap:8px;margin:8px 0}.bl{width:62px;font-size:13px;font-weight:700}.bt{position:relative;flex:1;height:26px;display:flex;border-radius:6px;background:#2c2c2e}.bt i{height:100%}.bt b{position:absolute;top:-4px;bottom:-4px;width:0;border-left:2px dashed #fff}
 .leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:#d1d1d6;margin-top:6px}.leg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
 .leg i.creux{background:#1c1c1e;border:2px solid #56B4E9}.leg i.tiret{width:14px;height:0;border-radius:0;border-top:2px dashed #d1d1d6;vertical-align:3px}
-.pv{border-top:1px solid #2c2c2e;padding:10px 0}.pv:first-of-type{border-top:0}.k{font-size:13px;color:#aeaeb2}.k b{font-size:20px;color:#f5f5f7;margin-right:4px}.k b.neg{color:#ff6b5b}
-.pb{height:6px;background:#2c2c2e;border-radius:3px;margin:6px 0}.pb i{display:block;height:100%;border-radius:3px}.r{font-size:14px}
+.pv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:center;border-top:1px solid #2c2c2e;padding:10px 0}.pv:first-of-type{border-top:0}.pg svg{width:100%;height:auto}
+.k{font-size:12px;color:#aeaeb2}.k b{display:block;font-size:20px;color:#f5f5f7}.pb{height:6px;background:#2c2c2e;border-radius:3px;margin:6px 0}.pb i{display:block;height:100%;border-radius:3px}.r{font-size:13px}
 .gemba h3{font-size:14px}.gq{color:#d1d1d6;font-size:13px;margin:4px 0}.gnote{color:#aeaeb2;font-size:11.5px}svg{width:100%;height:auto;display:block}
 details{border-top:1px solid #2c2c2e}summary{display:flex;justify-content:space-between;gap:8px;padding:10px 0;cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}summary span:before{content:'▸ ';color:#8e8e93}details[open] summary span:before{content:'▾ '}
 .op{display:grid;grid-template-columns:44px 1fr auto;gap:8px;padding:6px 0 6px 14px;font-size:13px;border-top:1px solid #1f1f22}.op span:first-child{color:#8e8e93}.op b{font-variant-numeric:tabular-nums}
+.fe{font-size:13px}.fe section{background:none;padding:0;margin:14px 0 0;border-top:1px solid #3a3a3c;padding-top:10px}.fe h2{margin:0 0 8px}.fe h2 .sub{font-size:12px;color:#aeaeb2;font-weight:400;margin-left:6px}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px}.g2>div:last-child,.g2>.cel:last-child{border-left:1px solid #2c2c2e;padding-left:8px}
+.tetes{color:#8e8e93;font-size:11px;padding:6px 0;border-bottom:1px solid #2c2c2e}.ligne{border-bottom:1px solid #2c2c2e;padding:8px 0}
+.cel .it{display:flex;align-items:center;gap:6px;font-weight:700}.cel .ico{font-size:16px}.cel .m{font-weight:700;font-variant-numeric:tabular-nums;margin:2px 0}
+.planL>div{display:flex;justify-content:space-between;gap:6px;padding:4px 0 4px 10px;border-top:1px solid #1f1f22;font-size:12px}.planL small{display:block;color:#8e8e93;font-size:10.5px}
+.ph h3{margin:0}.ph .num{font-size:12px;color:#aeaeb2;margin:4px 0}.bstat{font-weight:700;color:#30d158;text-align:center;font-size:13px}.cmpbar{max-width:100%}
+.rest{display:flex;align-items:center;gap:6px;font-size:11px}.rest .rb{flex:1;height:5px;background:#2c2c2e;border-radius:3px}.rest .rb i{display:block;height:100%;border-radius:3px}
+.totT>div{display:flex;flex-direction:column}.totT span{font-size:12px;color:#aeaeb2}.totT b{font-size:18px}.s.hint{font-size:11px;color:#8e8e93}
+.onglets{position:sticky;top:0;z-index:2;display:flex;background:#2c2c2e;border-radius:12px;padding:3px;margin:12px 0}.onglets label{flex:1;text-align:center;padding:8px 4px;border-radius:9px;font-size:13px;font-weight:600;color:#aeaeb2;cursor:pointer}
+input.o{position:absolute;opacity:0;pointer-events:none}.pane{display:none}#o1:checked~.onglets label[for=o1],#o2:checked~.onglets label[for=o2]{background:#636366;color:#fff}#o1:checked~.p1,#o2:checked~.p2{display:block}
 footer{color:#8e8e93;font-size:12px;text-align:center;margin-top:18px}`;
-  const gen = new Date().toLocaleString('fr-FR', {dateStyle:'long', timeStyle:'short'});
-  return `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pocket-Money · ${titreMois}</title><style>${css}</style></head>
-<body><h1>Pocket-Money · ${titreMois}</h1><p class="s">Rapport généré le ${gen}${futur ? ' · mois prévisionnel' : ''} · ${esc(sourceWallet())}</p>
-${balance}${provisions}${richesse}${mouvements}<footer>Rapport en lecture seule, généré par Pocket-Money v${VERSION}. Les modifications se font sur le PC.</footer></body></html>`;
-}
 function genererRapport(){
-  const M = DERNIER_M; if(!M) throw new Error('aucune donnée chargée');
-  const ym = M.A.slice(0,7), nom = `Pocket-Money_rapport_${ym}.html`, html = rapportHTML(M);
+  if(!DERNIER_M) throw new Error('aucune donnée chargée');
+  const sauv = {sel:MOIS_SEL, ong:ONGLET, f:FEUILLE, t:$('sheetTitle').textContent, b:$('sheetBody').innerHTML, ouv:[...OUVERTS]}, panes = [];
+  try{
+    ONGLET = 'accueil';
+    for(const [k, lib] of [[sauv.sel+1, 'Bilan du mois précédent'], [sauv.sel, 'Mois à venir']]){
+      MOIS_SEL = k; render(); const M = DERNIER_M;
+      panes.push({lib, mois: nomMoisLong(M.A.slice(0,7)), ym: M.A.slice(0,7), html: rapportMois(M, {dep: feuilleStatique('dep'), rev: feuilleStatique('rev')})});
+    }
+  } finally {
+    MOIS_SEL = sauv.sel; ONGLET = sauv.ong; FEUILLE = sauv.f; OUVERTS.clear(); sauv.ouv.forEach(x=>OUVERTS.add(x)); render();
+    $('sheetTitle').textContent = sauv.t; $('sheetBody').innerHTML = sauv.b;
+  }
+  const gen = new Date().toLocaleString('fr-FR', {dateStyle:'long', timeStyle:'short'}), ym = panes[1].ym, nom = `Pocket-Money_rapport_${ym}.html`;
+  const html = `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pocket-Money · ${panes[1].mois}</title><style>${CSS_RAPPORT}</style></head>
+<body><h1>Pocket-Money · ${panes[1].mois}</h1><p class="s">Rapport généré le ${gen} · ${esc(sourceWallet())}</p>
+<input type="radio" name="o" id="o1" class="o"><input type="radio" name="o" id="o2" class="o" checked>
+<div class="onglets"><label for="o1">${panes[0].lib}<br><small>${panes[0].mois}</small></label><label for="o2">${panes[1].lib}<br><small>${panes[1].mois}</small></label></div>
+<div class="pane p1">${panes[0].html}</div><div class="pane p2">${panes[1].html}</div>
+<footer>Rapport en lecture seule, généré par Pocket-Money v${VERSION}. Les modifications se font sur le PC.</footer></body></html>`;
+  RAPPORT_DERNIER = html;
   const url = URL.createObjectURL(new Blob([html], {type:'text/html;charset=utf-8'})), a = document.createElement('a');
   a.href = url; a.download = nom; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url), 60000);
-  setTimeout(()=>{ location.href = 'mailto:?subject=' + encodeURIComponent('Pocket-Money · rapport ' + nomMoisLong(ym))
-    + '&body=' + encodeURIComponent(`Bonjour,\n\nCi-joint le rapport Pocket-Money de ${nomMoisLong(ym)} (fichier ${nom}), à ouvrir sur l'iPhone.\n`); }, 400);
+  setTimeout(()=>{ location.href = 'mailto:?subject=' + encodeURIComponent('Pocket-Money · rapport ' + panes[1].mois)
+    + '&body=' + encodeURIComponent(`Bonjour,\n\nCi-joint le rapport Pocket-Money de ${panes[1].mois} (fichier ${nom}), à ouvrir sur l'iPhone.\n`); }, 400);
   setStatus(`Rapport « ${nom} » téléchargé : joins-le au mail qui vient de s'ouvrir.`);
 }
+let RAPPORT_DERNIER = '';
 function render(){
   $('mNow').textContent = MOIS_SEL===-1 ? 'Revenir au mois en cours' : 'Mois prochain (prévisionnel)';
 
