@@ -586,7 +586,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '2.42';
+const VERSION = '2.43';
 const LOGO = document.querySelector('link[rel="icon"]').href;
 const sansAccent = t => String(t ?? '').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const setStatus = t => { document.getElementById('status').textContent = t || ''; };
@@ -789,6 +789,22 @@ function ensureIds(){
     B.depenses.forEach(l=>{ const po = CFG.poches.find(p=>p.id===l.poche), t = a([l.nom, l.g, po && po.nom].filter(Boolean).join(' '));
       if(/impot|retraite|\bper\b|assurance vie|essence|carburant|voiture/.test(t) && !/assurance voiture|pret voiture/.test(t) || /provision voiture/.test(t)) l.part = 'fixes';
       else if(/credits? en cours|imprevu/.test(t) || (['env','epargne','libre'].includes(l.t) && /loisir|vacance|travaux/.test(t))) l.part = 'ajust'; }); }
+  if(!B.migFusionProv242){ B.migFusionProv242 = 1; try{ sauvegarder('avant fusion des lignes Provision'); }catch(e){}
+    const aCodes = l => String(l.cle||'').split(',').some(c=>c.trim()) || (l.reglesMontant||[]).length;
+    CFG.poches.forEach(po=>{
+      const L = B.depenses.filter(l=>l.poche===po.id && l.t!=='epargne');
+      const prov = L.filter(l=>l.t==='env' && (!aCodes(l) || /^provisions?\b/.test(sansAccent(l.nom||'')))), cibles = L.filter(l=>!prov.includes(l));
+      if(prov.length && cibles.length===1){
+        const c = cibles[0], ids = new Set(prov.map(l=>l.id));
+        c.m = prov.reduce((s,l)=>s+(Number(l.m)||0)/(l.f==='an'?12:1),0); delete c.f; delete c.tm;
+        if(!c.fin && prov.every(l=>l.fin)) c.fin = prov.map(l=>l.fin).sort().pop();
+        Object.keys(CFG.budgetMois||{}).forEach(ym=>{ const o = CFG.budgetMois[ym]; if(!o || !prov.some(l=>o[l.id]!==undefined)) return;
+          const n = {...o}; n[c.id] = prov.reduce((s,l)=>s+(o[l.id]!==undefined ? Number(o[l.id])||0 : (Number(l.m)||0)),0); prov.forEach(l=>delete n[l.id]); CFG.budgetMois[ym] = n; });
+        Object.keys(CFG.affect||{}).forEach(rid=>{ if(ids.has(CFG.affect[rid])) CFG.affect[rid] = c.id; });
+        B.depenses = B.depenses.filter(l=>!ids.has(l.id));
+      }
+      B.depenses.forEach(l=>{ if(l.poche!==po.id || l.t==='epargne' || l.t==='env') return; if(l.t==='libre') l.m = 0; l.t = 'env'; delete l.tm; });
+    }); }
   if(!B.migImprevu241){ B.migImprevu241 = 1; CFG.groupes ||= {}; CFG.groupes.depenses ||= [];
     if(!CFG.groupes.depenses.includes('Besoins imprévus')) CFG.groupes.depenses.push('Besoins imprévus');
     B.depenses.forEach(l=>{ if(!l.poche && /imprevu/.test(sansAccent(l.nom||''))){ l.g = 'Besoins imprévus'; l.part = 'impv'; l.tm = 'bi'; if(l.t==='libre' && Number(l.m)) l.t = 'fixe'; } }); }
@@ -1631,7 +1647,7 @@ function editeurCat(x){
     <label class="fe">Sous-catégorie<input class="c-nom" value="${esc(l.nom)}" ${d} data-f="nom" aria-label="Sous-catégorie" placeholder="ex. Cinéma (dans Loisirs)"></label>
     <label class="fe">Type de mouvement<select class="c-t" ${d} data-f="tm" aria-label="Type de mouvement">${optionsTM(k, l)}</select></label>
     <label class="fe">Attribution par défaut<select class="c-sg" ${d} data-f="sg" aria-label="Attribution par défaut"><option value="">— aucune</option>${personnes().map(x=>`<option ${x===(l.sg||'').trim()?'selected':''}>${esc(x)}</option>`).join('')}<option value="+">＋ Autre…</option></select></label>
-    <label class="fe">Montant${l.t==='libre' && !rev ? '<input class="c-m" disabled placeholder="—" title="Dépense au réel : sans montant prévu">' : `<input class="c-m" type="number" inputmode="decimal" step="any" value="${l.m ?? ''}" ${d} data-f="m" aria-label="Montant">`}</label>
+    <label class="fe">${l.poche && !rev && l.t!=='epargne' ? 'Montant prévisionnel (budget du mois de la provision)' : 'Montant prévisionnel'}${l.t==='libre' && !rev ? '<input class="c-m" disabled placeholder="—" title="Dépense au réel : sans montant prévu">' : `<input class="c-m" type="number" inputmode="decimal" step="any" value="${l.m ?? ''}" ${d} data-f="m" aria-label="Montant">`}</label>
     <div class="fe">Fréquence / fin${rev ? `<span class="c-f ff"><select ${d} data-f="f" aria-label="Fréquence"><option value="mois" ${l.f!=='an'?'selected':''}>/ mois</option><option value="an" ${l.f==='an'?'selected':''}>/ an</option></select>${l.f==='an' ? `<select ${d} data-f="mois" aria-label="Mois de versement" title="Mois de versement : la prime n'est prévue que ce mois-là (÷ 12 = étalée sur l'année)"><option value="">÷ 12</option>${MOIS.map((x,j)=>`<option value="${j+1}" ${Number(l.mois)===j+1?'selected':''}>${x}</option>`).join('')}</select>` : ''}</span>`
           : `<input class="c-f" type="date" value="${esc(l.fin||'')}" ${d} data-f="fin" aria-label="Date de fin (facultatif)" title="Date de fin (facultatif)">`}</div>
     <div class="fe">Codes NOM${celluleCodes(k,i,l)}</div>
@@ -1777,11 +1793,11 @@ const partieLigne = l => PARTIES[l.part] ? l.part : partieDefaut(l);
 // « Type de mouvement » : un seul choix qui fixe le sens (revenu / dépense), le type de calcul et la partie du budget
 const TM_REV = {alloc:'Allocations', prime:'Primes', exc:'Rentrée exceptionnelle', sal:'Salaires'};
 const TM_DEP = {bf:['Besoins fixes','fixe','fixes'], eb:['Envies bloquées','fixe','ajust'], ea:['Envies ajustables','fixe','impr'],
-  bi:['Besoin imprévu','fixe','impv'], ei:['Envie imprévue','fixe','impv'], ep:['Épargne','epargne','ajust'], pv:['Provision','env','ajust']};
+  bi:['Besoin imprévu','fixe','impv'], ei:['Envie imprévue','fixe','impv'], ep:['Épargne','epargne','ajust']};
 const tmDe = (k, l) => { const t = sansAccent((l.g||'')+' '+(l.nom||''));
   if(k==='revenus') return 'rev:'+(TM_REV[l.rt] ? l.rt : /prime/.test(t) ? 'prime' : /exception/.test(t) ? 'exc' : /allocation/.test(t) ? 'alloc' : 'sal');
-  if(TM_DEP[l.tm] && !(l.tm==='ep' && l.t!=='epargne') && !(l.tm==='pv' && l.t!=='env')) return 'dep:'+l.tm;
-  return l.t==='epargne' ? 'dep:ep' : l.t==='env' ? 'dep:pv' : 'dep:'+({fixes:'bf', ajust:'eb', impr:'ea', impv:'bi'}[partieLigne(l)] || 'bf'); };
+  if(TM_DEP[l.tm] && !(l.tm==='ep' && l.t!=='epargne')) return 'dep:'+l.tm;
+  return l.t==='epargne' ? 'dep:ep' : 'dep:'+({fixes:'bf', ajust:'eb', impr:'ea', impv:'bi'}[partieLigne(l)] || 'bf'); };
 const libelleTM = (k, l) => { const [s, c] = tmDe(k, l).split(':'); return s==='rev' ? TM_REV[c] : TM_DEP[c][0]; };
 const optionsTM = (k, l) => { const v = tmDe(k, l);
   return `<optgroup label="Revenus">${Object.entries(TM_REV).sort((a,b)=>a[1].localeCompare(b[1],'fr')).map(([c,t])=>`<option value="rev:${c}" ${v==='rev:'+c?'selected':''}>${t}</option>`).join('')}</optgroup>`
@@ -2171,8 +2187,8 @@ $('view').addEventListener('change', e=>{
       if(v==='+g'){ CFG.groupes ||= {}; CFG.groupes[k] ||= []; if(!CFG.groupes[k].includes(n)) CFG.groupes[k].push(n); v = 'g:'+n; }
       else { const np = {id:nouvelId(), nom:n, emo:'💰', coul:COULEURS[CFG.poches.length%COULEURS.length], initial:0, depuis:iso(new Date().getFullYear(), new Date().getMonth(), 1)}; CFG.poches.push(np); v = 'p:'+np.id; }
     }
-    if(v.startsWith('p:')){ l.poche = v.slice(2); if((l.t==='fixe' || l.t==='credit') && !l.m) l.t = 'env'; }
-    else { delete l.poche; l.g = v.slice(2); }
+    if(v.startsWith('p:')){ l.poche = v.slice(2); if(l.t!=='epargne'){ if(l.t==='libre') l.m = 0; l.t = 'env'; } }
+    else { delete l.poche; l.g = v.slice(2); if(l.t==='env') l.t = 'fixe'; }
     enregistrer(); renderGardeFocus(); return;
   }
   if(t.dataset.f==='sg'){ let v = t.value; if(v==='+'){ v = (prompt('Pour qui ? (nom de la personne)') || '').trim(); if(!v){ renderGardeFocus(); return; } }
@@ -2181,7 +2197,7 @@ $('view').addEventListener('change', e=>{
     const [sv, c] = t.value.split(':'), kk = sv==='rev' ? 'revenus' : 'depenses';
     const appliquer = n => { if(kk==='revenus'){ n.rt = c; return; } const x = TM_DEP[c]; if(!x) return;
       n.tm = c; n.part = x[2];
-      if(n.t==='libre' && n.poche && x[1]==='fixe') return;        // dépense au réel d'une provision : reste au réel
+      if(n.poche && CFG.poches.some(p=>p.id===n.poche) && x[1]==='fixe'){ n.t = 'env'; return; }   // ligne d'une provision : montant = budget du mois
       n.t = c==='bf' && n.t==='credit' ? 'credit' : x[1]; };
     if(kk===k){ appliquer(l); enregistrer(); renderGardeFocus(); return; }
     const n = {...l}, ancien = k+'|'+l.id; budget()[k].splice(+t.dataset.i, 1);
