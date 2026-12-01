@@ -378,6 +378,9 @@ svg .hit{cursor:pointer} svg [data-tip]{cursor:pointer}
 .tendStats{display:flex;justify-content:space-between;gap:12px;margin-top:10px} .tendStats div{display:flex;flex-direction:column} .tendStats div:last-child{text-align:right}
 .tendStats b{font-size:22px;font-weight:600;color:var(--ink)} .tendStats b.neg{color:var(--warn)} .tendStats span{font-size:14px;color:var(--ink2)}
 
+/* v2.49 : consultation seule (iPhone, iPad) */
+body.lecture #navSettings, body.lecture #navUser, body.lecture [data-cedit], body.lecture .radd, body.lecture [data-preg], body.lecture #addPoche,
+body.lecture [data-edit], body.lecture [data-pedit], body.lecture [data-couvrir], body.lecture [data-bmedit], body.lecture #openSettings, body.lecture #goProfil{display:none!important}
 /* v2.46 : cartes provisions — Prévu et Dépensé mis en avant, états dépassement */
 .provs .env .l.kpi{font-size:13px!important} .provs .env .l.kpi b{font-size:16px;font-weight:800}
 .provs .env .l b.neg{color:var(--warn)!important} .provs .env .l b.pos{color:var(--ok)!important}
@@ -528,13 +531,15 @@ button.pri{background:var(--pri);border-color:var(--pri);color:#fff} button.pri:
       <textarea id="cfgText" rows="3" style="margin-top:8px" placeholder="Colle ici les réglages copiés"></textarea>
       <div class="acts" style="margin-top:6px"><button id="importCfg">Importer</button></div>
     </div>
-    <div class="ed"><h4>Synchronisation du foyer</h4>
+    <div class="ed" id="blocFoyer" hidden><h4>Synchronisation du foyer</h4>
       <p class="muted" style="margin-top:0">Partage automatique entre vos appareils (PC, iPhone, iPad) des comptes, catégories, cibles, codes, classements et poches. Tout est chiffré sur l'appareil avec le code foyer ; le jeton et le prénom ne sont jamais partagés.</p>
       <input type="password" id="foyerCode" autocomplete="off" placeholder="Code foyer : la même phrase sur chaque appareil">
       <div class="acts" style="margin-top:6px"><button class="pri" id="foyerOn">Activer</button><button id="foyerOff">Désactiver sur cet appareil</button></div>
       <p class="muted" id="foyerEtat" style="margin-bottom:0"></p>
-      <div class="acts" style="margin-top:8px"><select id="sauvListe" style="flex:1;min-width:0"></select><button id="sauvRest">Restaurer</button></div>
-      <p class="muted" style="margin:4px 0 0">Sauvegardes automatiques de cet appareil, faites avant chaque mise à jour venue du foyer. Restaurer les renvoie aussi au foyer.</p>
+    </div>
+    <div class="ed"><h4>Sauvegardes</h4>
+      <div class="acts" style="margin-top:4px"><select id="sauvListe" style="flex:1;min-width:0"></select><button id="sauvRest">Restaurer</button></div>
+      <p class="muted" style="margin:4px 0 0">Sauvegardes automatiques de cet appareil (📌 : avant une mise à jour des données).</p>
     </div>
     <div class="acts">
       <button id="closeSettings">Fermer</button>
@@ -557,7 +562,11 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '2.48';
+const VERSION = '2.49';
+// L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
+const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
+document.body.classList.toggle('lecture', LECTURE_SEULE);
+const SYNC_ACTIF = false;   // synchronisation entre appareils désactivée (PC seul) ; le code reste en place
 const LOGO = document.querySelector('link[rel="icon"]').href;
 const sansAccent = t => String(t ?? '').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const setStatus = t => { document.getElementById('status').textContent = t || ''; };
@@ -620,7 +629,7 @@ function noterChangements(){
   garderDirty(); prendreSnap();
 }
 let GEN = 0;
-const enregistrer = () => { const s = partage(); GEN++;
+const enregistrer = () => { if(LECTURE_SEULE) return; const s = partage(); GEN++;
   if(signature && s!==signature){ noterChangements(); planifierEnvoi(); } else if(!SNAP) prendreSnap();
   signature = s; return save(K_CFG, CFG); };
 
@@ -1673,7 +1682,7 @@ function majTotauxCats(L = lignesCats()){
 const empreinteAdmin = async code => { const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('pocket-money/admin/' + code.trim()));
   return [...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,'0')).join(''); };
 const adminLocal = () => { try{ return localStorage.getItem('budget.admin') || ''; }catch(e){ return ''; } };
-const estAdmin = () => !CFG.adminHash || adminLocal()===CFG.adminHash;
+const estAdmin = () => !LECTURE_SEULE && (!CFG.adminHash || adminLocal()===CFG.adminHash);
 function carteAdmin(){
   if(!CFG.adminHash) return `<section class="card"><h2>Administrateur</h2>
     <p class="hint">Aucun code administrateur : tous les appareils peuvent modifier le prévisionnel. Définis un code pour réserver les modifications à cet appareil (et à ceux où tu le saisiras).</p>
@@ -1743,7 +1752,7 @@ function render(){
   const now = new Date(), dm = new Date(now.getFullYear(), now.getMonth()-MOIS_SEL, 1);
   $('mLabel').textContent = MOIS_LONG[dm.getMonth()] + ' ' + dm.getFullYear();
   $('mNext').disabled = MOIS_SEL<=0;
-  $('hello').innerHTML = `Bonjour${CFG.prenom ? ' '+esc(CFG.prenom) : ''},<span class="ver"><img src="${LOGO}" alt="">Pocket-Money v${VERSION}</span><small>${CACHE && CACHE.lastSync ? 'mis à jour le '+new Date(CACHE.lastSync).toLocaleDateString('fr-FR')+' à '+new Date(CACHE.lastSync).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}) : 'pas encore synchronisé'}</small>`;
+  $('hello').innerHTML = `Bonjour${CFG.prenom ? ' '+esc(CFG.prenom) : ''},<span class="ver"><img src="${LOGO}" alt="">Pocket-Money v${VERSION}</span><small>${CACHE && CACHE.lastSync ? 'mis à jour le '+new Date(CACHE.lastSync).toLocaleDateString('fr-FR')+' à '+new Date(CACHE.lastSync).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}) : 'pas encore synchronisé'}${LECTURE_SEULE ? ' · consultation seule (modifications sur le PC)' : ''}</small>`;
   { const av = $('goProfil').innerHTML; $('navUser').innerHTML = `<span class="avatar">${av}</span><span class="nu">${$('hello').innerHTML}</span>`; }
   document.querySelectorAll('.tabbar button').forEach(b=>b.setAttribute('aria-selected', b.dataset.tab===ONGLET));
   $('monthBar').hidden = ONGLET==='profil' || ONGLET==='prev';
@@ -2459,6 +2468,7 @@ function appliquerDonnees(d, u){
 }
 let SYNC_EN_COURS = false;
 async function envoyerFoyer(forcer){
+  if(!SYNC_ACTIF || LECTURE_SEULE) return;
   if(!await prepFoyer()) return;
   if(SYNC_EN_COURS){ planifierEnvoi(); return; }
   SYNC_EN_COURS = true; let vol = null;
@@ -2496,11 +2506,12 @@ function appliquerFoyer(o, sansUnion){
   etatFoyer('Synchronisé : réglages du foyer reçus à ' + heure() + '.');
 }
 function planifierEnvoi(){
-  if(!(CFG.foyer||'').trim()) return;
+  if(!SYNC_ACTIF || !(CFG.foyer||'').trim()) return;
   clearTimeout(minuteurEnvoi);
   minuteurEnvoi = setTimeout(()=>{ minuteurEnvoi = null; envoyerFoyer().catch(e=>etatFoyer(e.message)); }, 1500);
 }
 async function tirerFoyer(){
+  if(!SYNC_ACTIF) return;
   if(minuteurEnvoi || document.hidden || SYNC_EN_COURS) return;      // un envoi local est en attente ou en cours
   const el = document.activeElement;                                  // ne pas perturber une saisie en cours
   if(el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && el.id!=='foyerCode') return;
