@@ -420,6 +420,18 @@ svg .hit{cursor:pointer} svg [data-tip]{cursor:pointer}
 .tendStats{display:flex;justify-content:space-between;gap:12px;margin-top:10px} .tendStats div{display:flex;flex-direction:column} .tendStats div:last-child{text-align:right}
 .tendStats b{font-size:22px;font-weight:600;color:var(--ink)} .tendStats b.neg{color:var(--warn)} .tendStats span{font-size:14px;color:var(--ink2)}
 
+/* v2.36 : densité mobile */
+@media (max-width:699px){
+ .app{padding-top:calc(env(safe-area-inset-top) + 26px)!important}
+ .top{border-bottom:0!important;padding-bottom:0!important;margin-bottom:8px!important;row-gap:8px!important}
+ .month{margin:0!important}
+ .grid{gap:8px!important}
+ .card{padding:12px 10px!important} .card h2{padding-bottom:8px!important;margin-bottom:8px!important}
+ .envs{gap:6px!important;align-items:start} .env.card{padding:7px 8px!important;gap:0!important;align-self:stretch;align-content:start!important}
+ .env .e{margin-bottom:2px!important} .env .n{margin-top:1px!important} .envmv{margin-top:2px!important}
+ .card.tend .chart{margin-top:0!important}
+}
+
 /* Thème sombre (v2.34) — inspiré des captures : fond noir, cartes graphite, accent bleu */
 html,body{background:#000}
 .card,.quickstat,.cptc,.preview-card,.sheet,.sheetBox{background:var(--card);border-color:transparent!important;box-shadow:none}
@@ -531,7 +543,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '2.35';
+const VERSION = '2.36';
 const LOGO = document.querySelector('link[rel="icon"]').href;
 const sansAccent = t => String(t ?? '').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const setStatus = t => { document.getElementById('status').textContent = t || ''; };
@@ -552,7 +564,9 @@ const PARTAGE = ['accounts','budget','poches','affect','codesInternes','groupes'
 const partage = () => JSON.stringify(PARTAGE.map(k=>CFG[k] ?? null));
 let signature = '';
 // Suivi des modifications faites SUR CET APPAREIL depuis la dernière synchronisation (clé entière, ou entrées des tables)
-const CLES_TABLE = ['accounts','affect','notes','pq','valide','budgetMois'];
+const CLES_TABLE = ['accounts','affect','notes','pq','valide','budgetMois','poches'];
+const LISTES_ID = ['poches'];   // listes d'objets {id} traitées comme des tables (fusion par identifiant)
+const enTable = (k, v) => LISTES_ID.includes(k) ? Object.fromEntries((Array.isArray(v) ? v : []).filter(x=>x && x.id).map(x=>[x.id, x])) : (v || {});
 let SNAP = null, DIRTY = (()=>{ try{ return JSON.parse(localStorage.getItem('budget.dirty')||'{}'); }catch(e){ return {}; } })();
 const garderDirty = () => { try{ localStorage.setItem('budget.dirty', JSON.stringify(DIRTY)); }catch(e){} };
 const partageObj = () => Object.fromEntries(PARTAGE.map(k=>[k, CFG[k] ?? null]));
@@ -561,7 +575,7 @@ function noterChangements(){
   if(!SNAP) return prendreSnap();
   const d = partageObj();
   PARTAGE.forEach(k=>{ const j = JSON.stringify(d[k]); if(j===SNAP[k]) return;
-    if(CLES_TABLE.includes(k) && DIRTY[k]!==true){ const avant = JSON.parse(SNAP[k]) || {}, apres = d[k] || {}; const l = DIRTY[k] ||= [];
+    if(CLES_TABLE.includes(k) && DIRTY[k]!==true){ const avant = enTable(k, JSON.parse(SNAP[k])), apres = enTable(k, d[k]); const l = DIRTY[k] ||= [];
       new Set([...Object.keys(avant), ...Object.keys(apres)]).forEach(e=>{ if(JSON.stringify(avant[e])!==JSON.stringify(apres[e]) && !l.includes(e)) l.push(e); }); }
     else DIRTY[k] = true; });
   garderDirty(); prendreSnap();
@@ -705,12 +719,26 @@ function ensureIds(){
   B.depenses.forEach(l=>{   // ancien type « dep / vers » → fixe / enveloppe / épargne
     if(!TYPES[l.t]) l.t = l.t==='vers' || GR_EPARGNE.includes(l.g) ? 'epargne' : (l.poche || GR_ENV.includes(l.g) ? 'env' : 'fixe');
   });
-  if(!Array.isArray(CFG.poches) || CFG.poches.some(p=>!p || !p.nom || p.compte!==undefined))
+  if(Array.isArray(CFG.poches)){ CFG.poches = CFG.poches.filter(Boolean); CFG.poches.forEach(p=>{ if(!String(p.nom||'').trim()) p.nom = 'Provision sans nom'; }); }
+  if(!Array.isArray(CFG.poches) || CFG.poches.some(p=>p.compte!==undefined))
     CFG.poches = POCHES_DEFAUT.map(([nom])=>({nom, initial:0, depuis:iso(new Date().getFullYear(), new Date().getMonth(), 1)}));
   CFG.poches.forEach((p,i)=>{ p.id ||= nouvelId();
     const d = POCHES_DEFAUT.find(x=>x[0]===p.nom);
     p.emo ||= d ? d[1] : '💰'; p.coul ||= COULEURS[d ? d[2] : i % COULEURS.length]; });
   CFG.affect ||= {}; CFG.accounts ||= {};
+  if(!CFG.repPoches235){ CFG.repPoches235 = 1; try{
+    const ids = new Set(CFG.poches.map(p=>p.id)), noms = new Set(CFG.poches.map(p=>sansAccent(p.nom).trim()));
+    const vus = new Map();
+    JSON.parse(localStorage.getItem('budget.sauvegardes')||'[]').forEach(sv=>{ let c = sv; try{ c = typeof sv==='string' ? JSON.parse(sv) : (sv.cfg && typeof sv.cfg==='string' ? JSON.parse(sv.cfg) : (sv.cfg || sv.d || sv)); }catch(e){}
+      (c && Array.isArray(c.poches) ? c.poches : []).forEach(p=>{ if(p && p.id && p.nom && !ids.has(p.id) && !noms.has(sansAccent(p.nom).trim()) && !vus.has(p.id)) vus.set(p.id, p); }); });
+    const utiles = [...vus.values()].filter(p=>Object.values(CFG.accounts).some(a=>a && a.poche===p.id) || B.depenses.some(l=>sansAccent(l.g||'').trim()===sansAccent(p.nom).trim()));
+    [['p-secu','Épargne de sécurité','🛟',6],['p-voiture','Voiture','🚗',8]].forEach(([id,nom,emo,ci])=>{
+      if(ids.has(id) || noms.has(sansAccent(nom)) || utiles.some(p=>p.id===id || sansAccent(p.nom)===sansAccent(nom))) return;
+      if(Object.values(CFG.accounts).some(a=>a && a.poche===id) || B.depenses.some(l=>sansAccent(l.g||'').trim()===sansAccent(nom)))
+        utiles.push({id, nom, emo, coul:COULEURS[ci], initial:0, depuis:iso(new Date().getFullYear(), new Date().getMonth(), 1)}); });
+    utiles.forEach(p=>{ CFG.poches.push({...p}); B.depenses.forEach(l=>{ if(!l.poche && sansAccent(l.g||'').trim()===sansAccent(p.nom).trim()) l.poche = p.id; }); });
+    if(utiles.length) setTimeout(()=>{ enregistrer(); render(); const st = document.getElementById('status'); if(st) st.textContent = 'Provisions récupérées depuis les sauvegardes : ' + utiles.map(p=>p.nom).join(', '); }, 1500);
+  }catch(e){} }
   // Fusion groupe / poche : une ligne rattachée à une poche a pour groupe le nom de la poche
   if(!B.migLoisirs){ B.migLoisirs = 1; migrerLoisirs(B); }
   if(!B.migParties){ B.migParties = 1; const a = sansAccent;
@@ -2261,6 +2289,9 @@ function fusionner(R){
     if(r===undefined || r===null){ out[k] = L[k]; return; }          // le foyer ne connaît pas cette donnée : on garde la nôtre
     if(!dk){ out[k] = r; return; }                                     // pas touchée ici : la version du foyer fait foi
     if(dk===true || !CLES_TABLE.includes(k)){ out[k] = L[k]; return; }
+    if(LISTES_ID.includes(k)){ const lm = enTable(k, L[k]), rl = Array.isArray(r) ? r : [];
+      out[k] = [...rl.filter(x=>!(x && dk.includes(x.id) && lm[x.id]===undefined)).map(x=>x && dk.includes(x.id) ? lm[x.id] : x),
+                ...dk.filter(id=>lm[id]!==undefined && !rl.some(x=>x && x.id===id)).map(id=>lm[id])]; return; }
     const res = {...r}, lm = L[k] || {}; dk.forEach(e=>{ if(lm[e]!==undefined) res[e] = lm[e]; else delete res[e]; }); out[k] = res;
   });
   return out;
