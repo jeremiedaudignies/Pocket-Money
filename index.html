@@ -551,7 +551,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '2.37';
+const VERSION = '2.38';
 const LOGO = document.querySelector('link[rel="icon"]').href;
 const sansAccent = t => String(t ?? '').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const setStatus = t => { document.getElementById('status').textContent = t || ''; };
@@ -1046,7 +1046,7 @@ function courbes(fins, series, plafonds=[]){
 }
 // Anneau : part consommée / total, texte central
 // Diagramme circulaire du reste à vivre : parts de dépenses + reste (si positif), sur la base de max(revenus, dépenses)
-const PARTS_RAV = [['Dépenses obligatoires','#bf5af2'],['Dépenses décidées','#3b82f6'],['Dépenses souhaitées','#ff9f0a'],['Reste à vivre','#30d158']];
+const PARTS_RAV = [['Obligatoires','#bf5af2'],['Par choix et bloquées','#3b82f6'],['Par choix et ajustables','#ff9f0a'],['Reste à vivre','#30d158']];
 function camembert(rev, deps, titre){
   const dep = deps.reduce((s,v)=>s+v,0), reste = rev - dep, vals = [...deps, Math.max(0, reste)], tot = Math.max(rev, dep, 1);
   const r = 52, C = 2*Math.PI*r; let pos = 0;
@@ -1272,7 +1272,7 @@ function vueAccueil(M){
             <div><h3>Réalisé</h3>${camembert(M.revReel, dR, 'Réalisé')}${balanceSVG(M.revReel, som(dR), 'Revenus', 'Dépenses')}<div class="bstat num">${etatBalance(M.revReel, som(dR))}</div></div></div>`; })()}
         <table class="rav num"><thead><tr><th></th><th>Prévisionnel</th><th>Réalisé</th></tr></thead><tbody>
           ${(()=>{ const P = partiesDepenses(M), sp = P.reduce((s,x)=>s+(x.prevu||0),0), sr = P.reduce((s,x)=>s+x.reel,0);
-            return [['rev','Revenus',M.revPrevu,M.revReel,1],['dep','Dépenses',sp,sr,0,1],...P.map(x=>['',x.titre.replace('Dépenses ',''),x.prevu,x.reel])]; })().map(([k,t,p,r,pos,sep])=>
+            return [['rev','Revenus',M.revPrevu,M.revReel,1],['dep','Dépenses',sp,sr,0,1],...P.map(x=>['',(t=>t.charAt(0).toUpperCase()+t.slice(1))(x.titre.replace('Dépenses ','')),x.prevu,x.reel])]; })().map(([k,t,p,r,pos,sep])=>
             `<tr class="${sep?'sep':''} ${k?'':'sousl'}"><td>${k ? `<button class="lien" data-typeops="${k}">${t}</button>` : t.charAt(0).toUpperCase()+t.slice(1)}</td><td>${p==null?'<span class="hint">—</span>':eur(p)}</td><td class="${pos?'pos':''}"><b>${eur(r)}</b></td></tr>`).join('')}
           <tr class="tot"><td>Total</td><td class="${restePrevu<0?'neg':''}">${soldeTexte(restePrevu)}</td><td class="${reste<0?'neg':'pos'}"><b>${soldeTexte(reste)}</b></td></tr>
         </tbody></table>
@@ -1564,7 +1564,7 @@ function editeurCat(x){
     <label class="fe">Catégorie<input class="c-nom" value="${esc(l.nom)}" ${d} data-f="nom" aria-label="Nom" placeholder="Nom de la catégorie"></label>
     <label class="fe">Groupe / Provision<select class="c-g" ${d} data-f="gp" aria-label="Groupe ou provision">${optionsGP(k, cleGP(k,l))}</select></label>
     <label class="fe">Pour qui ?<select class="c-sg" ${d} data-f="sg" aria-label="Pour qui ?"><option value="">—</option>${personnes().map(x=>`<option ${x===(l.sg||'').trim()?'selected':''}>${esc(x)}</option>`).join('')}<option value="+">＋ Autre…</option></select></label>
-    <div class="fe">Type${rev ? `<span class="c-t tp"><select ${d} data-f="t" aria-label="Type"><option value="rev" selected>Revenu</option>${Object.entries(TYPES).map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></span>` : `<span class="c-t tp"><select ${d} data-f="t" aria-label="Type"><option value="rev">Revenu</option>${Object.entries(TYPES).map(([v,t])=>`<option value="${v}" ${l.t===v?'selected':''}>${t}</option>`).join('')}</select><select ${d} data-f="part" aria-label="Partie du budget" title="Partie du budget : obligatoire, décidée ou souhaitée">${Object.entries(PARTIES).map(([v,t])=>`<option value="${v}" ${partieLigne(l)===v?'selected':''}>${t}</option>`).join('')}</select></span>`}
+    <div class="fe">Type${rev ? `<span class="c-t tp"><select ${d} data-f="t" aria-label="Type"><option value="rev" selected>Revenu</option>${Object.entries(TYPES).map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></span>` : `<span class="c-t tp"><select ${d} data-f="t" aria-label="Type"><option value="rev">Revenu</option>${Object.entries(TYPES).map(([v,t])=>`<option value="${v}" ${l.t===v?'selected':''}>${t}</option>`).join('')}</select><select ${d} data-f="part" aria-label="Partie du budget" title="Partie du budget : obligatoire, par choix et bloquée, ou par choix et ajustable">${Object.entries(PARTIES).map(([v,t])=>`<option value="${v}" ${partieLigne(l)===v?'selected':''}>${t}</option>`).join('')}</select></span>`}
 </div>
     <label class="fe">Montant${l.t==='libre' && !rev ? '<input class="c-m" disabled placeholder="—" title="Dépense au réel : sans montant prévu">' : `<input class="c-m" type="number" inputmode="decimal" step="any" value="${l.m ?? ''}" ${d} data-f="m" aria-label="Montant">`}</label>
     <div class="fe">Fréquence / fin${rev ? `<span class="c-f ff"><select ${d} data-f="f" aria-label="Fréquence"><option value="mois" ${l.f!=='an'?'selected':''}>/ mois</option><option value="an" ${l.f==='an'?'selected':''}>/ an</option></select>${l.f==='an' ? `<select ${d} data-f="mois" aria-label="Mois de versement" title="Mois de versement : la prime n'est prévue que ce mois-là (÷ 12 = étalée sur l'année)"><option value="">÷ 12</option>${MOIS.map((x,j)=>`<option value="${j+1}" ${Number(l.mois)===j+1?'selected':''}>${x}</option>`).join('')}</select>` : ''}</span>`
@@ -1643,7 +1643,7 @@ function vueCategoriesPoches(){
       <div class="radd haut"><button class="pri" data-addcat="${CF.sens==='revenus'?'revenus':'depenses'}" data-haut="1">＋ Créer une catégorie</button></div>
       <datalist id="dlSG">${sousGroupes.map(g=>`<option value="${esc(g)}">`).join('')}</datalist>
       <div id="catList"></div>
-      <p class="hint">Les lignes barrées sont terminées (date de fin passée) et ne comptent plus. Dans une poche : la « Provision » fixe le budget mensuel, les « Dépenses au réel » le consomment, l'« Épargne » (virements réels) alimente son solde. « Dépense au réel » : sans montant mensuel prévu. Partie du budget : Obligatoire, Décidée ou Souhaitée.</p></section>
+      <p class="hint">Les lignes barrées sont terminées (date de fin passée) et ne comptent plus. Dans une poche : la « Provision » fixe le budget mensuel, les « Dépenses au réel » le consomment, l'« Épargne » (virements réels) alimente son solde. « Dépense au réel » : sans montant mensuel prévu. Partie du budget : Obligatoire, Par choix et bloquée, ou Par choix et ajustable.</p></section>
 `;
 }
 const editeurProvision = i => { const p = CFG.poches[i]; return `<div class="pr"><input class="emo" value="${esc(p.emo)}" maxlength="4" data-pk="${i}" data-f="emo" aria-label="Émoji">
@@ -1706,13 +1706,13 @@ window.addEventListener('scroll', ()=>document.querySelectorAll('.ctip').forEach
 let FEUILLE = null;
 // Répartition des dépenses du mois : pilotables (provisions, épargne et leurs dépenses), imprévues (variables hors provision), fixes (fixes et crédits)
 // Partie d'une ligne de dépense : réglable par ligne (onglet Prévisionnel), sinon déduite du type
-const PARTIES = {fixes:'Obligatoire', ajust:'Décidée', impr:'Souhaitée'};
+const PARTIES = {fixes:'Obligatoire', ajust:'Par choix et bloquée', impr:'Par choix et ajustable'};
 const partieDefaut = l => (l.t==='fixe' || l.t==='credit') ? 'fixes' : (l.t==='libre' && !CFG.poches.some(p=>p.id===l.poche)) ? 'impr' : 'ajust';
 const partieLigne = l => PARTIES[l.part] ? l.part : partieDefaut(l);
 function partiesDepenses(M){
   const partie = c => TYPES[c.type] && c.type!=='rev' ? partieLigne(c.l) : null;
   const prevuC = c => (c.type==='fixe' || c.type==='credit') ? (M.fixes.find(x=>x.c.id===c.id)?.prevu || 0) : (c.type==='env' || c.type==='epargne') ? parMois(c.l) : 0;
-  const P = {fixes:{titre:'Dépenses obligatoires', groupes:new Map()}, ajust:{titre:'Dépenses décidées', groupes:new Map()}, impr:{titre:'Dépenses souhaitées', groupes:new Map()}};
+  const P = {fixes:{titre:'Dépenses obligatoires', groupes:new Map()}, ajust:{titre:'Dépenses par choix et bloquées', groupes:new Map()}, impr:{titre:'Dépenses par choix et ajustables', groupes:new Map()}};
   Object.values(M.catById).forEach(c=>{ const pt = partie(c); if(!pt) return;
     const ops = M.mvts.filter(o=>o.cat===c.id && o.r[1]>=M.A && o.r[1]<=M.B).sort((a,b)=>b.r[1].localeCompare(a.r[1]));
     const pv = prevuC(c), r = ops.reduce((s,o)=>s-o.r[2],0); if(!pv && !ops.length) return;
