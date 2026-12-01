@@ -586,7 +586,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '2.43';
+const VERSION = '2.44';
 const LOGO = document.querySelector('link[rel="icon"]').href;
 const sansAccent = t => String(t ?? '').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const setStatus = t => { document.getElementById('status').textContent = t || ''; };
@@ -789,22 +789,10 @@ function ensureIds(){
     B.depenses.forEach(l=>{ const po = CFG.poches.find(p=>p.id===l.poche), t = a([l.nom, l.g, po && po.nom].filter(Boolean).join(' '));
       if(/impot|retraite|\bper\b|assurance vie|essence|carburant|voiture/.test(t) && !/assurance voiture|pret voiture/.test(t) || /provision voiture/.test(t)) l.part = 'fixes';
       else if(/credits? en cours|imprevu/.test(t) || (['env','epargne','libre'].includes(l.t) && /loisir|vacance|travaux/.test(t))) l.part = 'ajust'; }); }
-  if(!B.migFusionProv242){ B.migFusionProv242 = 1; try{ sauvegarder('avant fusion des lignes Provision'); }catch(e){}
-    const aCodes = l => String(l.cle||'').split(',').some(c=>c.trim()) || (l.reglesMontant||[]).length;
-    CFG.poches.forEach(po=>{
-      const L = B.depenses.filter(l=>l.poche===po.id && l.t!=='epargne');
-      const prov = L.filter(l=>l.t==='env' && (!aCodes(l) || /^provisions?\b/.test(sansAccent(l.nom||'')))), cibles = L.filter(l=>!prov.includes(l));
-      if(prov.length && cibles.length===1){
-        const c = cibles[0], ids = new Set(prov.map(l=>l.id));
-        c.m = prov.reduce((s,l)=>s+(Number(l.m)||0)/(l.f==='an'?12:1),0); delete c.f; delete c.tm;
-        if(!c.fin && prov.every(l=>l.fin)) c.fin = prov.map(l=>l.fin).sort().pop();
-        Object.keys(CFG.budgetMois||{}).forEach(ym=>{ const o = CFG.budgetMois[ym]; if(!o || !prov.some(l=>o[l.id]!==undefined)) return;
-          const n = {...o}; n[c.id] = prov.reduce((s,l)=>s+(o[l.id]!==undefined ? Number(o[l.id])||0 : (Number(l.m)||0)),0); prov.forEach(l=>delete n[l.id]); CFG.budgetMois[ym] = n; });
-        Object.keys(CFG.affect||{}).forEach(rid=>{ if(ids.has(CFG.affect[rid])) CFG.affect[rid] = c.id; });
-        B.depenses = B.depenses.filter(l=>!ids.has(l.id));
-      }
-      B.depenses.forEach(l=>{ if(l.poche!==po.id || l.t==='epargne' || l.t==='env') return; if(l.t==='libre') l.m = 0; l.t = 'env'; delete l.tm; });
-    }); }
+  if(!B.migFusionProv242){ B.migFusionProv242 = 1; B.migFusionProv244 = 1; try{ sauvegarder('avant fusion des lignes Provision', true); }catch(e){}
+    const r = fusionProvisions({depenses:B.depenses, budgetMois:CFG.budgetMois||{}, affect:CFG.affect||{}}, CFG.poches, false);
+    B.depenses = r.depenses; CFG.budgetMois = r.budgetMois; CFG.affect = r.affect; }
+  if(!CFG.rep243){ CFG.rep243 = 1; try{ reparerFusion243(B); }catch(e){ console.warn('réparation', e); } }
   if(!B.migImprevu241){ B.migImprevu241 = 1; CFG.groupes ||= {}; CFG.groupes.depenses ||= [];
     if(!CFG.groupes.depenses.includes('Besoins imprévus')) CFG.groupes.depenses.push('Besoins imprévus');
     B.depenses.forEach(l=>{ if(!l.poche && /imprevu/.test(sansAccent(l.nom||''))){ l.g = 'Besoins imprévus'; l.part = 'impv'; l.tm = 'bi'; if(l.t==='libre' && Number(l.m)) l.t = 'fixe'; } }); }
@@ -865,6 +853,81 @@ function fusionnerParPersonne(B){
     g.cle = codes.join(', '); g.sg = '';
   });
   B.depenses = B.depenses.filter(l=>!retirer.has(l.id));
+}
+// Fusion des lignes « Provision … » d'une provision (une ligne par sous-catégorie, montant = budget du mois).
+// v243 = true rejoue l'ancienne version défectueuse (v2.43), uniquement pour calculer la réparation.
+function fusionProvisions(src, poches, v243){
+  const cl = x => JSON.parse(JSON.stringify(x||{})), dep = cl(src.depenses||[]), bm = cl(src.budgetMois), aff = cl(src.affect);
+  const div = l => l.f==='an' ? 12 : 1, aCodes = l => String(l.cle||'').split(',').some(c=>c.trim()) || (l.reglesMontant||[]).length;
+  const finieAu = (l, ym) => !!l.fin && l.fin < ym+'-01';
+  let lignes = dep;
+  (poches||[]).forEach(po=>{
+    const L = lignes.filter(l=>l.poche===po.id && l.t!=='epargne');
+    if(v243){   // ---- réplique exacte du code v2.43 ----
+      const prov = L.filter(l=>l.t==='env' && (!aCodes(l) || /^provisions?\b/.test(sansAccent(l.nom||'')))), cibles = L.filter(l=>!prov.includes(l));
+      if(prov.length && cibles.length===1){
+        const c = cibles[0], ids = new Set(prov.map(l=>l.id));
+        c.m = prov.reduce((s,l)=>s+(Number(l.m)||0)/div(l),0); delete c.f; delete c.tm;
+        if(!c.fin && prov.every(l=>l.fin)) c.fin = prov.map(l=>l.fin).sort().pop();
+        Object.keys(bm).forEach(ym=>{ const o = bm[ym]; if(!o || !prov.some(l=>o[l.id]!==undefined)) return;
+          const n = {...o}; n[c.id] = prov.reduce((s,l)=>s+(o[l.id]!==undefined ? Number(o[l.id])||0 : (Number(l.m)||0)),0); prov.forEach(l=>delete n[l.id]); bm[ym] = n; });
+        Object.keys(aff).forEach(rid=>{ if(ids.has(aff[rid])) aff[rid] = c.id; });
+        lignes = lignes.filter(l=>!ids.has(l.id));
+      }
+      lignes.forEach(l=>{ if(l.poche!==po.id || l.t==='epargne' || l.t==='env') return; if(l.t==='libre') l.m = 0; l.t = 'env'; delete l.tm; });
+      return;
+    }
+    // ---- version corrigée ----
+    const prov = L.filter(l=>l.t==='env' && /^provisions?\b/.test(sansAccent(l.nom||''))), autres = L.filter(l=>!prov.includes(l));
+    const c = autres.length===1 ? autres[0] : null;
+    if(prov.length && c && (c.t==='libre' || (c.t==='env' && !Number(c.m)))){
+      const ids = new Set(prov.map(l=>l.id)), actives = prov.filter(l=>!finie(l));
+      c.part ||= prov[0].part; c.m = Math.round(actives.reduce((s,l)=>s+(Number(l.m)||0)/div(l),0)*100)/100; c.t = 'env'; delete c.f; delete c.mois; delete c.tm;
+      const codes = [...new Set([c, ...prov].flatMap(l=>String(l.cle||'').split(',').map(x=>x.trim()).filter(Boolean)))];
+      if(codes.length) c.cle = codes.join(', ');
+      const rm = [c, ...prov].flatMap(l=>l.reglesMontant||[]), vus = new Set();
+      if(rm.length) c.reglesMontant = rm.filter(x=>{ const k = sansAccent(x.code||'')+'|'+x.cts; return !vus.has(k) && vus.add(k); });
+      [c, ...prov].forEach(l=>{ if(l.quiCodes) c.quiCodes = {...(l.quiCodes||{}), ...(c.quiCodes||{})}; });
+      Object.keys(bm).forEach(ym=>{ const o = bm[ym]; if(!o || !prov.some(l=>o[l.id]!==undefined)) return;
+        const n = {...o}; n[c.id] = Math.round(((Number(o[c.id])||0) + prov.reduce((s,l)=>s + (o[l.id]!==undefined ? (Number(o[l.id])||0)/div(l) : finieAu(l, ym) ? 0 : (Number(l.m)||0)/div(l)),0))*100)/100;
+        prov.forEach(l=>delete n[l.id]); bm[ym] = n; });
+      Object.keys(aff).forEach(rid=>{ if(ids.has(aff[rid])) aff[rid] = c.id; });
+      lignes = lignes.filter(l=>!ids.has(l.id));
+    }
+    // les autres lignes de la provision deviennent des sous-catégories budgétées (partie conservée)
+    lignes.forEach(l=>{ if(l.poche!==po.id || l.t==='epargne' || l.t==='env') return; l.part ||= partieDefaut(l); if(l.t==='libre') l.m = 0; l.t = 'env'; delete l.tm; });
+  });
+  return {depenses:lignes, budgetMois:bm, affect:aff};
+}
+// Réparation (une fois par appareil) des données abîmées par la fusion v2.43, à partir de la sauvegarde « avant fusion »
+function reparerFusion243(B){
+  const bk = sauvegardes().find(x=>x.raison==='avant fusion des lignes Provision'); if(!bk || !bk.d || !bk.d.budget) return;
+  const d0 = {depenses:bk.d.budget.depenses||[], budgetMois:bk.d.budgetMois||{}, affect:bk.d.affect||{}}, po = bk.d.poches || CFG.poches;
+  const F = fusionProvisions(d0, po, true), K = fusionProvisions(d0, po, false);
+  const eq = (a, b) => JSON.stringify(a ?? null)===JSON.stringify(b ?? null), byId = L => Object.fromEntries(L.map(l=>[l.id, l]));
+  const fI = byId(F.depenses), kI = byId(K.depenses), d0I = byId(d0.depenses), ch = {budget:0, bm:new Set(), aff:new Set()}, noms = new Set();
+  const CH = ['m','t','cle','reglesMontant','quiCodes','fin','f','mois','part','tm'];
+  Object.keys(d0I).forEach(id=>{
+    const f = fI[id], k = kI[id], i = B.depenses.findIndex(l=>l.id===id), cur = i>=0 ? B.depenses[i] : null;
+    if(f && k && cur) CH.forEach(c=>{ if(eq(cur[c], f[c]) && !eq(k[c], f[c])){ if(k[c]===undefined) delete cur[c]; else cur[c] = JSON.parse(JSON.stringify(k[c])); ch.budget++; noms.add(cur.nom||id); } });
+    else if(!f && k && !cur){ B.depenses.push(JSON.parse(JSON.stringify(k))); ch.budget++; noms.add(k.nom||id); }
+  });
+  CFG.budgetMois ||= {};
+  new Set([...Object.keys(F.budgetMois), ...Object.keys(K.budgetMois)]).forEach(ym=>{
+    const f = F.budgetMois[ym]||{}, k = K.budgetMois[ym]||{}, cur = {...(CFG.budgetMois[ym]||{})}; let touche = false;
+    new Set([...Object.keys(f), ...Object.keys(k)]).forEach(id=>{ if(eq(cur[id], f[id]) && !eq(k[id], f[id])){ if(k[id]===undefined) delete cur[id]; else cur[id] = k[id]; touche = true; } });
+    if(touche){ CFG.budgetMois[ym] = cur; ch.bm.add(ym); } });
+  CFG.affect ||= {};
+  new Set([...Object.keys(F.affect), ...Object.keys(K.affect)]).forEach(rid=>{ if(eq(CFG.affect[rid], F.affect[rid]) && !eq(K.affect[rid], F.affect[rid])){ if(K.affect[rid]===undefined) delete CFG.affect[rid]; else CFG.affect[rid] = K.affect[rid]; ch.aff.add(rid); } });
+  // empreintes « f:… » des mêmes mouvements (créées après la sauvegarde) : même correction
+  [...ch.aff].forEach(rid=>{ const e = empreinte(CACHE?.records?.[rid]); if(e && CFG.affect[e]!==undefined && CFG.affect[e]!==CFG.affect[rid] && eq(CFG.affect[e], F.affect[rid])){ CFG.affect[e] = CFG.affect[rid]; ch.aff.add(e); } });
+  if(!ch.budget && !ch.bm.size && !ch.aff.size) return;
+  setTimeout(()=>{   // les données réparées partent au foyer
+    DIRTY.budget = true;
+    [['budgetMois', ch.bm], ['affect', ch.aff]].forEach(([k, set])=>{ if(!set.size || DIRTY[k]===true) return; DIRTY[k] = [...new Set([...(DIRTY[k]||[]), ...set])]; });
+    garderDirty(); save(K_CFG, CFG); if(typeof planifierEnvoi==='function') planifierEnvoi();
+    const st = document.getElementById('status'); if(st){ st.hidden = false; st.textContent = 'Provisions réparées après la mise à jour v2.43 : ' + [...noms].join(', ') + '. Vérifie les montants prévus.'; }
+  }, 1200);
 }
 // Une seule catégorie carburant : provisions additionnées, dépenses regroupées (codes réunis, classements manuels repris)
 function fusionnerCarburant(B){
@@ -960,8 +1023,9 @@ function relierEmpreintes(recs){
 let SOURCE = {};
 const texteOp = r => sansAccent((r[5]||'')+' '+(r[6]||'')).replace(/\s+/g,' ');
 const normCode = c => sansAccent(c||'').replace(/\s+/g,' ').trim();
+let CAT_IDS = null;   // identifiants des catégories existantes (recalculé à chaque modèle)
 function classer(id, r){
-  const m = CFG.affect[id]; if(m){ SOURCE[id] = {type:'manuel'}; return m; }
+  const m = CFG.affect[id]; if(m && (!CAT_IDS || CAT_IDS.has(m) || m===INTERNE || m===PRELCARTE || m===DOUBLON)){ SOURCE[id] = {type:'manuel'}; return m; }
   if(AUTO[id]===DOUBLON){ SOURCE[id] = {type:'auto'}; return DOUBLON; }
   const texte = texteOp(r);
   // 1) code + montant exact (montant récurrent) : prioritaire, reprend le « pour qui » et le commentaire
@@ -998,6 +1062,7 @@ function modele(){
   const recsSuivis = recs.filter(([,r])=>suivis.has(r[0]));
   AUTO = detecterAuto(recsSuivis, roleDuCompte);
   QUI_REGLE = {}; NOTE_REGLE = {}; SOURCE = {}; REGLES_MT = null; relierEmpreintes(recsSuivis);
+  CAT_IDS = new Set(categories().map(c=>c.id));
   const mvts = recsSuivis.map(([id,r])=>({id, r, cat: classer(id, r)}));
   const debut = k => iso(y, m-k, 1), fin = k => k ? iso(y, m-k+1, 0) : today;
   const A = debut(MOIS_SEL), B = fin(MOIS_SEL);
@@ -2106,7 +2171,8 @@ $('view').addEventListener('click', e=>{
     return; }
   else if(t.dataset.cedit){ CAT_EDIT = t.dataset.cedit; dessinerCats(); return; }
   else if(t.dataset.cfermer){ CAT_EDIT = null; dessinerCats(); return; }
-  else if(t.dataset.del){ if(!confirm('Supprimer cette catégorie ?')) return; budget()[t.dataset.del].splice(+t.dataset.i,1); CAT_EDIT = null; }
+  else if(t.dataset.del){ const lx = budget()[t.dataset.del][+t.dataset.i], nm = lx ? Object.values(CFG.affect||{}).filter(v=>v===lx.id).length : 0;
+    if(!confirm('Supprimer cette catégorie ?' + (nm ? `\n${nm} mouvement(s) classé(s) à la main dans cette catégorie redeviendront « à classer ».` : ''))) return; budget()[t.dataset.del].splice(+t.dataset.i,1); CAT_EDIT = null; }
   else return;
   enregistrer(); render();
 });
@@ -2444,11 +2510,14 @@ function fusionner(R){
 // Sauvegardes locales des réglages partagés (avant chaque changement venu du foyer)
 const K_SAUV = 'budget.sauvegardes';
 const sauvegardes = () => { try{ return JSON.parse(localStorage.getItem(K_SAUV)||'[]'); }catch(e){ return []; } };
-function sauvegarder(raison){
+function sauvegarder(raison, epingle){
   const l = sauvegardes(), d = partageObj(), j = JSON.stringify(d);
-  if(l.length && JSON.stringify(l[0].d)===j) return;
-  l.unshift({t:Date.now(), raison, d}); while(l.length>8) l.pop();
-  for(;;){ try{ localStorage.setItem(K_SAUV, JSON.stringify(l)); break; }catch(e){ if(l.length<=1) break; l.pop(); } }
+  if(!epingle && l.length && JSON.stringify(l[0].d)===j) return;
+  l.unshift({t:Date.now(), raison, d, ...(epingle ? {pin:1} : {})});
+  const retirer = () => { for(let i=l.length-1; i>=0; i--) if(!l[i].pin){ l.splice(i,1); return true; } return false; };
+  while(l.filter(x=>!x.pin).length>8) retirer();
+  while(l.filter(x=>x.pin).length>3){ const i = l.map(x=>!!x.pin).lastIndexOf(true); l.splice(i,1); }
+  for(;;){ try{ localStorage.setItem(K_SAUV, JSON.stringify(l)); break; }catch(e){ if(l.length<=1 || !retirer()) break; } }
   majListeSauvegardes();
 }
 function appliquerDonnees(d, u){
@@ -2512,7 +2581,7 @@ $('foyerOn').addEventListener('click', async ()=>{
 });
 function majListeSauvegardes(){
   const el = $('sauvListe'); if(!el) return; const l = sauvegardes();
-  el.innerHTML = l.length ? l.map((x,i)=>`<option value="${i}">${new Date(x.t).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})} · ${Object.keys(x.d.affect||{}).filter(k=>!k.startsWith('f:')).length} classements · ${Object.keys(x.d.valide||{}).filter(k=>!k.startsWith('f:')).length} validations</option>`).join('')
+  el.innerHTML = l.length ? l.map((x,i)=>`<option value="${i}">${x.pin?'📌 ':''}${new Date(x.t).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})} · ${esc(x.raison||'')} · ${Object.keys(x.d.affect||{}).filter(k=>!k.startsWith('f:')).length} classements · ${Object.keys(x.d.valide||{}).filter(k=>!k.startsWith('f:')).length} validations</option>`).join('')
     : '<option value="">Aucune sauvegarde pour l\'instant</option>';
 }
 $('sauvRest').addEventListener('click', ()=>{
