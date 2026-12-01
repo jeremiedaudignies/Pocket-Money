@@ -557,7 +557,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '2.47';
+const VERSION = '2.48';
 const LOGO = document.querySelector('link[rel="icon"]').href;
 const sansAccent = t => String(t ?? '').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const setStatus = t => { document.getElementById('status').textContent = t || ''; };
@@ -821,8 +821,9 @@ function ensureIds(){
   if(!B.migFusionProv242){ B.migFusionProv242 = 1; B.migFusionProv244 = 1; try{ sauvegarder('avant fusion des lignes Provision', true); }catch(e){}
     const r = fusionProvisions({depenses:B.depenses, budgetMois:CFG.budgetMois||{}, affect:CFG.affect||{}}, CFG.poches, false);
     B.depenses = r.depenses; CFG.budgetMois = r.budgetMois; CFG.affect = r.affect; }
-  figerMois();
   if(!CFG.rep243){ CFG.rep243 = 1; try{ reparerFusion243(B); }catch(e){ console.warn('réparation', e); } }
+  if(!B.migRefige247){ B.migRefige247 = 1; if(CFG.prevFige) Object.keys(CFG.prevFige).forEach(ym=>{ delete CFG.prevFige[ym]; }); }   // v2.46 a pu figer avant la réparation : on refige
+  figerMois();
   if(!B.migImprevu241){ B.migImprevu241 = 1; CFG.groupes ||= {}; CFG.groupes.depenses ||= [];
     if(!CFG.groupes.depenses.includes('Besoins imprévus')) CFG.groupes.depenses.push('Besoins imprévus');
     B.depenses.forEach(l=>{ if(!l.poche && /imprevu/.test(sansAccent(l.nom||''))){ l.g = 'Besoins imprévus'; l.part = 'impv'; l.tm = 'bi'; if(l.t==='libre' && Number(l.m)) l.t = 'fixe'; } }); }
