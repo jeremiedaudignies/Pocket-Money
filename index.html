@@ -378,6 +378,17 @@ svg .hit{cursor:pointer} svg [data-tip]{cursor:pointer}
 .tendStats{display:flex;justify-content:space-between;gap:12px;margin-top:10px} .tendStats div{display:flex;flex-direction:column} .tendStats div:last-child{text-align:right}
 .tendStats b{font-size:22px;font-weight:600;color:var(--ink)} .tendStats b.neg{color:var(--warn)} .tendStats span{font-size:14px;color:var(--ink2)}
 
+/* v2.50 : graphiques (standard Gemba, charte « graphiques simples ») */
+.gemba{margin-top:4px} .gh{display:flex;align-items:center;gap:10px;flex-wrap:wrap} .gh h3{margin:0;font-size:15px;font-weight:700}
+.gseg{margin-left:auto;display:inline-flex;background:#2c2c2e;border-radius:10px;padding:2px}
+.gseg button{background:none;border:0;padding:5px 10px;font-size:12px;border-radius:8px;color:#aeaeb2;min-height:0} .gseg button[aria-pressed=true]{background:#636366;color:#fff} .gseg button:disabled{opacity:.45;cursor:not-allowed}
+.gq{margin:4px 0 6px;font-size:13px;color:#d1d1d6} .gnote{margin:6px 0 0;font-size:11.5px;color:#aeaeb2;line-height:1.45}
+.gsvg{width:100%;height:auto;display:block;overflow:visible} .gsvg .bm:hover{fill:rgba(86,180,233,.08)}
+.leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:#d1d1d6;margin-top:6px} .leg i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.leg i.creux{background:#1c1c1e;border:2px solid #56B4E9;width:9px;height:9px} .leg i.tiret{width:16px;height:0;border-radius:0;border-top:2px dashed #d1d1d6;vertical-align:3px} .leg i.tiret.blanc{border-top-color:#f5f5f7;border-top-style:dotted} .leg i.tiret.bleu{border-top-color:#56B4E9}
+.balG{display:grid;gap:6px} .balG .legpie{display:flex!important;flex-wrap:wrap;gap:6px 14px!important;margin:0!important;max-width:none!important;font-size:12px!important} .balbar{max-height:170px} .cmpbar{width:100%;max-width:340px;height:auto;display:block;margin:4px 0}
+.kpiM{display:flex;flex-direction:column;margin:2px 0 4px} .kpiM b{font-size:22px;font-weight:800;color:var(--ink)} .kpiM b.neg{color:var(--warn)} .kpiM span{font-size:12px;color:#aeaeb2}
+.env .l.sec{color:#8e8e93!important;font-size:11px!important} .env .miniC{height:56px!important}
 /* v2.49 : consultation seule (iPhone, iPad) */
 body.lecture #navSettings, body.lecture #navUser, body.lecture [data-cedit], body.lecture .radd, body.lecture [data-preg], body.lecture #addPoche,
 body.lecture [data-edit], body.lecture [data-pedit], body.lecture [data-couvrir], body.lecture [data-bmedit], body.lecture #openSettings, body.lecture #goProfil{display:none!important}
@@ -562,7 +573,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '2.49';
+const VERSION = '2.50';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -1131,8 +1142,7 @@ function modele(){
     const hist = [2,1,0].map(k=>{ const kk = k+MOIS_SEL; return {mois: new Date(y, m-kk, 1).getMonth(), x: somme(idsEnv, debut(kk), fin(kk)), v: somme(idsEp, debut(kk), fin(kk), o=>Math.abs(o.r[2]))}; });
     const comptes = (CACHE?.accounts||[]).filter(ac=>!ac.archived && (CFG.accounts[ac.id]||{}).poche===p.id);
     const dSel = new Date(y, m-MOIS_SEL, 1), prevuMois = env.filter(c=>c.type==='env').reduce((s,c)=>s+prevuLigneMois(c.l, dSel.getMonth()+1, dSel.getFullYear()),0);
-    const evol = {solde: fins.map(f=>comptes.reduce((s,ac)=>s+balAt(ac, f.date),0)), dep: fins.map(f=>somme(idsEnv, f.date.slice(0,8)+'01', f.date))};
-    return {p, env, ep, idsEnv, comptes, evol, prevuMois, soldeCompte: comptes.reduce((s,ac)=>s+soldeActuel(ac),0), budget: env.reduce((s,c)=>s+parMois(c.l),0), depense: somme(idsEnv),
+    return {p, env, ep, idsEnv, comptes, prevuMois, soldeCompte: comptes.reduce((s,ac)=>s+soldeActuel(ac),0), budget: env.reduce((s,c)=>s+parMois(c.l),0), depense: somme(idsEnv),
       versCible: ep.reduce((s,c)=>s+parMois(c.l),0), verse: somme(idsEp, A, B, o=>Math.abs(o.r[2])), solde, hist,
       ops: mvts.filter(o=>(idsEnv.has(o.cat)||idsEp.has(o.cat)) && duMois(o)).sort((a,b)=>b.r[1].localeCompare(a.r[1]))};
   });
@@ -1161,7 +1171,7 @@ function modele(){
   // Épargne versée : tous les mouvements de type Épargne du mois (versements vers une poche, PER, assurance vie…)
   const catsEp = cats.filter(c=>c.type==='epargne');
   const epReel = somme(new Set(catsEp.map(c=>c.id))), epPrevu = catsEp.reduce((s,c)=>s+parMois(c.l),0);
-  return {fins, A, B, mob: serie(MOBILISABLE), secu: serie(['securite']), ldd: serie(['ldd']),
+  return {fins, A, B, balAt, accsTous: accs, mob: serie(MOBILISABLE), secu: serie(['securite']), ldd: serie(['ldd']),
     plafSecu: compte('securite').length*PLAFOND.securite, plafLdd: compte('ldd').length*PLAFOND.ldd,
     encours: compte('carte').reduce((s,a)=>s+balAt(a, fins[11].date),0),
     comptesMob: accs.filter(a=>MOBILISABLE.includes(roleDe(a))).map(a=>a.name),
@@ -1178,45 +1188,104 @@ function modele(){
    GRAPHIQUES
    ------------------------------------------------------------------ */
 const fmtK = v => Math.abs(v)>=1000 ? (v/1000).toLocaleString('fr-FR',{maximumFractionDigits:1})+' k€' : Math.round(v)+' €';
-function courbes(fins, series, plafonds=[]){
-  const W=640, H=230, pl=64, pr=12, pt=18, pb=30, n=fins.length;
-  const maxSerie = Math.max(...series.flatMap(s=>s.v), 1);
-  plafonds = plafonds.filter(p=>p.v <= maxSerie*3.5);
-  const vals = [...series.flatMap(s=>s.v), ...plafonds.map(p=>p.v), 0];
-  let mn = Math.min(...vals), mx = Math.max(...vals); if(mx===mn) mx = mn+1;
-  const pad = (mx-mn)*0.06; mn -= mn<0 ? pad : 0; mx += pad;
-  const X = k => pl + (W-pl-pr)*k/(n-1), Y = v => pt + (H-pt-pb)*(1-(v-mn)/(mx-mn));
-  const ticks = [mn<0?mn:0, (mx+(mn<0?mn:0))/2, mx].map(v=>Math.round(v));
-  const gid = 'g'+Math.random().toString(36).slice(2,8);
-  let s = `<svg class="chart" viewBox="0 0 ${W} ${H}" data-y0="${pt}" data-y1="${H-pb}" role="img" aria-label="Évolution mensuelle"><defs>${series.map((se,j)=>`<linearGradient id="${gid}${j}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${se.c}" stop-opacity=".45"/><stop offset="1" stop-color="${se.c}" stop-opacity=".04"/></linearGradient>`).join('')}</defs>`;
-  s += `<rect x="${pl}" y="${pt}" width="${W-pl-pr}" height="${H-pt-pb}" fill="#141416"/>`;
-  fins.forEach((f,k)=>{ s+=`<line x1="${X(k)}" x2="${X(k)}" y1="${pt}" y2="${H-pb}" stroke="#262628"/>`; });
-  ticks.forEach(t=>{ s+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(t)}" y2="${Y(t)}" stroke="#48484a" stroke-dasharray="7 6"/><text x="${pl-8}" y="${Y(t)+5}" font-size="14" fill="#8e8e93" text-anchor="end">${fmtK(t)}</text>`; });
-  s += `<line x1="${pl}" x2="${W-pr}" y1="${H-pb}" y2="${H-pb}" stroke="#48484a"/>`;
-  plafonds.forEach(p=>{ s+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(p.v)}" y2="${Y(p.v)}" stroke="${p.c}" stroke-dasharray="5 4" opacity=".7"/><text x="${W-pr}" y="${Y(p.v)-5}" font-size="14" fill="${p.c}" text-anchor="end">${esc(p.nom)} ${fmtK(p.v)}</text>`; });
-  fins.forEach((f,k)=>{ if(k%2===1) s+=`<text x="${X(k)}" y="${H-8}" font-size="15" fill="#8e8e93" text-anchor="middle">${MOIS[f.mois].replace('.','')}</text>`; });
-  series.forEach((se,j)=>{
-    if(se.fill) s+=`<path d="M${X(0)} ${Y(Math.max(mn,0))} ${se.v.map((v,k)=>'L'+X(k).toFixed(1)+' '+Y(v).toFixed(1)).join(' ')} L${X(n-1)} ${Y(Math.max(mn,0))} Z" fill="url(#${gid}${j})"/>`;
-    s+=`<path d="${se.v.map((v,k)=>(k?'L':'M')+X(k).toFixed(1)+' '+Y(v).toFixed(1)).join(' ')}" fill="none" stroke="${se.c}" stroke-width="${se.w||3}" stroke-linejoin="round" stroke-linecap="round"/>`;
-    s+=`<circle cx="${X(n-1)}" cy="${Y(se.v[n-1])}" r="6" fill="${se.c}" stroke="#1c1c1e" stroke-width="2.5"/>`;
-    s+=se.v.map((v,k)=>`<circle class="hit" cx="${X(k).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="16" fill="transparent" data-tip="${esc((series.length>1?se.nom+' : ':'')+eur2(v)+' – '+new Date(fins[k].date).toLocaleDateString('fr-FR',{timeZone:'UTC'}))}" data-c="${se.c}"/>`).join('');
-  });
-  s += `</svg>`;
-  if(series.length>1) s += `<div class="leg">${series.map(se=>`<span><i style="background:${se.c}"></i>${esc(se.nom)}</span>`).join('')}</div>`;
-  return s;
+/* ------------------------------------------------------------------
+   GRAPHIQUES — standard « Gaby Gemba » : 1 point par mois sur tout l'historique (depuis novembre 2026),
+   mois en cours en point creux exclu des calculs, run chart (médiane) / control chart (XmR : moyenne ± 2,66 × moyenne
+   des étendues mobiles), signaux en orange avec la règle nommée ; titre, question, légende, note (définition, période, source),
+   échelle à partir de zéro, étiquettes de données, palette Okabe-Ito.
+   ------------------------------------------------------------------ */
+const OI = {bleu:'#56B4E9', orange:'#E69F00', vermillon:'#D55E00', rose:'#CC79A7', jaune:'#F0E442', vert:'#009E73'};
+let GMODE = (()=>{ try{ return JSON.parse(localStorage.getItem('budget.gmode')||'{}'); }catch(e){ return {}; } })();
+const nomMoisLong = ym => { const t = MOIS_LONG[Number(ym.slice(5,7))-1]; return t.charAt(0).toUpperCase()+t.slice(1)+' '+ym.slice(0,4); };
+const moisHisto = () => { const out = [], cur = ymCourant(); for(let ym = DEBUT_HISTO; ym <= cur; ym = ymDecale(ym, 1)) out.push(ym); return out; };
+const finMoisYm = ym => { const [a, m] = ym.split('-').map(Number); return iso(a, m, 0); };
+const mediane = a => { const b = [...a].sort((x,y)=>x-y), n = b.length; return n ? (n%2 ? b[(n-1)/2] : (b[n/2-1]+b[n/2])/2) : 0; };
+const R_HORS = 'point hors des limites de contrôle', R_6 = '6 points du même côté de la ligne centrale', R_5 = 'tendance de 5 points';
+function signauxGemba(v, centre, lcs, lci){
+  const r = v.map(()=>[]), aj = (i, t) => { if(!r[i].includes(t)) r[i].push(t); };
+  if(lcs!=null) v.forEach((x,i)=>{ if(x>lcs || x<lci) aj(i, R_HORS); });
+  let run = [], cote = 0;
+  v.forEach((x,i)=>{ const c = x>centre ? 1 : x<centre ? -1 : 0; if(!c){ run = []; cote = 0; return; }
+    if(c===cote) run.push(i); else { run = [i]; cote = c; } if(run.length>=6) run.forEach(j=>aj(j, R_6)); });
+  for(let i = 0; i+4 < v.length; i++){ const t = v.slice(i, i+5);
+    if(t.every((x,k)=>!k || x>t[k-1]) || t.every((x,k)=>!k || x<t[k-1])) for(let j = i; j < i+5; j++) aj(j, R_5); }
+  return r;
 }
+// o = {id, titre, question, points:[{ym, v, prevu?, courant?}], def, source, regles, sens ('depense'|'recette'|'neutre'), mois (mois mis en avant), cliquable, autres:[{nom, c, v:[]}], nomSerie}
+function graphGemba(o){
+  const P = o.points, n = P.length; if(!n) return vide('Pas encore de données.');
+  const etroit = window.innerWidth < 600 && !o.statique, f = etroit ? 1.8 : 1;
+  const comp = P.filter(p=>!p.courant), vc = comp.map(p=>p.v), peutControle = vc.length >= 20, regles = o.regles!==false;
+  let mode = regles ? (GMODE[o.id] || 'run') : null; if(mode==='control' && !peutControle) mode = 'run';
+  const actif = regles && vc.length >= 6;
+  let centre = null, lcs = null, lci = null;
+  if(regles && vc.length){ if(mode==='control'){ centre = vc.reduce((a,b)=>a+b,0)/vc.length; const mr = vc.slice(1).map((x,i)=>Math.abs(x-vc[i])); const mrb = mr.length ? mr.reduce((a,b)=>a+b,0)/mr.length : 0; lcs = centre + 2.66*mrb; lci = Math.max(0, centre - 2.66*mrb); } else centre = mediane(vc); }
+  const sig = actif ? signauxGemba(vc, centre, mode==='control' ? lcs : null, lci) : vc.map(()=>[]);
+  const sigDe = {}; comp.forEach((p,i)=>{ sigDe[p.ym] = sig[i]; });
+  const autres = o.autres || [];
+  const tous = [...P.map(p=>p.v), ...P.map(p=>p.prevu||0), ...autres.flatMap(a=>a.v), lcs||0, centre||0];
+  const mn = Math.min(0, ...tous), mx = Math.max(1, ...tous) * 1.18;
+  const W = 660, H = etroit ? 340 : 250, gl = 62*f, gr = (o.regles!==false ? 96 : 20)*(etroit?1.3:1), gt = 20*f, gb = 30*f;
+  const ix = 22*f, X = i => gl + ix + (n===1 ? (W-gl-gr-2*ix)/2 : (W-gl-gr-2*ix)*i/(n-1)), Y = v => gt + (H-gt-gb)*(1-(v-mn)/(mx-mn));
+  const etiq = [], fs = 12*f, court = v => Math.abs(v)>=10000 ? (Math.round(v/100)/10).toString().replace('.',',')+' k' : new Intl.NumberFormat('fr-FR',{maximumFractionDigits:0}).format(v);
+  let g = `<rect x="${gl}" y="${gt}" width="${W-gl-gr}" height="${H-gt-gb}" fill="#141416"/>`;
+  const pasY = (()=>{ const brut = (mx/1.18 - mn)/3 || 1, e = Math.pow(10, Math.floor(Math.log10(brut))), r = brut/e; return (r<=1?1:r<=2?2:r<=5?5:10)*e; })();
+  const tY = []; for(let t = Math.ceil(mn/pasY)*pasY; t <= mx; t += pasY) tY.push(t);
+  tY.forEach(t=>{ g += `<line x1="${gl}" x2="${W-gr}" y1="${Y(t)}" y2="${Y(t)}" stroke="#3a3a3c" stroke-dasharray="4 6"/><text x="${gl-8}" y="${Y(t)+4*f}" font-size="${fs}" fill="#aeaeb2" text-anchor="end">${court(t)}</text>`; });
+  g += `<line x1="${gl}" x2="${W-gr}" y1="${Y(0)}" y2="${Y(0)}" stroke="#8e8e93"/>`;
+  const pas = Math.max(1, Math.ceil(n / (etroit ? 6 : 9)));
+  P.forEach((p,i)=>{
+    if(o.cliquable) g += `<rect class="bm" data-mois="${p.ym}" x="${X(i)-(W-gl-gr)/Math.max(1,n-1)/2}" y="${gt}" width="${(W-gl-gr)/Math.max(1,n-1)}" height="${H-gt-gb}" fill="${p.ym===o.mois?'rgba(86,180,233,.14)':'transparent'}" style="cursor:pointer"/>`;
+    if((i%pas===0 && n-1-i >= pas) || i===n-1) g += `<text x="${X(i)}" y="${H-8*f}" font-size="${fs}" fill="${p.ym===o.mois?'#f5f5f7':'#aeaeb2'}" font-weight="${p.ym===o.mois?700:400}" text-anchor="middle">${MOIS[Number(p.ym.slice(5,7))-1].replace('.','')}${!etroit && (n > 13 || p.ym.slice(5,7)==='01' || i===0) ? ' '+p.ym.slice(2,4) : ''}</text>`; });
+  const ref = (v, txt, dash, c) => { etiq.push({y:Y(v), txt, c}); return `<line x1="${gl}" x2="${W-gr}" y1="${Y(v)}" y2="${Y(v)}" stroke="${c}" stroke-width="1.6" stroke-dasharray="${dash}"/>`; };
+  if(centre!=null && vc.length) g += ref(centre, (mode==='control'?'Moyenne ':'Médiane ')+court(centre), '8 5', '#d1d1d6');
+  if(mode==='control' && vc.length>1){ g += ref(lcs, 'LCS '+court(lcs), '3 4', '#aeaeb2') + ref(lci, 'LCI '+court(lci), '3 4', '#aeaeb2'); }
+  if(P.some(p=>p.prevu)){ const st = P.map((p,i)=>{ const x0 = X(i)-(n>1?(W-gl-gr)/(n-1)/2:30), x1 = X(i)+(n>1?(W-gl-gr)/(n-1)/2:30); return `M${Math.max(gl,x0)} ${Y(p.prevu||0)} H${Math.min(W-gr,x1)}`; }).join(' ');
+    g += `<path d="${st}" fill="none" stroke="#f5f5f7" stroke-width="2" stroke-dasharray="2 5" stroke-linecap="round"/>`; etiq.push({y:Y(P[n-1].prevu||0), txt:'Prévu', c:'#f5f5f7'}); }
+  // étiquettes des lignes de référence, à droite, écartées si elles se chevauchent
+  etiq.sort((a,b)=>a.y-b.y).forEach((e,i,t)=>{ if(i && e.y - t[i-1].y < 14*f) e.y = t[i-1].y + 14*f; g += `<text x="${W-gr+6}" y="${e.y+4*f}" font-size="${11*f}" fill="${e.c}">${e.txt}</text>`; });
+  autres.forEach(a=>{ g += `<path d="${a.v.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join(' ')}" fill="none" stroke="${a.c}" stroke-width="2.5"/>`; });
+  const lc = P.filter(p=>!p.courant);
+  if(lc.length>1) g += `<path d="${lc.map((p,i)=>(i?'L':'M')+X(P.indexOf(p)).toFixed(1)+' '+Y(p.v).toFixed(1)).join(' ')}" fill="none" stroke="${OI.bleu}" stroke-width="3" stroke-linejoin="round"/>`;
+  const dern = P[n-1]; if(dern.courant && n>1) g += `<path d="M${X(n-2)} ${Y(P[n-2].v)} L${X(n-1)} ${Y(dern.v)}" fill="none" stroke="${OI.bleu}" stroke-width="2" stroke-dasharray="4 4"/>`;
+  P.forEach((p,i)=>{
+    const sg = sigDe[p.ym] || [], dep = o.sens==='depense' && p.prevu && p.v > p.prevu*1.02, c = sg.length ? OI.orange : OI.bleu;
+    g += p.courant ? `<circle cx="${X(i)}" cy="${Y(p.v)}" r="${6*f}" fill="#1c1c1e" stroke="${OI.bleu}" stroke-width="${2.5*f}"/>`
+                   : `<circle cx="${X(i)}" cy="${Y(p.v)}" r="${6*f}" fill="${c}" stroke="#1c1c1e" stroke-width="2"/>`;
+    if((i%pas===0 && n-1-i >= pas) || i===n-1 || (n<=13 && !etroit) || (sigDe[p.ym]||[]).length && n<=13 && !etroit) g += `<text x="${X(i)}" y="${Y(p.v)-11*f}" font-size="${fs}" font-weight="700" fill="${dep ? '#ff8a65' : '#f5f5f7'}" text-anchor="middle">${court(p.v)}${dep?' ▲':''}</text>`;
+    if(!o.statique) g += `<circle class="hit" cx="${X(i)}" cy="${Y(p.v)}" r="${16*f}" fill="transparent" data-c="${c}" data-tip="${esc(nomMoisLong(p.ym)+' : '+eur2(p.v)+(p.prevu?' (prévu '+eur(p.prevu)+(dep?', dépassé':'')+')':'')+(p.courant?' · mois en cours, exclu des calculs':'')+(sg.length?' · Signal : '+sg.join(' ; '):''))}"/>`;
+  });
+  const seg = regles ? `<span class="gseg" role="group" aria-label="Type de graphique"><button type="button" data-gmode="${esc(o.id)}|run" aria-pressed="${mode==='run'}">Run chart</button><button type="button" data-gmode="${esc(o.id)}|control" aria-pressed="${mode==='control'}" ${peutControle?'':`disabled title="Carte de contrôle disponible à partir de 20 mois complets (${vc.length} pour l'instant)"`}>Control chart</button></span>` : '';
+  const leg = `<div class="leg"><span><i style="background:${OI.bleu}"></i>${esc(o.nomSerie || 'Montant du mois')}</span>${P.some(p=>p.courant)?'<span><i class="creux"></i>Mois en cours</span>':''}${P.some(p=>p.prevu)?'<span><i class="tiret blanc"></i>Prévu</span>':''}${centre!=null?`<span><i class="tiret"></i>${mode==='control'?'Moyenne et limites':'Médiane'}</span>`:''}${actif?`<span><i style="background:${OI.orange}"></i>Signal</span>`:''}${autres.map(a=>`<span><i style="background:${a.c}"></i>${esc(a.nom)}</span>`).join('')}</div>`;
+  const note = `<p class="gnote">${o.def ? esc(o.def)+' · ' : ''}Période : ${nomMoisLong(P[0].ym)} → ${nomMoisLong(P[n-1].ym)}${P.some(p=>p.courant)?' (mois en cours en point creux, exclu des calculs)':''}.${regles ? (actif ? ' Signaux en orange : règle nommée au survol.' : ` Règles d'interprétation à partir de 6 mois complets (${vc.length} pour l'instant).`) : ''}${o.source ? ' Source : '+esc(o.source)+'.' : ''}</p>`;
+  return `<div class="gemba"><div class="gh"><h3>${esc(o.titre)}</h3>${o.statique ? '' : seg}</div>${o.question ? `<p class="gq">${esc(o.question)}</p>` : ''}
+    <svg class="gsvg" viewBox="0 0 ${W} ${H}" data-y0="${gt}" data-y1="${H-gb}" role="img" aria-label="${esc(o.titre)}">${g}</svg>${leg}${note}</div>`;
+}
+document.addEventListener('click', e=>{ const b = e.target.closest && e.target.closest('[data-gmode]'); if(!b) return;
+  e.stopPropagation(); const [id, m] = b.dataset.gmode.split('|'); GMODE[id] = m; try{ localStorage.setItem('budget.gmode', JSON.stringify(GMODE)); }catch(err){}
+  if(FEUILLE && !$('sheetBg').hidden) dessinerFeuille(); else render(); }, true);
+const sourceWallet = () => 'Wallet' + (CACHE && CACHE.lastSync ? ', synchro du ' + new Date(CACHE.lastSync).toLocaleDateString('fr-FR') : '');
+// Série mensuelle d'un ensemble de catégories (dépenses : montants positifs)
+const serieCats = (M, ids, val, prevuYm) => moisHisto().map(ym=>({ym, courant: ym===ymCourant(),
+  v: Math.round(M.mvts.filter(o=>ids.has(o.cat) && o.r[1].slice(0,7)===ym).reduce((s,o)=>s+val(o),0)*100)/100, prevu: prevuYm ? prevuYm(ym) : 0}));
+const soldeHisto = (M, comptes) => moisHisto().map(ym=>{ const courant = ym===ymCourant(), d = courant ? new Date().toISOString().slice(0,10) : finMoisYm(ym);
+  return {ym, courant, v: Math.round(comptes.reduce((s,a)=>s+M.balAt(a, d),0))}; });
 // Anneau : part consommée / total, texte central
 // Diagramme circulaire du reste à vivre : parts de dépenses + reste (si positif), sur la base de max(revenus, dépenses)
 const PARTS_RAV = [['Besoins fixes','#30d158'],['Envies bloquées','#ff453a'],['Envies ajustables','#ff9f0a'],['Imprévus','#bf5af2'],['Reste à vivre','#3b82f6']];
-function camembert(rev, deps, titre){
-  const dep = deps.reduce((s,v)=>s+v,0), reste = rev - dep, vals = [...deps, Math.max(0, reste)], tot = Math.max(rev, dep, 1);
-  const r = 52, C = 2*Math.PI*r; let pos = 0;
-  const arcs = vals.map((v,i)=>{ const l = C*v/tot, a = v>0 ? `<circle cx="70" cy="70" r="${r}" fill="none" stroke="${PARTS_RAV[i][1]}" stroke-width="18" stroke-dasharray="${l.toFixed(2)} ${(C-l).toFixed(2)}" stroke-dashoffset="${(-pos).toFixed(2)}" transform="rotate(-90 70 70)" data-tip="${esc(PARTS_RAV[i][0]+' : '+eur(v)+' ('+Math.round(v/tot*100)+' %)')}"><title>${PARTS_RAV[i][0]} : ${eur(v)} (${Math.round(v/tot*100)} %)</title></circle>` : ''; pos += l; return a; }).join('');
-  return `<svg class="ring pie" viewBox="0 0 140 140" role="img" aria-label="${esc(titre)} : reste à vivre ${eur(reste)}">
-    <circle cx="70" cy="70" r="${r}" fill="none" stroke="#2c2c2e" stroke-width="18"/>${arcs}
-    ${reste<0 ? `<circle cx="70" cy="70" r="${r+13}" fill="none" stroke="var(--warn)" stroke-width="3" stroke-dasharray="4 3"><title>Dépassement : ${eur(-reste)}</title></circle>` : ''}
-    <text x="70" y="69" text-anchor="middle" font-size="18" font-weight="800" fill="${reste<0?'var(--warn)':'#f5f5f7'}">${eur(reste)}</text>
-    <text x="70" y="87" text-anchor="middle" font-size="9.5" fill="#8e8e93">reste à vivre</text></svg>`;
+// Deux barres empilées sur la même échelle : parts de dépenses + reste à vivre, repère « Revenus »
+function barresBalance(revP, depP, revR, depR, futur){
+  const tot = Math.max(revP, revR, depP.reduce((a,b)=>a+b,0), depR.reduce((a,b)=>a+b,0), 1), W = 660, x0 = 96, L = W - x0 - 12;
+  const barre = (y, rev, deps, lib) => { let x = x0, h = ''; const reste = rev - deps.reduce((a,b)=>a+b,0);
+    [...deps, Math.max(0, reste)].forEach((v,i)=>{ if(v<=0) return; const w = L*v/tot, c = PARTS_RAV[i][1];
+      h += `<rect x="${x}" y="${y}" width="${w}" height="34" fill="${c}" data-tip="${esc(lib+' — '+PARTS_RAV[i][0]+' : '+eur(v))}"/>`
+        + (w > 52 ? `<text x="${x+w/2}" y="${y+22}" font-size="12" font-weight="700" fill="#111" text-anchor="middle" pointer-events="none">${eur(v)}</text>` : '');
+      x += w; });
+    const xr = x0 + L*rev/tot;
+    return h + `<line x1="${xr}" x2="${xr}" y1="${y-6}" y2="${y+40}" stroke="#f5f5f7" stroke-width="2" stroke-dasharray="3 3"/><text x="${x0-10}" y="${y+22}" font-size="13" fill="#f5f5f7" text-anchor="end" font-weight="700">${lib}</text>`
+      + (reste<0 ? `<text x="${Math.min(W-12, x0+L*(rev-reste)/tot)}" y="${y-8}" font-size="11" fill="#ff8a65" text-anchor="end">dépassement ${eur(-reste)}</text>` : ''); };
+  return `<svg class="gsvg balbar" viewBox="0 0 ${W} 132" role="img" aria-label="Répartition des revenus du mois, prévu et réalisé">${barre(16, revP, depP, 'Prévu')}${futur ? `<text x="${x0}" y="104" font-size="13" fill="#aeaeb2">Réalisé : mois pas encore commencé</text>` : barre(78, revR, depR, 'Réalisé')}
+    <text x="${W-12}" y="128" font-size="11" fill="#aeaeb2" text-anchor="end">Pointillés blancs : revenus du mois</text></svg>`;
 }
 const finTexte = f => { const t = new Date(f.date); return `au ${t.getUTCDate()} ${MOIS_LONG[t.getUTCMonth()]} ${t.getUTCFullYear()}`; };
 
@@ -1367,13 +1436,15 @@ function carteRichesse(M){
   const V = {tot:{t:'Richesse totale', roles:[...MOBILISABLE,'nonmob','enfants']}, cpt:{t:'Comptes & Livrets', roles:MOBILISABLE}, plac:{t:'Placements', roles:['nonmob']}, enf:{t:'Enfants', roles:['enfants']}};
   const v = V[RICH_VUE] || V.tot, det = M.detailTous.filter(x=>v.roles.includes(x.role)).sort((a,b)=>v.roles.indexOf(a.role)-v.roles.indexOf(b.role));
   const add = (...L) => M.fins.map((_,i)=>L.reduce((s,a)=>s+a[i],0));
-  const series = RICH_VUE==='enf' ? M.parEnfant.map((e,i)=>({nom:e.nom.replace(/^LCL\s+(Compte\s+)?/i,''), v:e.v, c:['#3d7dd8','#e0569a','#e09f3e'][i%3]}))
-    : [{nom:v.t, v: RICH_VUE==='cpt' ? M.mob : RICH_VUE==='plac' ? M.nonmob : add(M.mob, M.nonmob, M.enfants), c:'#3b82f6', fill:1}];
+  const cptsV = M.accsTous.filter(a=>v.roles.includes(roleDe(a))), pts = soldeHisto(M, cptsV);
+  const parEnf = RICH_VUE==='enf' && cptsV.length>1 ? cptsV.map((a,i)=>({nom:a.name.replace(/^LCL\s+(Compte\s+)?/i,''), c:[OI.rose, OI.jaune, OI.vert][i%3], v:soldeHisto(M, [a]).map(p=>p.v)})) : [];
   const total = det.reduce((s,x)=>s+x.v,0);
   return `<section class="card rich"><h2>Richesse</h2>
       <div class="segR" role="tablist">${Object.entries(V).map(([k,x])=>`<button role="tab" aria-selected="${k===RICH_VUE}" data-richvue="${k}">${x.t}</button>`).join('')}</div>
       <div class="big num">${eur(total)}</div><div class="sub">${finTexte(M.fins[11])}${RICH_VUE==='cpt' || RICH_VUE==='tot' ? ' · débits différés CB déduits' : ''}</div>
-      ${courbes(M.fins, series)}
+      ${graphGemba({id:'rich-'+RICH_VUE, titre:v.t+' en fin de mois', regles:false, nomSerie:'Total', autres:parEnf, points:pts,
+        question:'Combien possédons-nous à la fin de chaque mois ?',
+        def:'Somme des soldes des comptes « '+v.t+' » en fin de mois (mois en cours : solde à date)'+(RICH_VUE==='cpt'||RICH_VUE==='tot'?', débits différés CB déduits':'')+' ; un stock, sans règles d\'interprétation', source:sourceWallet()})}
       <details class="soldesD" ${RICH_OUVERT?'open':''}><summary><span>Comptes (${det.length})</span><b class="num">${eur(total)}</b></summary><div class="soldesR num">${det.map(x=>`<div><span>${esc(x.nom)}${x.manuel?' <small title="solde réel saisi">✎</small>':''} <small>· ${esc((ROLES[x.role]||x.role).replace(/ \(.*\)/,''))}</small></span><b class="${x.v<0?'neg':''}">${eur(x.v)}</b></div>`).join('') || vide('Aucun compte.')}
         <div class="totR"><span>Total</span><b>${eur(total)}</b></div></div></details></section>`;
 }
@@ -1385,8 +1456,8 @@ function vueAccueil(M){
     ${cartesProvisions(M)}
     <section class="card overview"><h2>Balance du mois ${(t=>t.charAt(0).toUpperCase()+t.slice(1))(MOIS_LONG[Number(M.A.slice(5,7))-1])} ${M.A.slice(0,4)}</h2>
       <div class="hero">${(()=>{ const P = partiesDepenses(M), dP = P.map(x=>x.prevu||0), dR = P.map(x=>x.reel), som = a => a.reduce((s,v)=>s+v,0);
-          return `<div class="ravg"><div><h3>Prévisionnel</h3>${camembert(M.revPrevu, dP, 'Prévisionnel')}${ligneBalance(M.revPrevu, som(dP))}</div>
-            <div><h3>Réalisé</h3>${camembert(M.revReel, dR, 'Réalisé')}${MOIS_SEL<0 ? '<div class="bline">Mois pas encore commencé</div>' : ligneBalance(M.revReel, som(dR))}</div><div class="legpie">${PARTS_RAV.map(([t,c])=>`<span><i style="background:${c}"></i>${t}</span>`).join('')}</div></div>`; })()}
+          return `<div class="balG"><div><p class="gq">Comment les revenus du mois se répartissent-ils entre les dépenses et le reste à vivre ?</p>${barresBalance(M.revPrevu, dP, M.revReel, dR, MOIS_SEL<0)}
+            <div class="bline num"><span><b>Prévu</b></span>${ligneBalance(M.revPrevu, som(dP)).replace(/^<div class="bline num">|<\/div>$/g,'')}</div>${MOIS_SEL<0 ? '' : `<div class="bline num"><span><b>Réalisé</b></span>${ligneBalance(M.revReel, som(dR)).replace(/^<div class="bline num">|<\/div>$/g,'')}</div>`}</div><div class="legpie">${PARTS_RAV.map(([t,c])=>`<span><i style="background:${c}"></i>${t}</span>`).join('')}</div></div>`; })()}
         <table class="rav num"><thead><tr><th></th><th>Prévisionnel</th><th>Réalisé</th></tr></thead><tbody>
           ${(()=>{ const P = partiesDepenses(M), sp = P.reduce((s,x)=>s+(x.prevu||0),0), sr = P.reduce((s,x)=>s+x.reel,0);
             return [['rev','Revenus',M.revPrevu,M.revReel,1],['dep','Dépenses',sp,sr,0,1],...P.map(x=>['',(t=>t.charAt(0).toUpperCase()+t.slice(1))(x.titre.replace('Dépenses ','')),x.prevu,x.reel])]; })().map(([k,t,p,r,pos,sep])=>
@@ -1410,48 +1481,49 @@ function carteTendance(M){
   const [y, m] = M.A.split('-').map(Number), N = new Date(y, m, 0).getDate(), auj = new Date(), enCours = MOIS_SEL===0;
   const jA = enCours ? auj.getDate() : N, ops = M.mvts.filter(o=>x.idsEnv.has(o.cat) && o.r[1]>=M.A && o.r[1]<=M.B);
   const cum = []; let c = 0; for(let d=1; d<=jA; d++){ const j = M.A.slice(0,8)+String(d).padStart(2,'0'); c += ops.filter(o=>o.r[1]===j).reduce((s,o)=>s-o.r[2],0); cum.push(Math.max(0,c)); }
-  const moy = c/jA, reco = x.budget/N, proj = [c]; for(let d=jA+1; d<=N; d++) proj.push(c + moy*(d-jA));
-  const fin = proj[proj.length-1], W = 640, H = 270, pl = 8, pr = 8, pt = 26, pb = 34, max = Math.max(x.budget, fin, c, 1)*1.12;
-  const X = d => pl + (W-pl-pr)*(d-1)/Math.max(1,N-1), Y = v => pt + (H-pt-pb)*(1-v/max), yb = Y(x.budget);
+  const restJ = Math.max(0, N - jA), moy = c/jA, reco = enCours ? (restJ ? (x.budget - c)/restJ : x.budget - c) : x.budget/N, proj = [c]; for(let d=jA+1; d<=N; d++) proj.push(c + moy*(d-jA));
+  const etroit = window.innerWidth < 600, f = etroit ? 1.7 : 1;
+  const fin = proj[proj.length-1], W = 660, H = etroit ? 320 : 250, pl = 58*f, pr = 92*f, pt = 18*f, pb = 30*f, max = Math.max(x.budget, fin, c, 1)*1.12;
+  const X = d => pl + (W-pl-pr)*(d-1)/Math.max(1,N-1), Y = v => pt + (H-pt-pb)*(1-v/max), yb = Y(x.budget), fs = 12*f;
   const lig = pts => pts.map((p,k)=>(k?'L':'M')+X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join(' ');
   const pR = cum.map((v,k)=>[k+1,v]), pP = proj.map((v,k)=>[jA+k,v]);
-  // Croisement avec le budget (réel ou projeté)
   const tous = [...pR, ...pP.slice(1)], ic = tous.findIndex(p=>p[1]>=x.budget);
   let cx = null; if(ic>=0){ const a = tous[ic-1] || tous[ic], b = tous[ic]; cx = b[1]===a[1] ? b[0] : a[0] + (b[0]-a[0])*(x.budget-a[1])/(b[1]-a[1]); }
-  const pPb = cx!==null && cx>jA ? [...pP.filter(p=>p[0]<cx), [cx, x.budget]] : pP, pPr = cx!==null && cx>jA ? [[cx, x.budget], ...pP.filter(p=>p[0]>cx)] : (cx!==null ? pP : []);
-  const grille = [0.25,0.5,0.75].map(f=>`<line x1="${pl}" x2="${W-pr}" y1="${Y(max*f)}" y2="${Y(max*f)}" stroke="#3a3a3c" stroke-dasharray="8 7"/>`).join('');
-  const hits = [...pR.map(p=>[p, `${p[0]} ${MOIS_LONG[m-1]} : ${eur2(p[1])} dépensés`, '#30d158']), ...(enCours ? pP.slice(1).map(p=>[p, `Projection ${p[0]} ${MOIS_LONG[m-1]} : ${eur(p[1])}`, cx!==null && p[0]>=cx ? '#ff453a' : '#3b82f6']) : [])]
-    .map(([p,t,co])=>`<circle class="hit" cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="12" fill="transparent" data-c="${co}" data-tip="${esc(t)}"/>`).join('');
-  const svg = `<svg class="chart tendance" viewBox="0 0 ${W} ${H}" data-y0="${pt}" data-y1="${H-pb}" role="img" aria-label="Tendance ${esc(x.p.nom)} : ${eur(c)} sur ${eur(x.budget)}">
-    <defs><linearGradient id="gTend" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#30d158" stop-opacity=".42"/><stop offset="1" stop-color="#30d158" stop-opacity=".18"/></linearGradient></defs>
-    ${grille}
-    <path d="${lig(pR)} L${X(jA)} ${Y(0)} L${X(1)} ${Y(0)} Z" fill="url(#gTend)"/>
-    <path d="${lig(pR)}" fill="none" stroke="#30d158" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
-    ${enCours && pPb.length>1 ? `<path d="${lig(pPb)}" fill="none" stroke="#3b82f6" stroke-width="3.5" stroke-linecap="round"/>` : ''}
-    ${enCours && pPr.length>1 ? `<path d="${lig(pPr)}" fill="none" stroke="#ff453a" stroke-width="3.5" stroke-linecap="round"/>` : ''}
-    <line x1="${pl}" x2="${W-pr}" y1="${yb}" y2="${yb}" stroke="#f5f5f7" stroke-width="3" stroke-dasharray="6 6"/>
-    <text x="${pl}" y="${yb-10}" font-size="19" font-weight="600" fill="#f5f5f7">Budget</text>
-    <line x1="${pl}" x2="${W-pr}" y1="${Y(0)}" y2="${Y(0)}" stroke="#636366" stroke-width="2.5"/>
-    ${enCours ? `<text x="${Math.min(W-60, Math.max(60, X(jA)))}" y="${H-8}" font-size="15" fill="#aeaeb2" text-anchor="middle" letter-spacing="1">AUJOURD'HUI</text>` : ''}
-    ${cx!==null ? `<g transform="translate(${X(cx).toFixed(1)} ${yb})"><path d="M0 -17 L16 11 H-16 Z" fill="#ffd60a" stroke="#ffd60a" stroke-width="4" stroke-linejoin="round"/><rect x="-2" y="-8" width="4" height="10" rx="1.5" fill="#1c1c1e"/><circle cx="0" cy="6" r="2.2" fill="#1c1c1e"/><title>Budget dépassé${cx>jA?' (projection)':''} vers le ${Math.ceil(cx)}</title></g>` : ''}
-    ${hits}</svg>`;
+  const court = v => new Intl.NumberFormat('fr-FR',{maximumFractionDigits:0}).format(v);
+  const grille = [0, x.budget, max/1.12].map(v=>`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="#3a3a3c" stroke-dasharray="4 6"/><text x="${pl-8}" y="${Y(v)+4*f}" font-size="${fs}" fill="#aeaeb2" text-anchor="end">${court(v)}</text>`).join('')
+    + [1, 10, 20, N].map(d=>`<text x="${X(d)}" y="${H-8*f}" font-size="${fs}" fill="#aeaeb2" text-anchor="middle">${d}</text>`).join('');
+  const hits = [...pR.map(p=>[p, `${p[0]} ${MOIS_LONG[m-1]} : ${eur2(p[1])} dépensés (cumul)`, OI.bleu]), ...(enCours ? pP.slice(1).map(p=>[p, `Projection au ${p[0]} ${MOIS_LONG[m-1]} : ${eur(p[1])}`, p[1]>x.budget ? OI.vermillon : OI.bleu]) : [])]
+    .map(([p,t,co])=>`<circle class="hit" cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="${12*f}" fill="transparent" data-c="${co}" data-tip="${esc(t)}"/>`).join('');
+  const depasse = enCours && fin > x.budget;
+  const svg = `<p class="gq">Au rythme actuel, le budget du mois sera-t-il tenu ?</p><svg class="gsvg tendance" viewBox="0 0 ${W} ${H}" data-y0="${pt}" data-y1="${H-pb}" role="img" aria-label="Cumul des dépenses ${esc(x.p.nom)} : ${eur(c)} sur ${eur(x.budget)}">
+    <rect x="${pl}" y="${pt}" width="${W-pl-pr}" height="${H-pt-pb}" fill="#141416"/>${grille}
+    <line x1="${pl}" x2="${W-pr}" y1="${Y(0)}" y2="${Y(0)}" stroke="#8e8e93"/>
+    <line x1="${pl}" x2="${W-pr}" y1="${yb}" y2="${yb}" stroke="#f5f5f7" stroke-width="2" stroke-dasharray="6 5"/><text x="${W-pr+6}" y="${yb+4*f}" font-size="${11*f}" fill="#f5f5f7">Budget</text>
+    <path d="${lig(pR)}" fill="none" stroke="${OI.bleu}" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+    ${enCours && pP.length>1 ? `<path d="${lig(pP)}" fill="none" stroke="${depasse ? OI.vermillon : OI.bleu}" stroke-width="2.5" stroke-dasharray="7 6"/><text x="${W-pr+6}" y="${Y(fin)+4*f}" font-size="${11*f}" fill="${depasse ? '#ff8a65' : OI.bleu}">Projection</text>` : ''}
+    ${enCours ? `<line x1="${X(jA)}" x2="${X(jA)}" y1="${pt}" y2="${H-pb}" stroke="#aeaeb2" stroke-dasharray="3 4"/><text x="${X(jA)}" y="${pt-4}" font-size="${11*f}" fill="#aeaeb2" text-anchor="middle">Aujourd'hui</text>` : ''}
+    ${cx!==null ? `<g transform="translate(${X(cx).toFixed(1)} ${yb})"><path d="M0 -15 L14 9 H-14 Z" fill="${OI.jaune}"/><rect x="-1.8" y="-7" width="3.6" height="9" rx="1.5" fill="#1c1c1e"/><circle cx="0" cy="5.5" r="2" fill="#1c1c1e"/><title>Budget dépassé${cx>jA?' (projection)':''} vers le ${Math.ceil(cx)}</title></g>` : ''}
+    ${hits}</svg>
+    <div class="leg"><span><i style="background:${OI.bleu}"></i>Dépensé (cumul du mois)</span>${enCours?`<span><i class="tiret bleu"></i>Projection au rythme actuel</span>`:''}<span><i class="tiret blanc"></i>Budget du mois</span></div>
+    <p class="gnote">Cumul quotidien des dépenses classées dans « ${esc(x.p.nom)} » ; projection = moyenne quotidienne × jours restants. Graphique opérationnel du mois (hors standard mensuel). Source : ${esc(sourceWallet())}.</p>`;
   const dep = x.ops.filter(o=>x.idsEnv.has(o.cat));
   return `<section class="card tend"><h2>Provision · ${esc(x.p.emo+' '+x.p.nom)} <span class="sub num" style="margin-left:auto">${eur(c)} / ${eur(x.budget)}</span></h2>
     <div class="segR" role="tablist"><button role="tab" aria-selected="${TEND_VUE!=='dep'}" data-tendvue="t">Tendance</button><button role="tab" aria-selected="${TEND_VUE==='dep'}" data-tendvue="dep">Dépenses (${dep.length})</button></div>
     ${TEND_VUE==='dep' ? `<div class="tendList">${dep.map(o=>ligneOp(M,o,false)).join('') || vide('Aucune dépense rattachée ce mois-ci.')}</div>`
-      : `${svg}<div class="tendStats num"><div><b class="${moy>reco?'neg':''}">${eur2(moy)}</b><span>Moyenne quotidienne</span></div><div><b>${eur2(reco)}</b><span>Recommandé par jour</span></div></div>`}</section>`;
+      : `${svg}<div class="tendStats num"><div><b class="${enCours && moy>reco?'neg':''}">${eur2(moy)}</b><span>Moyenne quotidienne</span></div><div><b class="${reco<0?'neg':''}">${eur2(reco)}</b><span>${enCours ? 'Recommandé par jour (reste ÷ jours restants)' : 'Budget par jour'}</span></div></div>`}</section>`;
 }
 // Petit graphique 12 mois dans la largeur d'une carte (même style que Richesse), valeur au clic sur un point
-function miniCourbe(fins, v, nom, c){
-  const W = 300, H = 74, pt = 8, pb = 16, n = v.length, mn = Math.min(0, ...v), mx = Math.max(...v, 1), X = k => 4 + (W-8)*k/Math.max(1,n-1), Y = val => pt + (H-pt-pb)*(1-(val-mn)/((mx-mn)||1));
-  const gid = 'm'+Math.random().toString(36).slice(2,8), pts = v.map((val,k)=>X(k).toFixed(1)+' '+Y(val).toFixed(1));
-  return `<svg class="miniC" viewBox="0 0 ${W} ${H}" data-y0="${pt}" data-y1="${H-pb}" preserveAspectRatio="none" role="img" aria-label="${esc(nom)} sur 12 mois">
-    <defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c}" stop-opacity=".45"/><stop offset="1" stop-color="${c}" stop-opacity=".03"/></linearGradient></defs>
-    <line x1="4" x2="${W-4}" y1="${Y(mn + (mx-mn)/2)}" y2="${Y(mn + (mx-mn)/2)}" stroke="#3a3a3c" stroke-dasharray="5 5" vector-effect="non-scaling-stroke"/>
-    <path d="M${X(0)} ${Y(Math.max(mn,0))} L${pts.join(' L')} L${X(n-1)} ${Y(Math.max(mn,0))} Z" fill="url(#${gid})"/>
-    <path d="M${pts.join(' L')}" fill="none" stroke="${c}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
-    ${[0, n-1].map(k=>`<text x="${k?W-4:4}" y="${H-3}" font-size="10" fill="#8e8e93" text-anchor="${k?'end':'start'}">${MOIS[fins[k].mois].replace('.','')}</text>`).join('')}
-    ${v.map((val,k)=>`<circle class="hit" cx="${X(k).toFixed(1)}" cy="${Y(val).toFixed(1)}" r="12" fill="transparent" data-c="${c}" data-tip="${esc(nom+' '+MOIS_LONG[fins[k].mois]+' '+fins[k].date.slice(0,4)+' : '+eur(val))}"/>`).join('')}</svg>`;
+function miniCourbe(pts, nom, c){
+  const n = pts.length; if(!n) return '';
+  const W = 300, H = 70, pt = 8, pb = 8, mx = Math.max(1, ...pts.map(p=>Math.max(p.v, p.prevu||0)))*1.1;
+  const X = i => n===1 ? W/2 : 10 + (W-20)*i/(n-1), Y = v => pt + (H-pt-pb)*(1-Math.max(0,v)/mx);
+  const lc = pts.filter(p=>!p.courant), d = lc.map((p,i)=>(i?'L':'M')+X(pts.indexOf(p)).toFixed(1)+' '+Y(p.v).toFixed(1)).join(' ');
+  return `<svg class="miniC" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(nom)} par mois depuis ${nomMoisLong(pts[0].ym)}">
+    ${pts.some(p=>p.prevu) ? `<path d="${pts.map((p,i)=>`M${Math.max(0,X(i)-(n>1?(W-20)/(n-1)/2:20))} ${Y(p.prevu||0)} H${Math.min(W,X(i)+(n>1?(W-20)/(n-1)/2:20))}`).join(' ')}" stroke="#f5f5f7" stroke-width="1.6" stroke-dasharray="2 4" fill="none"/>` : ''}
+    <line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" stroke="#636366"/>
+    ${lc.length>1 ? `<path d="${d}" fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round"/>` : ''}
+    ${pts.map((p,i)=>p.courant ? `<circle cx="${X(i)}" cy="${Y(p.v)}" r="4.5" fill="#1c1c1e" stroke="${c}" stroke-width="2"/>` : `<circle cx="${X(i)}" cy="${Y(p.v)}" r="4" fill="${c}"/>`).join('')}
+    ${pts.map((p,i)=>`<circle class="hit" cx="${X(i)}" cy="${Y(p.v)}" r="13" fill="transparent" data-c="${c}" data-tip="${esc(nom+' — '+nomMoisLong(p.ym)+' : '+eur(p.v)+(p.prevu?' (prévu '+eur(p.prevu)+')':'')+(p.courant?' · en cours':''))}"/>`).join('')}</svg>`;
 }
 // Transferts internes comptabilisés (imprévus → provision en dépassement) : réallocation du prévisionnel du mois
 const transfertsVers = (x, M) => Object.values(CFG.transferts||{}).filter(t=>t && t.ym===YM_BUDGET && x.env.some(c=>c.id===t.vers)).reduce((s,t)=>s+(Number(t.m)||0),0);
@@ -1475,18 +1547,18 @@ function cartesProvisions(M){
   return `<section class="card full provs"><h2>Provisions ${adm ? `<button class="more" id="addPoche">＋ Ajouter une provision</button>` : ''}</h2>
     <div class="envs">${envs.map(x=>{ const cpt = x.comptes.length, over = x.prevuMois && x.depense>x.prevuMois, n = x.ops.length, res = x.comptes[0];
       const reste = x.prevuMois - x.depense, ep = !x.env.length && x.ep.length, tr = transfertsVers(x, M);
-      const lignes = (ep ? `<div class="l num kpi">Versement prévu : <b>${eur(x.versCible)}</b></div><div class="l num kpi">Versé : <b>${eur(x.verse)}</b></div>`
-        : `<div class="l num kpi">Prévu : <b>${eur(x.prevuMois)}</b></div><div class="l num kpi">Dépensé : <b class="${reste<0?'neg':''}">${eur(x.depense)}</b></div>
+      const clos = MOIS_SEL > 0;
+      const lignes = (ep ? `<div class="kpiM num"><b>${eur(x.verse)}</b><span>versés sur ${eur(x.versCible)} prévus</span></div>`
+        : `<div class="kpiM num"><b class="${reste<0?'neg':''}">${eur(x.depense)}</b><span>dépensés sur ${eur(x.prevuMois)} prévus</span></div>
         ${tr ? `<div class="l num"><small>dont transfert interne comptabilisé : +${eur(tr)}</small></div>` : ''}
         ${reste<0 ? `<div class="l num">Dépassement : <b class="neg">${eur(-reste)}</b>${moisEditable() ? `<span class="pgr couv" data-couvrir="${esc(x.p.id)}" role="button" title="Transfert interne comptabilisé depuis les imprévus">↪ Imprévus</span>` : ''}</div>`
-          : `<div class="l num" title="Montant à virer en fin de mois${res?' vers '+esc(res.name):''}">À cagnotter : <b class="pos">${eur(reste)}</b>${res ? `<small class="vers">→ ${esc(res.name)}</small>` : ''}</div>`}`) + `
-        <div class="l num">Solde du compte : ${cpt ? `<b class="${x.soldeCompte<0?'neg':''}">${eur(x.soldeCompte)}</b>` : '<b>—</b>'}</div>
-        <div class="l"><small>${cpt ? '🏦 '+esc(x.comptes.map(a=>a.name).join(', ')) : 'Aucun compte attitré (onglet Soldes &amp; Mouvements)'}</small></div>`;
+          : `<div class="l num" title="${clos ? 'Montant à virer en fin de mois' : 'Reste à dépenser ce mois-ci ; à cagnotter en fin de mois'}${res?' vers '+esc(res.name):''}">${clos ? 'À cagnotter' : 'Reste à dépenser'} : <b class="pos">${eur(reste)}</b>${res ? `<small class="vers">→ ${esc(res.name)}</small>` : ''}</div>`}`) + `
+        ${cpt ? `<div class="l sec num">Solde du compte : <b class="${x.soldeCompte<0?'neg':''}">${eur(x.soldeCompte)}</b> <small>· ${esc(x.comptes.map(a=>a.name).join(', '))}</small></div>` : ''}`;
       return `<button class="env card ${ENV_OUVERT===x.p.id?'sel':''}" data-env="${esc(x.p.id)}" style="--pc:${x.p.coul}">
         <div class="eh"><span class="e">${esc(x.p.emo)}</span><span class="n">${esc(x.p.nom)}</span><span class="pact"><span class="pgr" data-pgraph="${esc(x.p.id)}" role="button" title="Évolution mois par mois" aria-label="Évolution mois par mois">📈</span>${adm && CFG.poches.some(p=>p.id===x.p.id) ? `<span class="pgr" data-pedit="${esc(x.p.id)}" role="button" title="Modifier la provision" aria-label="Modifier la provision">✏️</span>` : ''}</span></div>${lignes}
-        ${x.prevuMois ? `<div class="pb ${over?'over':''}"><i style="width:${Math.min(100,x.depense/x.prevuMois*100)}%"></i></div>` : ''}
+        ${x.prevuMois && !ep ? `<div class="pb ${over?'over':''}" title="${Math.round(x.depense/x.prevuMois*100)} % du prévu"><i style="width:${Math.min(100,x.depense/x.prevuMois*100)}%"></i></div>` : ''}
         <span class="envmv" data-envmv="${esc(x.p.id)}" role="button">${n} mouvement${n>1?'s':''} ${ENV_OUVERT===x.p.id?'▾':'▸'}</span>
-        ${miniCourbe(M.fins, cpt ? x.evol.solde : x.evol.dep, cpt ? 'Solde' : 'Dépensé', cpt ? '#3b82f6' : '#ff9f0a')}</button>`; }).join('') || vide('Aucune provision.')}</div>
+        ${miniCourbe(serieCats(M, ep ? new Set(x.ep.map(c=>c.id)) : x.idsEnv, ep ? (o=>Math.abs(o.r[2])) : (o=>-o.r[2]), ym=>(ep ? x.ep : x.env).reduce((s,c)=>s+prevu(c.l, ym),0)), ep ? 'Versé' : 'Dépensé', OI.bleu)}</button>`; }).join('') || vide('Aucune provision.')}</div>
     ${ouvert ? `<div class="envDet card"><h3>${esc(ouvert.p.emo+' '+ouvert.p.nom)} · flux du mois</h3>${ouvert.ops.map(o=>ligneOp(M,o,false)).join('') || vide('Aucun mouvement rattaché ce mois-ci.')}</div>` : ''}</section>`;
 }
 
@@ -1529,21 +1601,12 @@ function vueEpargne(M){
 }
 
 // Balance : plateau gauche / droit, le côté le plus lourd descend
-function balanceSVG(gv, dv, gl, dl, petit, sansAlerte){
-  // Le plateau le plus chargé descend ; l'inclinaison suit l'écart réel entre les deux montants affichés
-  const g = Math.round(Number(gv)||0), d = Math.round(Number(dv)||0), ratio = (d - g) / Math.max(Math.abs(g), Math.abs(d), 1), angle = (Math.max(-1, Math.min(1, ratio)) * 18).toFixed(2);
-  const ICO = {Revenus:'💶', 'Dépenses':'🧾', 'Prévu':'📋', 'Consolidé':'✅'}, C = '#636366', fl = petit ? 30 : 22, fv = petit ? 36 : 30;
-  const plateau = (x, t, v) => `<rect x="${x-5}" y="52" width="10" height="38" rx="3" fill="${C}"/>
-    <path d="M${x-78} 40 H${x+78} Q${x+66} 64 ${x} 64 Q${x-66} 64 ${x-78} 40 Z" fill="${C}"/>
-    <text x="${x}" y="30" text-anchor="middle" font-size="${petit?52:40}">${ICO[t]||''}</text>
-    <text x="${x}" y="${petit?150:132}" text-anchor="middle" font-size="${fl}" fill="#aeaeb2">${t}</text>
-    <text x="${x}" y="${petit?190:166}" text-anchor="middle" font-size="${fv}" font-weight="700" fill="#f5f5f7">${eur(v)}</text>`;
-  const alerte = g - d < 0 && !sansAlerte ? `<g aria-label="Attention : solde négatif"><path d="M280 -46 L310 2 H250 Z" fill="#f2b705" stroke="#8a6500" stroke-width="2" stroke-linejoin="round"/>
-    <rect x="277" y="-30" width="6" height="18" rx="2" fill="#3a2a00"/><circle cx="280" cy="-5" r="3.5" fill="#3a2a00"/></g>` : '';
-  return `<svg viewBox="0 -64 560 ${petit?314:290}" class="bal ${petit?'petite':''}" role="img" aria-label="${gl} ${eur(g)} / ${dl} ${eur(d)}${g-d<0 && !sansAlerte?' — attention, solde négatif':''}">
-    ${alerte}
-    <g style="transform-origin:280px 90px;transform:rotate(${angle}deg)"><rect x="60" y="84" width="440" height="12" rx="6" fill="${C}"/><circle cx="280" cy="90" r="9" fill="var(--accent)"/>
-      <g style="transform-origin:110px 90px;transform:rotate(${-angle}deg)">${plateau(110,gl,g)}</g><g style="transform-origin:450px 90px;transform:rotate(${-angle}deg)">${plateau(450,dl,d)}</g></g></svg>`;
+// Barre de comparaison : réel en barre, prévu (ou revenus) en repère pointillé étiqueté
+function barreComparaison(ref, val, libRef, libVal, sensDepense = true){
+  const mx = Math.max(ref, val, 1)*1.08, W = 300, L = W - 8, xr = 4 + L*ref/mx, dep = val > ref*1.005;
+  return `<svg class="cmpbar" viewBox="0 0 ${W} 46" role="img" aria-label="${esc(libVal+' '+eur(val)+' pour '+libRef+' '+eur(ref))}">
+    <rect x="4" y="12" width="${L}" height="16" rx="4" fill="#2c2c2e"/><rect x="4" y="12" width="${L*Math.min(val,mx)/mx}" height="16" rx="4" fill="${dep && sensDepense ? OI.vermillon : OI.bleu}"/>
+    <line x1="${xr}" x2="${xr}" y1="6" y2="34" stroke="#f5f5f7" stroke-width="2" stroke-dasharray="3 3"/><text x="${Math.min(W-4, Math.max(40, xr))}" y="44" font-size="10.5" fill="#f5f5f7" text-anchor="${xr > W*0.7 ? 'end' : 'middle'}">${esc(libRef)} ${eur(ref)}</text></svg>`;
 }
 const ligneBalance = (a, b) => { const d = Math.round(a) - Math.round(b);
   return `<div class="bline num"><span>Revenus <b>${eur(a)}</b></span><span>Dépenses <b>${eur(b)}</b></span><span class="${d>0?'pos':d<0?'neg':''}">${d===0 ? 'Équilibre' : d>0 ? 'Excédent' : 'Déficit'} <b>${d>0?'+':''}${eur(d)}</b></span></div>`; };
@@ -1551,8 +1614,8 @@ const etatBalance = (a, b) => { const d = Math.round(a) - Math.round(b); return 
 // Barre « consommé » : part du prévu déjà prélevée (0 % tant que rien n'est passé), du vert vers le rouge en approchant de 100 %
 function barreRestant(p, r){
   if(!p) return '';
-  const pct = Math.round(r/p*100), ratio = Math.max(0, Math.min(1, r/p)), teinte = Math.round(120*(1-ratio));
-  return `<div class="rest" title="Consommé : ${eur(r)} sur ${eur(p)} · reste ${eur(p-r)}"><div class="rb"><i style="width:${ratio*100}%;background:${r>p?'hsl(0,70%,48%)':`hsl(${teinte},62%,42%)`}"></i></div><span class="num ${r>p?'neg':''}">${pct} %</span></div>`;
+  const pct = Math.round(r/p*100), ratio = Math.max(0, Math.min(1, r/p)), dep = r > p*1.005;
+  return `<div class="rest" title="Consommé : ${eur(r)} sur ${eur(p)} · ${dep ? 'dépassé de '+eur(r-p) : 'reste '+eur(p-r)}"><div class="rb"><i style="width:${ratio*100}%;background:${dep?OI.vermillon:'#8e8e93'}"></i></div><span class="num ${dep?'neg':''}">${dep ? '+'+eur(r-p) : pct+' %'}</span></div>`;
 }
 
 
@@ -1827,36 +1890,17 @@ const OUVERTS = new Set();
 const prevuLigneMois = (l, mois, annee) => prevu(l, annee ? ymDe(annee, mois) : null);
 // Détail d'une catégorie ou d'une provision : histogramme annuel (réalisé) + ligne pointillée (prévu), année modifiable
 function detailAnnuel(M, ids, rev, prevuMois){
-  const now = new Date(), selA = M.A.slice(0,4), selM = M.A.slice(0,7);
-  const annee = FEUILLE.annee || Number(selA), moisVu = FEUILLE.mois || selM;
+  const moisVu = FEUILLE.mois || M.A.slice(0,7), nom = ($('sheetTitle').textContent || '').trim();
   const val = o => rev ? o.r[2] : -o.r[2];
-  const reel = Array.from({length:12},(_,i)=>{ const a = iso(annee,i,1), b = iso(annee,i+1,0); return M.mvts.filter(o=>ids.has(o.cat) && o.r[1]>=a && o.r[1]<=b).reduce((s,o)=>s+val(o),0); });
-  const prev = Array.from({length:12},(_,i)=>prevuMois(i+1, annee));
-  const etroit = window.innerWidth < 600, fs = etroit ? 22 : 11;
-  const W = 660, H = etroit ? 300 : 230, g = etroit ? 62 : 46, bas = etroit ? 36 : 26, haut = etroit ? 34 : 24, max = Math.max(1, ...reel, ...prev) * 1.1, lw = (W-g-8)/12;
-  const yv = v => haut + (H-haut-bas) * (1 - Math.max(0,v)/max), futur = i => annee>now.getFullYear() || (annee===now.getFullYear() && i>now.getMonth());
-  const grad = `<rect x="${g}" y="${haut}" width="${W-g-8}" height="${H-haut-bas}" fill="#141416"/>` + [0, max/2/1.1, max/1.1].map(v=>`<line x1="${g}" x2="${W-8}" y1="${yv(v)}" y2="${yv(v)}" stroke="#48484a" stroke-dasharray="7 6"/><text x="${g-6}" y="${yv(v)+4}" text-anchor="end" font-size="${fs}" fill="var(--ink3)">${v>=1000?Math.round(v/100)/10+' k':Math.round(v)}</text>`).join('');
-  const px = i => g + i*lw + lw/2, court = v => etroit ? (Math.abs(v)>=1000 ? (Math.round(v/100)/10).toString().replace('.',',')+'k' : String(Math.round(v))) : new Intl.NumberFormat('fr-FR',{maximumFractionDigits:0}).format(v);
-  const zones = reel.map((v,i)=>{ const k = `${annee}-${String(i+1).padStart(2,'0')}`;
-    return `<g class="bm" data-mois="${k}" style="cursor:pointer"><rect x="${g+i*lw}" y="${haut}" width="${lw}" height="${H-haut-bas}" fill="${k===moisVu?'rgba(59,130,246,.16)':'transparent'}"/>
-      <text x="${px(i)}" y="${H-8}" text-anchor="middle" font-size="${fs}" fill="${k===moisVu?'var(--ink)':'var(--ink3)'}" font-weight="${k===moisVu?700:400}">${etroit ? 'JFMAMJJASOND'[i] : MOIS[i].replace('.','')}</text>
-      <title>${MOIS_LONG[i]} ${annee} : ${eur(v)}${prev[i]?' sur '+eur(prev[i])+' prévus':''}</title></g>`; }).join('');
-  const passes = reel.map((v,i)=>({v,i})).filter(x=>!futur(x.i));
-  const aire = passes.length>1 ? `<defs><linearGradient id="gAn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#30d158" stop-opacity=".45"/><stop offset="1" stop-color="#30d158" stop-opacity=".05"/></linearGradient></defs><path pointer-events="none" fill="url(#gAn)" d="M${px(passes[0].i)} ${yv(0)} ${passes.map(x=>`L${px(x.i)} ${yv(x.v)}`).join(' ')} L${px(passes[passes.length-1].i)} ${yv(0)} Z"/>` : '';
-  const courbe = passes.length ? aire + `<polyline pointer-events="none" fill="none" stroke="#30d158" stroke-width="${etroit?4:2.5}" stroke-dasharray="${etroit?'9 7':'6 5'}" points="${passes.map(x=>`${px(x.i)},${yv(x.v)}`).join(' ')}"/>` +
-    passes.map(x=>{ const dep = !rev && prev[x.i] && x.v>prev[x.i]*1.02; return `<circle cx="${px(x.i)}" cy="${yv(x.v)}" r="${etroit?7:4.5}" fill="${dep?'var(--warn)':'#30d158'}" stroke="#1c1c1e" stroke-width="2" pointer-events="none"/>
-      <circle class="hit" cx="${px(x.i)}" cy="${yv(x.v)}" r="${etroit?26:14}" fill="transparent" data-c="${dep?'#ff453a':'#30d158'}" data-tip="${esc(MOIS_LONG[x.i]+' '+annee+' : '+eur2(x.v)+(prev[x.i]?' / '+eur(prev[x.i])+' prévus':''))}"/>
-      ${x.v ? `<text x="${px(x.i)}" y="${yv(x.v)-(etroit?14:9)}" text-anchor="middle" font-size="${etroit?24:11}" font-weight="600" fill="${dep?'var(--warn)':'var(--ink)'}" pointer-events="none">${court(x.v)}</text>` : ''}`; }).join('') : '';
-  const ligne = prev.some(v=>v) ? `<polyline fill="none" stroke="#aeaeb2" stroke-width="${etroit?2.5:1.5}" opacity=".85" points="${prev.map((v,i)=>`${g+i*lw+lw*0.1},${yv(v)} ${g+(i+1)*lw-lw*0.1},${yv(v)}`).join(' ')}"/>` : '';
-  const barres = zones + courbe;
-  const totR = reel.reduce((a,b)=>a+b,0), totP = prev.reduce((a,b)=>a+b,0);
+  const pts = serieCats(M, ids, val, ym=>prevuMois(Number(ym.slice(5,7)), Number(ym.slice(0,4))));
   const ops = M.mvts.filter(o=>ids.has(o.cat) && o.r[1].slice(0,7)===moisVu).sort((a,b)=>b.r[1].localeCompare(a.r[1]));
-  const im = Number(moisVu.slice(5,7))-1;
-  return `<section class="card"><div class="annee"><button data-an="-1" aria-label="Année précédente">‹</button><b>${annee}</b><button data-an="1" aria-label="Année suivante" ${annee>=now.getFullYear()+1?'disabled':''}>›</button>
-      <span class="sub num" style="margin-left:auto">${rev?'Reçu':'Dépensé'} ${eur(totR)}${totP?` · prévu ${eur(totP)}`:''}</span></div>
-    <svg viewBox="0 0 ${W} ${H}" class="graphAn" data-y0="${haut}" data-y1="${H-bas}" role="img" aria-label="Évolution ${annee}">${grad}${ligne}${barres}</svg>
-    <p class="hint" style="margin:2px 0 0">Pointillés : réalisé · trait gris : prévu. Clique sur un mois pour le sélectionner.</p></section>
-    <section class="card"><h2>${MOIS_LONG[im][0].toUpperCase()+MOIS_LONG[im].slice(1)} ${moisVu.slice(0,4)} <span class="sub num" style="margin-left:auto">${eur2(reel[im] ?? ops.reduce((s,o)=>s+val(o),0))}${prev[im]&&moisVu.slice(0,4)==String(annee)?` / ${eur2(prev[im])}`:''}</span></h2>
+  const reelVu = ops.reduce((s,o)=>s+val(o),0), prevVu = prevuMois(Number(moisVu.slice(5,7)), Number(moisVu.slice(0,4)));
+  return `<section class="card">${graphGemba({id:'cat-'+[...ids].sort().join('-').slice(0,60), titre: rev ? 'Montant reçu par mois' : 'Dépense par mois',
+      question: rev ? `Combien « ${nom} » rapporte-t-il chaque mois, par rapport au prévu ?` : `Combien « ${nom} » coûte-t-il chaque mois, par rapport au prévu ?`,
+      points: pts, sens: rev ? 'recette' : 'depense', mois: moisVu, cliquable: true, nomSerie: rev ? 'Reçu dans le mois' : 'Dépensé dans le mois',
+      def: (rev ? 'Somme des recettes' : 'Somme des dépenses') + ' classées dans la catégorie, par mois civil ; prévu = montant prévisionnel du mois. Clique sur un mois pour voir ses mouvements',
+      source: sourceWallet()})}</section>
+    <section class="card"><h2>${nomMoisLong(moisVu)} <span class="sub num" style="margin-left:auto">${eur2(reelVu)}${prevVu ? ` / ${eur2(prevVu)} prévus` : ''}</span></h2>
       ${blocMouvements(M, ops, 'an|'+moisVu) || vide('Aucun mouvement ce mois-là.')}</section>`;
 }
 let PILE = [];
@@ -1923,11 +1967,16 @@ function dessinerFeuille(){
   } else if(FEUILLE.type==='pgraph'){
     const x = M.poches.find(z=>z.p.id===FEUILLE.arg); if(!x){ fermerFeuille(); return; }
     $('sheetTitle').textContent = x.p.emo + ' ' + x.p.nom + ' · évolution';
-    const cpt = x.comptes.length, series = cpt ? [{nom:'Solde du compte', v:x.evol.solde, c:'#3b82f6', fill:1}, {nom:'Dépensé', v:x.evol.dep, c:'#ff9f0a'}] : [{nom:'Dépensé', v:x.evol.dep, c:'#ff9f0a', fill:1}];
-    const der = cpt ? x.evol.solde[11] : x.evol.dep[11];
-    $('sheetBody').innerHTML = `<section class="card rich"><div class="big num">${eur(der)}</div><div class="sub">${cpt ? 'Solde du compte' : 'Dépensé'} · ${finTexte(M.fins[11])}</div>
-      ${courbes(M.fins, series)}
-      <div class="soldesR num">${M.fins.map((f,i)=>`<div><span>${MOIS_LONG[f.mois].charAt(0).toUpperCase()+MOIS_LONG[f.mois].slice(1)} ${f.date.slice(0,4)}</span><b>${cpt ? eur(x.evol.solde[i])+' <small class="hint">· dépensé '+eur(x.evol.dep[i])+'</small>' : eur(x.evol.dep[i])}</b></div>`).reverse().join('')}</div></section>`;
+    const ep = !x.env.length && x.ep.length, ids = ep ? new Set(x.ep.map(c=>c.id)) : x.idsEnv, lignes = ep ? x.ep : x.env;
+    const pts = serieCats(M, ids, ep ? (o=>Math.abs(o.r[2])) : (o=>-o.r[2]), ym=>lignes.reduce((s,c)=>s+prevu(c.l, ym),0));
+    $('sheetBody').innerHTML = `<section class="card">${graphGemba({id:'prov-'+x.p.id, titre: ep ? 'Versements mensuels vers la provision' : 'Dépense mensuelle de la provision',
+        question: ep ? `Combien verse-t-on chaque mois vers « ${x.p.nom} » ?` : `Combien la provision « ${x.p.nom} » dépense-t-elle chaque mois, par rapport au prévu ?`,
+        points: pts, sens: ep ? 'recette' : 'depense', nomSerie: ep ? 'Versé dans le mois' : 'Dépensé dans le mois',
+        def: (ep ? 'Somme des versements' : 'Somme des dépenses') + ' classées dans les sous-catégories de la provision, par mois civil ; prévu = somme des montants prévisionnels du mois',
+        source: sourceWallet()})}</section>`
+      + (x.comptes.length ? `<section class="card">${graphGemba({id:'solde-'+x.p.id, titre:'Solde du compte attitré', regles:false, nomSerie:'Solde en fin de mois',
+        question:`Combien y a-t-il sur ${x.comptes.map(a=>a.name).join(', ')} ?`, points: soldeHisto(M, x.comptes),
+        def:'Solde en fin de mois (mois en cours : solde à date) ; un solde est un stock, les règles d\'interprétation ne s\'appliquent pas', source: sourceWallet()})}</section>` : '');
   } else if(FEUILLE.type==='poche'){
     const i = CFG.poches.findIndex(p=>p.id===FEUILLE.arg); if(i<0 || !estAdmin()){ fermerFeuille(); return; }
     $('sheetTitle').textContent = 'Modifier la provision';
@@ -1956,15 +2005,15 @@ function dessinerFeuille(){
       FEUILLE.ordre ||= {};
       const partie = P => { let L = P.groupes.filter(g=>g.p>0 || g.ops.length).sort((a,b)=>Math.max(b.p,b.r)-Math.max(a.p,a.r));
         const o = FEUILLE.ordre[P.k]; if(o) L.sort((a,b)=>(o.indexOf(a.k)<0?1e9:o.indexOf(a.k))-(o.indexOf(b.k)<0?1e9:o.indexOf(b.k))); else FEUILLE.ordre[P.k] = L.map(g=>g.k);
-        return `<section class="card partieD" data-part="${P.k}"><div class="ph"><h3>${P.titre}</h3>${balanceSVG(P.prevu||0, P.reel, 'Prévu', 'Consolidé', true, P.prevu==null)}
+        return `<section class="card partieD" data-part="${P.k}"><div class="ph"><h3>${P.titre}</h3>${barreComparaison(P.prevu||0, P.reel, 'Prévu', 'Consolidé')}
             <div class="num">${P.prevu==null ? 'Pas de prévisionnel' : `Prévu ${eur(P.prevu)}`} · Consolidé ${eur(P.reel)}${P.prevu ? ' · '+etatBalance(P.prevu, P.reel).replace('Excédent','Reste').replace('Déficit','Dépassement') : ''}</div></div>
           <div class="g2 tetes"><div>Prévisionnel</div><div>Consolidé</div></div>
           ${L.map(g=>`<div class="g2 ligne">${celluleP(g, P)}${celluleR(g, P)}</div>`).join('') || vide('Rien ce mois-ci.')}</section>`; };
       $('sheetBody').innerHTML = `<section class="card"><div class="g2 bals">
-          <div><h2>Prévisionnel <span class="sub num" style="margin-left:auto">${nomMois}</span></h2>${balanceSVG(M.revPrevu, totP, 'Revenus', 'Dépenses')}<div class="bstat num">${etatBalance(M.revPrevu, totP)}</div>
+          <div><h2>Prévisionnel <span class="sub num" style="margin-left:auto">${nomMois}</span></h2>${barreComparaison(M.revPrevu, totP, 'Revenus', 'Dépenses')}<div class="bstat num">${etatBalance(M.revPrevu, totP)}</div>
             ${moisEditable() ? `<div class="acts" style="justify-content:center"><button data-bmedit="1" class="${edit?'pri':''}">${edit ? '✓ Terminer l\'ajustement' : '✏️ Ajuster le prévisionnel de '+nomMois}</button>
 </div>` : ''}</div>
-          <div><h2>Consolidé <span class="sub num" style="margin-left:auto">${nomMois}</span></h2>${balanceSVG(M.revReel, totR, 'Revenus', 'Dépenses')}<div class="bstat num">${etatBalance(M.revReel, totR)}</div></div></div>
+          <div><h2>Consolidé <span class="sub num" style="margin-left:auto">${nomMois}</span></h2>${barreComparaison(M.revReel, totR, 'Revenus', 'Dépenses')}<div class="bstat num">${etatBalance(M.revReel, totR)}</div></div></div>
           ${edit ? `<p class="hint">Les montants saisis ne valent que pour ${nomMois} ; les mois suivants repartent du prévisionnel de base. Les montants de base se règlent dans l'onglet Catégories &amp; Prévisionnel.</p>` : ''}</section>`
         + parts.map(partie).join('');
       return;
