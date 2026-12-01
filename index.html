@@ -387,7 +387,7 @@ body.app-ready>#previewNotice{display:none}
  .tabbar{min-height:0!important;padding:4px max(10px,env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))!important}
  .tabbar [role="tab"]{flex-direction:row!important;gap:8px!important;min-height:40px!important;padding:4px 10px!important;font-size:13px!important}
  .tabbar [role="tab"] svg{width:18px!important;height:18px!important}
- .overview .ravg{grid-template-columns:auto minmax(0,1fr) minmax(0,1fr)!important;gap:16px!important}
+ .overview .ravg{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto!important;gap:16px!important}
  .overview .ravg .ring{width:140px!important;height:140px!important} .ravg .bal{max-width:240px!important} .ravg .bstat{font-size:13px!important}
  .legpie{font-size:12px!important;max-width:none!important;margin-top:44px!important}
  .big{font-size:30px!important}
@@ -420,6 +420,9 @@ svg .hit{cursor:pointer} svg [data-tip]{cursor:pointer}
 .tendStats{display:flex;justify-content:space-between;gap:12px;margin-top:10px} .tendStats div{display:flex;flex-direction:column} .tendStats div:last-child{text-align:right}
 .tendStats b{font-size:22px;font-weight:600;color:var(--ink)} .tendStats b.neg{color:var(--warn)} .tendStats span{font-size:14px;color:var(--ink2)}
 
+/* v2.40 : légende de la balance à droite */
+.overview .ravg{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto!important}
+.overview .legpie{margin-top:36px!important;margin-left:4px}
 /* v2.39 : provisions en encarts, titres compacts, balance en ligne, carte Provision à onglets */
 .card.provs{background:transparent!important;padding:0!important;box-shadow:none!important}
 .card.provs > h2{padding:0 4px 8px!important;margin-bottom:10px!important}
@@ -445,7 +448,7 @@ svg .hit{cursor:pointer} svg [data-tip]{cursor:pointer}
 @media (min-width:1050px){
  .grid.two:has(> .overview){grid-template-columns:repeat(3,minmax(0,1fr))!important}
  .grid.two > .overview{order:1} .grid.two > .rich{order:2} .grid.two > .tend{order:3} .grid.two > .tasks{order:4}
- .overview .hero{grid-template-columns:1fr!important} .overview .ravg{grid-template-columns:auto minmax(0,1fr) minmax(0,1fr)!important}
+ .overview .hero{grid-template-columns:1fr!important} .overview .ravg{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto!important}
  .card.tend .chart{max-height:240px!important}
 }
 .op .sousAuto{padding-left:28px}
@@ -572,7 +575,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '2.39';
+const VERSION = '2.40';
 const LOGO = document.querySelector('link[rel="icon"]').href;
 const sansAccent = t => String(t ?? '').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const setStatus = t => { document.getElementById('status').textContent = t || ''; };
@@ -1068,7 +1071,7 @@ function courbes(fins, series, plafonds=[]){
 }
 // Anneau : part consommée / total, texte central
 // Diagramme circulaire du reste à vivre : parts de dépenses + reste (si positif), sur la base de max(revenus, dépenses)
-const PARTS_RAV = [['Charges fixes et besoin','#30d158'],['Dettes bloquées','#ff453a'],['Dettes ajustables','#ff9f0a'],['Reste à vivre','#3b82f6']];
+const PARTS_RAV = [['Besoins fixes','#30d158'],['Envies bloquées','#ff453a'],['Envies ajustables','#ff9f0a'],['Reste à vivre','#3b82f6']];
 function camembert(rev, deps, titre){
   const dep = deps.reduce((s,v)=>s+v,0), reste = rev - dep, vals = [...deps, Math.max(0, reste)], tot = Math.max(rev, dep, 1);
   const r = 52, C = 2*Math.PI*r; let pos = 0;
@@ -1289,8 +1292,8 @@ function vueAccueil(M){
     ${cartesProvisions(M)}
     <section class="card overview"><h2>Balance du mois ${(t=>t.charAt(0).toUpperCase()+t.slice(1))(MOIS_LONG[Number(M.A.slice(5,7))-1])} ${M.A.slice(0,4)}</h2>
       <div class="hero">${(()=>{ const P = partiesDepenses(M), dP = [P[0].prevu||0, P[1].prevu||0, P[2].prevu||0], dR = [P[0].reel, P[1].reel, P[2].reel], som = a => a.reduce((s,v)=>s+v,0);
-          return `<div class="ravg"><div class="legpie">${PARTS_RAV.map(([t,c])=>`<span><i style="background:${c}"></i>${t}</span>`).join('')}</div><div><h3>Prévisionnel</h3>${camembert(M.revPrevu, dP, 'Prévisionnel')}${ligneBalance(M.revPrevu, som(dP))}</div>
-            <div><h3>Réalisé</h3>${camembert(M.revReel, dR, 'Réalisé')}${ligneBalance(M.revReel, som(dR))}</div></div>`; })()}
+          return `<div class="ravg"><div><h3>Prévisionnel</h3>${camembert(M.revPrevu, dP, 'Prévisionnel')}${ligneBalance(M.revPrevu, som(dP))}</div>
+            <div><h3>Réalisé</h3>${camembert(M.revReel, dR, 'Réalisé')}${ligneBalance(M.revReel, som(dR))}</div><div class="legpie">${PARTS_RAV.map(([t,c])=>`<span><i style="background:${c}"></i>${t}</span>`).join('')}</div></div>`; })()}
         <table class="rav num"><thead><tr><th></th><th>Prévisionnel</th><th>Réalisé</th></tr></thead><tbody>
           ${(()=>{ const P = partiesDepenses(M), sp = P.reduce((s,x)=>s+(x.prevu||0),0), sr = P.reduce((s,x)=>s+x.reel,0);
             return [['rev','Revenus',M.revPrevu,M.revReel,1],['dep','Dépenses',sp,sr,0,1],...P.map(x=>['',(t=>t.charAt(0).toUpperCase()+t.slice(1))(x.titre.replace('Dépenses ','')),x.prevu,x.reel])]; })().map(([k,t,p,r,pos,sep])=>
@@ -1539,13 +1542,13 @@ function lignesCatsTriees(){
     if(CF.gp && !CF.gp.startsWith('_') && cleGP(x.k,x.l)!==CF.gp) return false;
     if(CF.sg==='_aucun' && (x.l.sg||'').trim()) return false;
     if(CF.sg && CF.sg!=='_aucun' && (x.l.sg||'').trim()!==CF.sg) return false;
-    if(q.length){ const t = sansAccent([x.l.nom, x.l.g, x.l.cle, TYPES[x.type]||'revenu', libelleGP(cleGP(x.k,x.l)), x.l.sg, x.l.m].join(' ')); if(!q.every(m=>t.includes(m))) return false; }
+    if(q.length){ const t = sansAccent([x.l.nom, x.l.g, x.l.cle, TYPES[x.type]||'revenu', libelleTM(x.k, x.l), libelleGP(cleGP(x.k,x.l)), x.l.sg, x.l.m].join(' ')); if(!q.every(m=>t.includes(m))) return false; }
     return true; });
   if(CF.tri==='nom') CF.tri = 'nom-asc';
   const [col, sens] = CF.tri.split('-');
   if(col!=='groupe'){
     const cleTri = {nom:x=>sansAccent(x.l.nom||''), gp:x=>sansAccent(libelleGP(cleGP(x.k,x.l)).replace(/^\S+\s/,'')), sg:x=>sansAccent(x.l.sg||''),
-      type:x=>sansAccent(x.type==='rev'?'Revenu':TYPES[x.type]||''), montant:x=>parMois(x.l),
+      type:x=>sansAccent(libelleTM(x.k, x.l)), montant:x=>parMois(x.l),
       freq:x=>x.k==='revenus' ? (x.l.f==='an'?'2 an':'1 mois') : (x.l.fin ? '3 '+x.l.fin : ''), code:x=>sansAccent(listeCodes(x.l)[0]||'')}[col];
     if(cleTri){ const k = sens==='desc' ? -1 : 1;
       return L.sort((a,b)=>{ const va = cleTri(a), vb = cleTri(b), ea = va==='' || va==null, eb = vb==='' || vb==null;
@@ -1577,7 +1580,7 @@ function redessinerCodes(k, i, focus){
 // Ligne en lecture seule : on modifie via le crayon (évite les modifications par erreur)
 let CAT_EDIT = null;   // « k|id » de la catégorie ouverte en édition plein écran
 function ligneCat(x){
-  const {k,l} = x, rev = k==='revenus', gp = libelleGP(cleGP(k,l)), qui = (l.sg||'').trim(), ty = rev ? 'Revenu' : (TYPES[l.t]||'');
+  const {k,l} = x, rev = k==='revenus', gp = libelleGP(cleGP(k,l)), qui = (l.sg||'').trim(), ty = libelleTM(k, l);
   const freq = rev ? (l.f==='an' ? '/ an'+(Number(l.mois) ? ' · '+MOIS[Number(l.mois)-1] : '') : '/ mois') : (l.fin ? 'fin '+new Date(l.fin).toLocaleDateString('fr-FR') : '');
   const mt = l.t==='libre' && !rev ? '—' : eur2(Number(l.m)||0), codes = listeCodes(l);
   return `<div class="cl clr ${finie(l)?'fini':''}" data-id="${esc(l.id)}">
@@ -1592,11 +1595,10 @@ function editeurCat(x){
   return `<div class="catEdit" role="dialog" aria-modal="true" aria-label="Modifier la catégorie"><div class="ceBox">
     <div class="sheetHead"><h3>${esc(l.nom || 'Catégorie')}</h3><button type="button" data-cfermer="1">‹ Retour</button></div>
     <div class="cl edit ${finie(l)?'fini':''}" data-id="${esc(l.id)}">
-    <label class="fe">Catégorie<input class="c-nom" value="${esc(l.nom)}" ${d} data-f="nom" aria-label="Nom" placeholder="Nom de la catégorie"></label>
-    <label class="fe">Groupe / Provision<select class="c-g" ${d} data-f="gp" aria-label="Groupe ou provision">${optionsGP(k, cleGP(k,l))}</select></label>
-    <label class="fe">Pour qui ?<select class="c-sg" ${d} data-f="sg" aria-label="Pour qui ?"><option value="">—</option>${personnes().map(x=>`<option ${x===(l.sg||'').trim()?'selected':''}>${esc(x)}</option>`).join('')}<option value="+">＋ Autre…</option></select></label>
-    <div class="fe">Type${rev ? `<span class="c-t tp"><select ${d} data-f="t" aria-label="Type"><option value="rev" selected>Revenu</option>${Object.entries(TYPES).map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></span>` : `<span class="c-t tp"><select ${d} data-f="t" aria-label="Type"><option value="rev">Revenu</option>${Object.entries(TYPES).map(([v,t])=>`<option value="${v}" ${l.t===v?'selected':''}>${t}</option>`).join('')}</select><select ${d} data-f="part" aria-label="Partie du budget" title="Partie du budget : charges fixes et besoin, dette bloquée ou dette ajustable">${Object.entries(PARTIES).map(([v,t])=>`<option value="${v}" ${partieLigne(l)===v?'selected':''}>${t}</option>`).join('')}</select></span>`}
-</div>
+    <label class="fe">Nom de la catégorie<select class="c-g" ${d} data-f="gp" aria-label="Catégorie (groupe ou provision)">${optionsGP(k, cleGP(k,l))}</select></label>
+    <label class="fe">Sous-catégorie<input class="c-nom" value="${esc(l.nom)}" ${d} data-f="nom" aria-label="Sous-catégorie" placeholder="ex. Cinéma (dans Loisirs)"></label>
+    <label class="fe">Type de mouvement<select class="c-t" ${d} data-f="tm" aria-label="Type de mouvement">${optionsTM(k, l)}</select></label>
+    <label class="fe">Attribution par défaut<select class="c-sg" ${d} data-f="sg" aria-label="Attribution par défaut"><option value="">— aucune</option>${personnes().map(x=>`<option ${x===(l.sg||'').trim()?'selected':''}>${esc(x)}</option>`).join('')}<option value="+">＋ Autre…</option></select></label>
     <label class="fe">Montant${l.t==='libre' && !rev ? '<input class="c-m" disabled placeholder="—" title="Dépense au réel : sans montant prévu">' : `<input class="c-m" type="number" inputmode="decimal" step="any" value="${l.m ?? ''}" ${d} data-f="m" aria-label="Montant">`}</label>
     <div class="fe">Fréquence / fin${rev ? `<span class="c-f ff"><select ${d} data-f="f" aria-label="Fréquence"><option value="mois" ${l.f!=='an'?'selected':''}>/ mois</option><option value="an" ${l.f==='an'?'selected':''}>/ an</option></select>${l.f==='an' ? `<select ${d} data-f="mois" aria-label="Mois de versement" title="Mois de versement : la prime n'est prévue que ce mois-là (÷ 12 = étalée sur l'année)"><option value="">÷ 12</option>${MOIS.map((x,j)=>`<option value="${j+1}" ${Number(l.mois)===j+1?'selected':''}>${x}</option>`).join('')}</select>` : ''}</span>`
           : `<input class="c-f" type="date" value="${esc(l.fin||'')}" ${d} data-f="fin" aria-label="Date de fin (facultatif)" title="Date de fin (facultatif)">`}</div>
@@ -1609,7 +1611,7 @@ function dessinerCats(){
   const L = lignesCats(); FIGE = L.map(cleLigne);
   const [col, sens] = CF.tri.split('-');
   const th = (c, cls, txt, st='') => `<button type="button" class="${cls} th ${col===c?'on':''}" data-tri="${c}" ${st}>${txt}${col===c ? (sens==='desc'?' ▼':' ▲') : ''}</button>`;
-  box.innerHTML = `<div class="cl h">${th('nom','c-nom','Catégorie')}${th('gp','c-g','Groupe / Provision')}${th('sg','c-sg','Pour qui ?')}${th('type','c-t','Type')}${th('montant','c-m','Montant','style="text-align:right"')}${th('freq','c-f','Fréquence / fin')}${th('code','c-code','Codes NOM')}<span class="c-x"></span></div>`
+  box.innerHTML = `<div class="cl h">${th('nom','c-nom','Sous-catégorie')}${th('gp','c-g','Catégorie')}${th('sg','c-sg','Attribution')}${th('type','c-t','Type de mouvement')}${th('montant','c-m','Montant','style="text-align:right"')}${th('freq','c-f','Fréquence / fin')}${th('code','c-code','Codes NOM')}<span class="c-x"></span></div>`
     + (L.map(ligneCat).join('') || vide('Aucune catégorie ne correspond.'));
   let ed = null;
   if(CAT_EDIT){ const [k, id] = CAT_EDIT.split('|'), i = budget()[k]?.findIndex(l=>l.id===id); if(i>=0) ed = {k, i, l: budget()[k][i]}; else CAT_EDIT = null; }
@@ -1674,7 +1676,7 @@ function vueCategoriesPoches(){
       <div class="radd haut"><button class="pri" data-addcat="${CF.sens==='revenus'?'revenus':'depenses'}" data-haut="1">＋ Créer une catégorie</button></div>
       <datalist id="dlSG">${sousGroupes.map(g=>`<option value="${esc(g)}">`).join('')}</datalist>
       <div id="catList"></div>
-      <p class="hint">Les lignes barrées sont terminées (date de fin passée) et ne comptent plus. Dans une poche : la « Provision » fixe le budget mensuel, les « Dépenses au réel » le consomment, l'« Épargne » (virements réels) alimente son solde. « Dépense au réel » : sans montant mensuel prévu. Partie du budget : Charges fixes et besoin, Dette bloquée ou Dette ajustable.</p></section>
+      <p class="hint">Les lignes barrées sont terminées (date de fin passée) et ne comptent plus. Dans une poche : la « Provision » fixe le budget mensuel, les « Dépenses au réel » le consomment, l'« Épargne » (virements réels) alimente son solde. « Dépense au réel » : sans montant mensuel prévu. Type de mouvement : Besoins fixes, Envies bloquées, Envies ajustables, Besoin ou Envie imprévu(e), Épargne, Provision.</p></section>
 `;
 }
 const editeurProvision = i => { const p = CFG.poches[i]; return `<div class="pr"><input class="emo" value="${esc(p.emo)}" maxlength="4" data-pk="${i}" data-f="emo" aria-label="Émoji">
@@ -1737,13 +1739,23 @@ window.addEventListener('scroll', ()=>document.querySelectorAll('.ctip').forEach
 let FEUILLE = null;
 // Répartition des dépenses du mois : pilotables (provisions, épargne et leurs dépenses), imprévues (variables hors provision), fixes (fixes et crédits)
 // Partie d'une ligne de dépense : réglable par ligne (onglet Prévisionnel), sinon déduite du type
-const PARTIES = {fixes:'Charges fixes et besoin', ajust:'Dette bloquée', impr:'Dette ajustable'};
+const PARTIES = {fixes:'Besoins fixes', ajust:'Envies bloquées', impr:'Envies ajustables'};
 const partieDefaut = l => (l.t==='fixe' || l.t==='credit') ? 'fixes' : (l.t==='libre' && !CFG.poches.some(p=>p.id===l.poche)) ? 'impr' : 'ajust';
 const partieLigne = l => PARTIES[l.part] ? l.part : partieDefaut(l);
+// « Type de mouvement » : un seul choix qui fixe le sens (revenu / dépense), le type de calcul et la partie du budget
+const TM_REV = {sal:'Salaires', prime:'Primes', exc:'Rentrée exceptionnelle'};
+const TM_DEP = {bf:['Besoins fixes','fixe','fixes'], eb:['Envies bloquées','fixe','ajust'], ea:['Envies ajustables','fixe','impr'],
+  bi:['Besoin imprévu','libre','fixes'], ei:['Envie imprévue','libre','impr'], ep:['Épargne','epargne','ajust'], pv:['Provision','env','ajust']};
+const tmDe = (k, l) => k==='revenus' ? 'rev:'+(TM_REV[l.rt] ? l.rt : /prime/i.test((l.g||'')+' '+(l.nom||'')) ? 'prime' : /exception/i.test((l.g||'')+' '+(l.nom||'')) ? 'exc' : 'sal')
+  : l.t==='epargne' ? 'dep:ep' : l.t==='env' ? 'dep:pv' : l.t==='libre' ? (partieLigne(l)==='fixes' ? 'dep:bi' : 'dep:ei') : 'dep:'+({fixes:'bf', ajust:'eb', impr:'ea'}[partieLigne(l)] || 'bf');
+const libelleTM = (k, l) => { const [s, c] = tmDe(k, l).split(':'); return s==='rev' ? TM_REV[c] : TM_DEP[c][0]; };
+const optionsTM = (k, l) => { const v = tmDe(k, l);
+  return `<optgroup label="Revenus">${Object.entries(TM_REV).map(([c,t])=>`<option value="rev:${c}" ${v==='rev:'+c?'selected':''}>${t}</option>`).join('')}</optgroup>`
+    + `<optgroup label="Dépenses">${Object.entries(TM_DEP).map(([c,x])=>`<option value="dep:${c}" ${v==='dep:'+c?'selected':''}>${x[0]}</option>`).join('')}</optgroup>`; };
 function partiesDepenses(M){
   const partie = c => TYPES[c.type] && c.type!=='rev' ? partieLigne(c.l) : null;
   const prevuC = c => (c.type==='fixe' || c.type==='credit') ? (M.fixes.find(x=>x.c.id===c.id)?.prevu || 0) : (c.type==='env' || c.type==='epargne') ? parMois(c.l) : 0;
-  const P = {fixes:{titre:'Charges fixes et besoin', groupes:new Map()}, ajust:{titre:'Dettes bloquées', groupes:new Map()}, impr:{titre:'Dettes ajustables', groupes:new Map()}};
+  const P = {fixes:{titre:'Besoins fixes', groupes:new Map()}, ajust:{titre:'Envies bloquées', groupes:new Map()}, impr:{titre:'Envies ajustables', groupes:new Map()}};
   Object.values(M.catById).forEach(c=>{ const pt = partie(c); if(!pt) return;
     const ops = M.mvts.filter(o=>o.cat===c.id && o.r[1]>=M.A && o.r[1]<=M.B).sort((a,b)=>b.r[1].localeCompare(a.r[1]));
     const pv = prevuC(c), r = ops.reduce((s,o)=>s-o.r[2],0); if(!pv && !ops.length) return;
@@ -2126,6 +2138,16 @@ $('view').addEventListener('change', e=>{
   }
   if(t.dataset.f==='sg'){ let v = t.value; if(v==='+'){ v = (prompt('Pour qui ? (nom de la personne)') || '').trim(); if(!v){ renderGardeFocus(); return; } }
     l.sg = v.trim(); enregistrer(); renderGardeFocus(); return; }
+  if(t.dataset.f==='tm'){
+    const [sv, c] = t.value.split(':'), kk = sv==='rev' ? 'revenus' : 'depenses';
+    const appliquer = n => { if(kk==='revenus'){ n.rt = c; return; } const x = TM_DEP[c]; if(!x) return;
+      n.t = c==='bf' && n.t==='credit' ? 'credit' : x[1]; n.part = x[2]; };
+    if(kk===k){ appliquer(l); enregistrer(); renderGardeFocus(); return; }
+    const n = {...l}, ancien = k+'|'+l.id; budget()[k].splice(+t.dataset.i, 1);
+    if(kk==='revenus'){ delete n.t; delete n.poche; delete n.part; delete n.fin; n.f ||= 'mois'; n.g = 'Autres revenus'; }
+    else { delete n.f; delete n.mois; delete n.rt; n.g = 'Autres'; }
+    appliquer(n); budget()[kk].push(n); CAT_EDIT = kk+'|'+n.id; if(FIGE) FIGE = FIGE.map(x=>x===ancien ? CAT_EDIT : x);
+    enregistrer(); renderGardeFocus(); return; }
   if(t.dataset.f==='t' && (k==='revenus') !== (t.value==='rev')){   // passage revenu ↔ dépense : la ligne change de liste
     const kk = t.value==='rev' ? 'revenus' : 'depenses', n = {...l}, ancien = k+'|'+l.id;
     budget()[k].splice(+t.dataset.i, 1);
