@@ -1,0 +1,18 @@
+# Déploiement du relais avec Wrangler (npx wrangler deploy) — voir DEPLOIEMENT-RELAIS.md
+name = "pocket-money-relais"
+main = "relais-worker.js"
+compatibility_date = "2026-11-01"
+
+# Espace KV existant (coffre actuel, repris automatiquement au premier accès)
+[[kv_namespaces]]
+binding = "PM_KV"
+id = "REMPLACER_PAR_L_ID_DE_TON_ESPACE_KV"
+
+# Coffre en Durable Object (stockage SQLite : disponible et gratuit sur le plan Workers Free)
+[[durable_objects.bindings]]
+name = "FOYER"
+class_name = "FoyerDO"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["FoyerDO"]

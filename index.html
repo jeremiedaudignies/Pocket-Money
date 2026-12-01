@@ -586,7 +586,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '2.44';
+const VERSION = '2.45';
 const LOGO = document.querySelector('link[rel="icon"]').href;
 const sansAccent = t => String(t ?? '').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const setStatus = t => { document.getElementById('status').textContent = t || ''; };
@@ -607,11 +607,33 @@ const PARTAGE = ['accounts','budget','poches','pochesSuppr','affect','codesInter
 const partage = () => JSON.stringify(PARTAGE.map(k=>CFG[k] ?? null));
 let signature = '';
 // Suivi des modifications faites SUR CET APPAREIL depuis la dernière synchronisation (clé entière, ou entrées des tables)
-const CLES_TABLE = ['accounts','affect','notes','pq','valide','budgetMois','poches','pochesSuppr'];
+const CLES_TABLE = ['accounts','affect','notes','pq','valide','budgetMois','poches','pochesSuppr','budget'];
+const SCHEMA = 3;            // format du coffre du foyer (refus d'écrire si le foyer a un format plus récent)
 let FUS_AJOUTS = [];   // provisions présentes ici mais absentes du foyer (à renvoyer)
 const LISTES_ID = ['poches'];   // listes d'objets {id} traitées comme des tables (fusion par identifiant)
-const enTable = (k, v) => LISTES_ID.includes(k) ? Object.fromEntries((Array.isArray(v) ? v : []).filter(x=>x && x.id).map(x=>[x.id, x])) : (v || {});
+// Vue « table » d'une donnée partagée : une entrée par élément, pour ne synchroniser que ce qui a changé
+const enTable = (k, v) => {
+  if(LISTES_ID.includes(k)) return Object.fromEntries((Array.isArray(v) ? v : []).filter(x=>x && x.id).map(x=>[x.id, x]));
+  if(k==='budget'){ const o = {}; if(!v) return o;
+    Object.entries(v).forEach(([c, x])=>{ if(Array.isArray(x)) x.forEach(l=>{ if(l && l.id) o[(c==='revenus'?'r:':'d:')+l.id] = l; }); else o['_m:'+c] = x; }); return o; }
+  if(k==='budgetMois'){ const o = {}; Object.entries(v||{}).forEach(([ym, m])=>Object.entries(m||{}).forEach(([id, x])=>{ o[ym+'|'+id] = x; })); return o; }
+  return v || {};
+};
+// Reconstruit la donnée à partir des entrées, dans l'ordre du foyer (nouvelles entrées locales à la suite)
+const deTable = (k, t, ordre) => {
+  if(LISTES_ID.includes(k)){ const ids = (Array.isArray(ordre) ? ordre : []).map(x=>x && x.id).filter(id=>id in t); return [...ids, ...Object.keys(t).filter(id=>!ids.includes(id))].map(id=>t[id]); }
+  if(k==='budget'){ const o = {}, src = enTable('budget', ordre);
+    Object.keys(t).filter(e=>e.startsWith('_m:')).forEach(e=>{ o[e.slice(3)] = t[e]; });
+    [['revenus','r:'],['depenses','d:']].forEach(([c, pre])=>{ const vus = Object.keys(src).filter(e=>e.startsWith(pre) && e in t);
+      o[c] = [...vus, ...Object.keys(t).filter(e=>e.startsWith(pre) && !vus.includes(e))].map(e=>t[e]); }); return o; }
+  if(k==='budgetMois'){ const o = {}; Object.entries(t).forEach(([e, x])=>{ const i = e.indexOf('|'); (o[e.slice(0,i)] ||= {})[e.slice(i+1)] = x; }); return o; }
+  return t;
+};
+const fusionDirty = (a, b) => { const o = {...a}; Object.entries(b||{}).forEach(([k, v])=>{ o[k] = o[k]===true || v===true ? true : [...new Set([...(o[k]||[]), ...v])]; }); return o; };
+// Anciennes marques « tout est modifié » sur une table : converties en liste d'entrées locales (sans suppression chez les autres)
 let SNAP = null, DIRTY = (()=>{ try{ return JSON.parse(localStorage.getItem('budget.dirty')||'{}'); }catch(e){ return {}; } })();
+Object.keys(DIRTY).forEach(k=>{ if(DIRTY[k]===true && CLES_TABLE.includes(k)) DIRTY[k] = Object.keys(enTable(k, CFG[k])); });
+try{ const vol = JSON.parse(localStorage.getItem('budget.dirty.vol')||'null'); if(vol){ DIRTY = fusionDirty(DIRTY, vol); localStorage.removeItem('budget.dirty.vol'); } }catch(e){}
 const garderDirty = () => { try{ localStorage.setItem('budget.dirty', JSON.stringify(DIRTY)); }catch(e){} };
 const partageObj = () => Object.fromEntries(PARTAGE.map(k=>[k, CFG[k] ?? null]));
 const prendreSnap = () => { const d = partageObj(); SNAP = Object.fromEntries(PARTAGE.map(k=>[k, JSON.stringify(d[k])])); };
@@ -620,11 +642,14 @@ function noterChangements(){
   const d = partageObj();
   PARTAGE.forEach(k=>{ const j = JSON.stringify(d[k]); if(j===SNAP[k]) return;
     if(CLES_TABLE.includes(k) && DIRTY[k]!==true){ const avant = enTable(k, JSON.parse(SNAP[k])), apres = enTable(k, d[k]); const l = DIRTY[k] ||= [];
-      new Set([...Object.keys(avant), ...Object.keys(apres)]).forEach(e=>{ if(JSON.stringify(avant[e])!==JSON.stringify(apres[e]) && !l.includes(e)) l.push(e); }); }
+      new Set([...Object.keys(avant), ...Object.keys(apres)]).forEach(e=>{ if(JSON.stringify(avant[e])===JSON.stringify(apres[e])) return;
+        if((k==='budget' || k==='poches') && apres[e] && typeof apres[e]==='object' && !e.startsWith('_m:')) apres[e].maj = Date.now();   // « le plus récent gagne »
+        if(!l.includes(e)) l.push(e); }); }
     else DIRTY[k] = true; });
   garderDirty(); prendreSnap();
 }
-const enregistrer = () => { const s = partage();
+let GEN = 0;
+const enregistrer = () => { const s = partage(); GEN++;
   if(signature && s!==signature){ noterChangements(); planifierEnvoi(); } else if(!SNAP) prendreSnap();
   signature = s; return save(K_CFG, CFG); };
 
@@ -764,7 +789,8 @@ function ensureIds(){
     if(!TYPES[l.t]) l.t = l.t==='vers' || GR_EPARGNE.includes(l.g) ? 'epargne' : (l.poche || GR_ENV.includes(l.g) ? 'env' : 'fixe');
   });
   if(Array.isArray(CFG.poches)){ CFG.poches = CFG.poches.filter(Boolean); CFG.poches.forEach(p=>{ if(!String(p.nom||'').trim()) p.nom = 'Provision sans nom'; }); }
-  if(!Array.isArray(CFG.poches) || CFG.poches.some(p=>p.compte!==undefined))
+  if(Array.isArray(CFG.poches)) CFG.poches.forEach(p=>{ if(p.compte!==undefined) delete p.compte; });   // ancien format : champ retiré, provisions conservées
+  if(!Array.isArray(CFG.poches))
     CFG.poches = POCHES_DEFAUT.map(([nom])=>({nom, initial:0, depuis:iso(new Date().getFullYear(), new Date().getMonth(), 1)}));
   CFG.poches.forEach((p,i)=>{ p.id ||= nouvelId();
     const d = POCHES_DEFAUT.find(x=>x[0]===p.nom);
@@ -833,7 +859,7 @@ function ensureIds(){
     B.depenses.forEach(l=>{ const m = String(l.nom||'').match(/^\s*Loisirs\s*-\s*(.+?)\s*$/i); if(!m || (l.sg||'').trim()) return;
       const x = m[1], perso = /^(papa|maman|cl[ée]ment|juliette)$/i.test(x);
       l.sg = perso ? x : 'Famille'; l.nom = perso ? 'Divers' : x; }); }
-  B.depenses.forEach(l=>{ if(l.poche){ const p = CFG.poches.find(x=>x.id===l.poche); if(p) l.g = p.nom; else delete l.poche; } });
+  B.depenses.forEach(l=>{ if(l.poche){ const p = CFG.poches.find(x=>x.id===l.poche); if(p && l.g!==p.nom) l.g = p.nom; } });   // provision absente : le rattachement est conservé (elle peut revenir par la synchro)
 }
 // Catégories identiques (même groupe/poche, même nom, même type) déclinées par personne → une seule catégorie ;
 // la personne passe sur les mouvements classés à la main et sur les codes NOM
@@ -2454,7 +2480,11 @@ let clefFoyer = null, codeClef = '', idFoyer = '', minuteurEnvoi = null;
 const enB64 = u8 => { let s=''; for(let i=0;i<u8.length;i+=0x8000) s += String.fromCharCode.apply(null, u8.subarray(i,i+0x8000)); return btoa(s); };
 const deB64 = s => Uint8Array.from(atob(s), c=>c.charCodeAt(0));
 const heure = () => new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
-const etatFoyer = t => { const el = $('foyerEtat'); if(el) el.textContent = t; };
+const etatFoyer = t => { const el = $('foyerEtat'); if(el) el.textContent = t;
+  // une erreur de synchronisation (hors simple réseau) doit se voir sans ouvrir les Réglages
+  const st = $('status'); if(!st) return;
+  if(/erreur|trop volumineux|plus récente|illisibles|déchiffrer|mets.*à jour/i.test(t)){ st.hidden = false; st.textContent = '⚠️ Synchronisation du foyer : ' + t; st.dataset.foyer = '1'; }
+  else if(st.dataset.foyer){ st.hidden = true; delete st.dataset.foyer; } };
 const urlFoyer = () => (CFG.relais||'').trim().replace(/\/+$/,'') + '/sync/' + idFoyer;
 
 async function prepFoyer(){
@@ -2473,36 +2503,48 @@ async function prepFoyer(){
 const erreurFoyer = (e, r) => {
   if(r && r.status===501) return 'Le relais n\'a pas encore d\'espace KV relié (voir le guide).';
   if(r && r.status===404) return 'Le relais n\'est pas à jour : remplace son code par la nouvelle version.';
+  if(r && r.status===413) return 'Relais : données trop volumineuses (erreur 413) : mets à jour le code du relais (limite relevée).';
   if(r) return 'Relais : erreur ' + r.status + '.';
   return 'Relais injoignable (réseau, ou relais pas encore mis à jour).';
 };
-async function lireFoyer(){            // → null (vide) | {u, d}
+let VER_FOYER = null;     // version du coffre lue (contrôle « If-Match » à l'écriture)
+const zip = async txt => { if(typeof CompressionStream==='undefined') return null;
+  return new Uint8Array(await new Response(new Blob([txt]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()); };
+const dezip = async u8 => new TextDecoder().decode(new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()));
+async function lireFoyer(){            // → null (vide) | {u, d, s}
   let r; try{ r = await fetch(urlFoyer(), {cache:'no-store'}); }catch(e){ throw new Error(erreurFoyer(e)); }
-  if(r.status===404 && (await r.text())==='Vide') return null;
+  if(r.status===404 && (await r.text())==='Vide'){ VER_FOYER = r.headers.get('ETag') || null; return null; }
   if(!r.ok) throw new Error(erreurFoyer(null, r));
+  VER_FOYER = r.headers.get('ETag') || r.headers.get('X-Version') || null;
   const o = await r.json();
-  try{ const clair = await crypto.subtle.decrypt({name:'AES-GCM', iv:deB64(o.iv)}, clefFoyer, deB64(o.ct));
-       return JSON.parse(new TextDecoder().decode(clair)); }
+  let clair; try{ clair = new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM', iv:deB64(o.iv)}, clefFoyer, deB64(o.ct))); }
   catch(e){ throw new Error('Impossible de déchiffrer : le code foyer n\'est pas le même que sur les autres appareils.'); }
+  try{ return JSON.parse(o.z ? await dezip(clair) : new TextDecoder().decode(clair)); }
+  catch(e){ throw new Error('Données du foyer illisibles sur cet appareil : mets l\'application à jour (recharge la page).'); }
 }
 // Fusion : on part de l'état du foyer et on n'y reporte QUE ce qui a été modifié sur cet appareil
-function fusionner(R){
+function fusionner(R, dirty = DIRTY, sansUnion = false){
   const L = partageObj(), out = {}; FUS_AJOUTS = [];
   PARTAGE.forEach(k=>{
-    const r = R ? R[k] : undefined, dk = DIRTY[k];
+    const r = R ? R[k] : undefined, dk = dirty[k];
     if(r===undefined || r===null){ out[k] = L[k]; return; }          // le foyer ne connaît pas cette donnée : on garde la nôtre
-    if(!dk){ out[k] = r; return; }                                     // pas touchée ici : la version du foyer fait foi
-    if(dk===true || !CLES_TABLE.includes(k)){ out[k] = L[k]; return; }
-    if(LISTES_ID.includes(k)){ const lm = enTable(k, L[k]), rl = Array.isArray(r) ? r : [];
-      out[k] = [...rl.filter(x=>!(x && dk.includes(x.id) && lm[x.id]===undefined)).map(x=>x && dk.includes(x.id) ? lm[x.id] : x),
-                ...dk.filter(id=>lm[id]!==undefined && !rl.some(x=>x && x.id===id)).map(id=>lm[id])]; return; }
-    const res = {...r}, lm = L[k] || {}; dk.forEach(e=>{ if(lm[e]!==undefined) res[e] = lm[e]; else delete res[e]; }); out[k] = res;
+    if(!CLES_TABLE.includes(k)){ out[k] = dk ? L[k] : r; return; }
+    const rt = {...enTable(k, r)}, lt = enTable(k, L[k]);
+    if(k==='budget') Object.keys(lt).forEach(e=>{ if(e.startsWith('_m:mig') && lt[e]) rt[e] = lt[e]; });   // drapeaux de migration : union
+    if(dk) (dk===true ? Object.keys(lt) : dk).forEach(e=>{
+      if(lt[e]===undefined){ if(dk!==true) delete rt[e]; return; }                          // supprimé ici
+      const rv = rt[e], lv = lt[e];
+      if(rv && lv && typeof rv==='object' && typeof lv==='object' && (rv.maj||0) > (lv.maj||0)) return;   // modifié plus récemment ailleurs
+      rt[e] = lv; });
+    out[k] = deTable(k, rt, r);
   });
-  const tomb = {...((R && R.pochesSuppr) || {}), ...(L.pochesSuppr || {})};
+  // Provisions : union (une provision n'est retirée que par une suppression explicite plus récente que sa dernière modification)
+  const tomb = {...((R && R.pochesSuppr) || {})}; Object.entries(L.pochesSuppr||{}).forEach(([id, t])=>{ tomb[id] = Math.max(Number(tomb[id])||0, Number(t)||0); });
+  const vivant = p => !(tomb[p.id] && Number(tomb[p.id]) > (p.maj||0));
   if(Array.isArray(out.poches)){
     const ids = new Set(out.poches.filter(Boolean).map(x=>x.id));
-    (Array.isArray(L.poches) ? L.poches : []).forEach(x=>{ if(x && x.id && !ids.has(x.id) && !tomb[x.id]){ out.poches.push(x); ids.add(x.id); FUS_AJOUTS.push(x.id); } });
-    out.poches = out.poches.filter(x=>x && !tomb[x.id]);
+    if(!sansUnion) (Array.isArray(L.poches) ? L.poches : []).forEach(x=>{ if(x && x.id && !ids.has(x.id) && vivant(x)){ out.poches.push(x); ids.add(x.id); FUS_AJOUTS.push(x.id); } });
+    out.poches = out.poches.filter(x=>x && vivant(x));
   }
   if(Object.keys(tomb).length) out.pochesSuppr = tomb;
   return out;
@@ -2524,24 +2566,45 @@ function appliquerDonnees(d, u){
   const avant = partage();
   if(avant !== JSON.stringify(PARTAGE.map(k=>d[k] ?? null))) sauvegarder('avant synchronisation');
   PARTAGE.forEach(k=>{ if(d[k]!==undefined && d[k]!==null) CFG[k] = d[k]; });
-  CFG.majFoyer = u; DIRTY = {}; garderDirty(); ensureIds(); signature = partage(); prendreSnap(); save(K_CFG, CFG);
+  CFG.majFoyer = u; DIRTY = {}; garderDirty(); prendreSnap(); ensureIds(); noterChangements(); signature = partage(); save(K_CFG, CFG);
+  if(Object.keys(DIRTY).length) setTimeout(planifierEnvoi, 0);
   if(signature!==avant){ renderAccList(); render(); }
 }
+let SYNC_EN_COURS = false;
 async function envoyerFoyer(forcer){
   if(!await prepFoyer()) return;
-  const distant = forcer ? null : await lireFoyer();
-  const d = forcer ? partageObj() : fusionner(distant && distant.d), u = Math.max(Date.now(), (distant?.u||0)+1);
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const clair = new TextEncoder().encode(JSON.stringify({u, v:2, d}));
-  const ct = new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM', iv}, clefFoyer, clair));
-  let r; try{ r = await fetch(urlFoyer(), {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({v:1, iv:enB64(iv), ct:enB64(ct)})}); }
-  catch(e){ throw new Error(erreurFoyer(e)); }
-  if(!r.ok) throw new Error(erreurFoyer(null, r));
-  appliquerDonnees(d, u);
-  etatFoyer('Synchronisé : modifications envoyées à ' + heure() + '.');
+  if(SYNC_EN_COURS){ planifierEnvoi(); return; }
+  SYNC_EN_COURS = true; let vol = null;
+  try{
+    for(let essai = 0; essai < 4; essai++){
+      const distant = forcer ? null : await lireFoyer();
+      if(distant && (distant.s||0) > SCHEMA) throw new Error('Le foyer a été enregistré par une version plus récente de l\'application : recharge la page pour la mettre à jour avant de synchroniser.');
+      vol = fusionDirty(vol || {}, DIRTY); DIRTY = {}; garderDirty();
+      try{ localStorage.setItem('budget.dirty.vol', JSON.stringify(vol)); }catch(e){}
+      const d = forcer ? partageObj() : fusionner(distant && distant.d, vol), u = Math.max(Date.now(), (distant?.u||0)+1);
+      const texte = JSON.stringify({u, v:2, s:SCHEMA, app:VERSION, d}), z = await zip(texte);
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const ct = new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM', iv}, clefFoyer, z || new TextEncoder().encode(texte)));
+      const corps = JSON.stringify({v:1, iv:enB64(iv), ct:enB64(ct), ...(z ? {z:1} : {})});
+      const entetes = {'Content-Type':'application/json', ...(!forcer && VER_FOYER ? {'If-Match': VER_FOYER} : {})};
+      let r; try{ r = await fetch(urlFoyer(), {method:'PUT', headers:entetes, body:corps}); }
+      catch(e){ throw new Error(erreurFoyer(e)); }
+      if(r.status===409 && essai < 3){ DIRTY = fusionDirty(vol, DIRTY); vol = null; continue; }     // le foyer a changé entre-temps : on relit et on refusionne
+      if(!r.ok) throw new Error(erreurFoyer(null, r));
+      VER_FOYER = r.headers.get('ETag') || r.headers.get('X-Version') || null;
+      const apres = DIRTY;                                    // saisies faites pendant l'envoi : conservées et renvoyées
+      if(Object.keys(apres).length){ appliquerDonnees(fusionner(d, apres), u); DIRTY = fusionDirty(DIRTY, apres); garderDirty(); planifierEnvoi(); }
+      else appliquerDonnees(d, u);
+      vol = null; localStorage.removeItem('budget.dirty.vol');
+      etatFoyer('Synchronisé : modifications envoyées à ' + heure() + '.');
+      return;
+    }
+  }catch(e){ if(vol){ DIRTY = fusionDirty(vol, DIRTY); garderDirty(); localStorage.removeItem('budget.dirty.vol'); } throw e; }
+  finally{ SYNC_EN_COURS = false; }
 }
-function appliquerFoyer(o){
-  appliquerDonnees(fusionner(o.d), o.u);
+function appliquerFoyer(o, sansUnion){
+  if((o.s||0) > SCHEMA){ etatFoyer('Le foyer a été enregistré par une version plus récente de l\'application : recharge la page pour la mettre à jour.'); return; }
+  appliquerDonnees(fusionner(o.d, DIRTY, sansUnion), o.u);
   if(FUS_AJOUTS.length){ DIRTY.poches = [...FUS_AJOUTS]; garderDirty(); planifierEnvoi(); }
   etatFoyer('Synchronisé : réglages du foyer reçus à ' + heure() + '.');
 }
@@ -2551,12 +2614,12 @@ function planifierEnvoi(){
   minuteurEnvoi = setTimeout(()=>{ minuteurEnvoi = null; envoyerFoyer().catch(e=>etatFoyer(e.message)); }, 1500);
 }
 async function tirerFoyer(){
-  if(minuteurEnvoi || document.hidden) return;                       // un envoi local est en attente
+  if(minuteurEnvoi || document.hidden || SYNC_EN_COURS) return;      // un envoi local est en attente ou en cours
   const el = document.activeElement;                                  // ne pas perturber une saisie en cours
   if(el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && el.id!=='foyerCode') return;
   try{
     if(!await prepFoyer()) return;
-    const o = await lireFoyer();
+    SYNC_EN_COURS = true; let o; try{ o = await lireFoyer(); } finally{ SYNC_EN_COURS = false; }
     if(!o || Object.keys(DIRTY).length || (o.u||0) < (CFG.majFoyer||0)) return envoyerFoyer();
     if((o.u||0) > (CFG.majFoyer||0)) return appliquerFoyer(o);
     etatFoyer('Synchronisé (vérifié à ' + heure() + ').');
@@ -2575,7 +2638,7 @@ $('foyerOn').addEventListener('click', async ()=>{
     const pareil = JSON.stringify(PARTAGE.map(k=>o.d?.[k] ?? null)) === partage();
     if(pareil){ CFG.majFoyer = o.u; save(K_CFG,CFG); etatFoyer('Foyer rejoint : réglages déjà identiques.'); return; }
     if(confirm('Des réglages existent déjà pour ce foyer.\n\nOK : les récupérer sur cet appareil (remplace les réglages actuels).\nAnnuler : envoyer ceux de cet appareil au foyer.'))
-      { DIRTY = {}; appliquerFoyer(o); }
+      { DIRTY = {}; appliquerFoyer(o, true); }
     else await envoyerFoyer(true);
   }catch(e){ etatFoyer(e.message); }
 });
@@ -2588,9 +2651,13 @@ $('sauvRest').addEventListener('click', ()=>{
   const x = sauvegardes()[+$('sauvListe').value]; if(!x) return;
   if(!confirm('Remplacer les réglages actuels par la sauvegarde du ' + new Date(x.t).toLocaleString('fr-FR') + ' ?\nLes réglages actuels sont eux-mêmes sauvegardés avant.')) return;
   sauvegarder('avant restauration');
-  PARTAGE.forEach(k=>{ if(x.d[k]!==undefined && x.d[k]!==null) CFG[k] = x.d[k]; });
-  ensureIds(); signature = partage(); save(K_CFG, CFG); renderAccList(); render();
-  if((CFG.foyer||'').trim()) envoyerFoyer(true).then(()=>etatFoyer('Sauvegarde restaurée et envoyée au foyer.')).catch(e=>etatFoyer(e.message));
+  const maint = Date.now();
+  PARTAGE.forEach(k=>{ if(x.d[k]===undefined || x.d[k]===null) return; CFG[k] = JSON.parse(JSON.stringify(x.d[k]));
+    if(CLES_TABLE.includes(k)) DIRTY[k] = Object.keys(enTable(k, CFG[k])); });
+  (CFG.poches||[]).forEach(p=>{ p.maj = maint; }); Object.values(enTable('budget', CFG.budget)).forEach(l=>{ if(l && typeof l==='object' && l.id) l.maj = maint; });
+  if(CFG.pochesSuppr) (CFG.poches||[]).forEach(p=>{ delete CFG.pochesSuppr[p.id]; });
+  garderDirty(); prendreSnap(); ensureIds(); noterChangements(); signature = partage(); save(K_CFG, CFG); renderAccList(); render();
+  if((CFG.foyer||'').trim()) envoyerFoyer().then(()=>etatFoyer('Sauvegarde restaurée et fusionnée avec le foyer.')).catch(e=>etatFoyer(e.message));
   else etatFoyer('Sauvegarde restaurée.');
 });
 majListeSauvegardes();
@@ -2639,7 +2706,7 @@ function uxFilters(){
 }
 new MutationObserver(uxFilters).observe($('sheetBody'),{childList:true});
 
-ensureIds(); enregistrer();
+prendreSnap(); ensureIds(); noterChangements(); enregistrer(); if(Object.keys(DIRTY).length) setTimeout(planifierEnvoi, 2000);
 try{ const t = localStorage.getItem('budget.tab'); if(['accueil','revenus','fixes','enveloppes','equilibre','epargne','profil','prev'].includes(t)) ONGLET = ['fixes','revenus','enveloppes','equilibre'].includes(t) ? 'accueil' : t; }catch(e){}
 render();
 
