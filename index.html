@@ -1007,6 +1007,28 @@ body.moisProvs .top{display:none !important}
 div.env.card{cursor:pointer;text-align:left}
 
 .prat{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:2px 16px;max-height:46vh;overflow:auto;padding:4px 0}.prat label{display:flex;align-items:center;gap:8px;font-size:13px;padding:5px 0;border-bottom:1px solid #2c2c2e}.prat input{width:18px;height:18px;flex:none}
+
+/* iPhone : ordre Suivi alimentaire → Provisions (2 par ligne, compactes) → Économie → Balance → Richesse */
+@media (max-width:699px){
+ .grid.two:has(>.overview){display:flex !important;flex-direction:column !important}
+ .grid.two>.tend{order:1} .grid.two>.provs{order:2} .grid.two>.eco{order:3} .grid.two>.overview{order:4} .grid.two>.rich{order:5}
+ .provs .envs{display:grid !important;grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:8px !important;overflow:visible !important;padding-bottom:0 !important}
+ .provs .env.card{flex:none !important;min-width:0 !important;padding:8px 10px !important;gap:2px !important}
+ .provs .env .miniC{display:none !important}
+ .provs .env .eh .n{font-size:13px !important;overflow:hidden;text-overflow:ellipsis}
+ .provs .env .kpiM b{font-size:18px !important} .provs .env .kpiM span{font-size:11px !important}
+ .provs .env .l{font-size:11px !important;line-height:1.3 !important} .provs .env .l.sec{display:none !important}
+ .provs .env .envmv{font-size:11px !important;margin-top:2px !important} .provs .env .pb{margin-top:3px !important}
+ .provs .env .pgr{width:24px !important;height:24px !important;font-size:11px !important}
+ .grid.two>.card.eco{align-items:stretch !important;padding:10px 12px !important}
+ .grid.two>.card.eco>h2{flex-wrap:wrap;justify-content:flex-start}
+ .ecoG{display:grid !important;grid-template-columns:auto 1fr !important;justify-content:stretch !important;gap:4px 10px !important}
+ .ecoG .ecoLib{text-align:left !important;white-space:normal !important}
+ .ecoG .ecoM{text-align:right !important}
+ .ecoG .ecoR{grid-column:1 / -1 !important;justify-content:flex-start;margin:0 0 8px}
+ .ecoG .ecoAl{font-size:12.5px !important}
+ .ecoC{text-align:left !important}
+}
 </style>
 </head>
 <body>
@@ -1081,7 +1103,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '2.75';
+const VERSION = '2.76';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
