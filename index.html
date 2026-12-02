@@ -960,14 +960,19 @@ body.moisProvs .top{display:none !important}
 #view{padding-top:10px !important}
 .grid.two>.overview{align-self:stretch}
 .grid.two>.tend,.grid.two>.rich{contain:size;align-self:stretch !important;overflow:auto;min-height:240px}
-.grid.two>.eco{display:flex;align-items:center;justify-content:center;gap:10px 16px;flex-wrap:wrap;padding:10px 16px !important}.grid.two>.eco .ecoL{justify-content:center;align-items:center}.ecoP{align-items:center !important}.eco h2{align-items:center !important}.grid.two>.eco>h2{margin:0 !important;padding:0 !important;border:0 !important;font-size:14px}.grid.two>.eco .ecoM{font-size:20px}
+.grid.two>.eco{display:flex;align-items:center;justify-content:center;gap:4px 16px;flex-wrap:wrap;padding:10px 16px !important}
+.grid.two>.card.eco>h2{display:flex;align-items:center !important;gap:8px;margin:0 !important;padding:0 !important;border:0 !important;line-height:1.2;font-size:14px}
+.grid.two>.card.eco .ecoL{display:flex;align-items:center;gap:8px 12px;line-height:1.2}.grid.two>.card.eco .ecoM{line-height:1}
+.ecoC{flex-basis:100%;text-align:center;color:#8e8e93;font-size:11px}.ecoC b{color:var(--ink2);font-weight:600}
+.cleCpt,.cleAdd{display:grid;grid-template-columns:minmax(0,1fr) 220px;align-items:center;gap:8px;font-size:14px;margin:6px 0}.cleCpt select,.cleAdd select{min-height:0;height:32px;padding:2px 8px}
+.cleX{width:20px !important;height:20px !important;min-height:0 !important;padding:0 !important;font-size:13px !important;margin-left:6px;vertical-align:1px}.grid.two>.eco .ecoL{justify-content:center;align-items:center}.ecoP{align-items:center !important}.eco h2{align-items:center !important}.grid.two>.eco>h2{margin:0 !important;padding:0 !important;border:0 !important;font-size:14px}.grid.two>.eco .ecoM{font-size:20px}
 .grid.two>.card{padding:12px 16px !important}.grid.two>.card>h2{margin-bottom:6px !important;padding-bottom:6px !important}
 .overview .balT td{padding:2px 0 !important}.overview .balT th{padding-bottom:2px !important}
 .overview .pies{grid-template-columns:1fr !important;gap:10px !important;margin-top:8px !important;padding-top:8px !important}
 .overview .pies .pie{display:grid !important;grid-template-columns:110px minmax(0,1fr) !important;column-gap:14px !important;align-items:center}
 .overview .pie .pieH{grid-column:1/-1;min-height:18px}.overview .pieS{width:110px !important;max-width:none !important;margin:2px 0 !important}
 .overview .pieL{font-size:11px !important}.overview .pieL>div{padding:1px 0 !important}
-.overview .pie:nth-child(3) .pieL{display:grid;grid-template-columns:1fr 1fr;column-gap:16px}
+
 .overview .cmt{margin-top:4px}.overview .legI{margin-top:0}.overview>.hint{margin:4px 0 0;font-size:11px}
 .tabbar #monthBar{margin:6px 0 4px !important}
 .tend .env.envIn{padding-bottom:6px !important;margin-bottom:6px}.tend .env.envIn .eh{margin-bottom:0 !important}.tend .env.envIn .kpiM{margin:0 !important}.tend .env.envIn .kpiM b{font-size:20px !important}.tend .env.envIn .kpiM span,.tend .env.envIn .l{font-size:11.5px !important;margin:0 !important}.tend .env.envIn .pb{margin:3px 0 !important}
@@ -1072,7 +1077,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '2.73';
+const VERSION = '2.74';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -2061,14 +2066,20 @@ function soldesOrdonnes(M, det){
 const montantSolde = (x, f=eur) => `<b class="${x.v<0?'neg':''}">${f(x.v)}</b>${x.apresCB!=null ? ` <small class="${x.apresCB<0?'neg':''}" title="Solde une fois les débits différés des cartes déduits">(${f(x.apresCB)})</small>` : ''}`;
 const soldeTexte = v => { const r = Math.round(v); return r>0 ? 'Excédent de '+eur(r) : r<0 ? 'Déficit de '+eur(-r) : 'Équilibre parfait !'; };
 // « Économie en cours » : excédent réalisé du mois réparti entre les suivis selon la clé définie dans Catégories & Prévisionnel
+// Éléments de la clé de répartition : un suivi (id de provision) ou une catégorie ajoutée (« g:Nom »)
+const libCle = k => { if(k.startsWith('g:')){ const g = k.slice(2); return {emo: EMO_GROUPE[g] || '📁', nom: g}; } const p = CFG.poches.find(x=>x.id===k); return p ? {emo:p.emo, nom:p.nom} : null; };
+const clesRepart = () => { const cle = CFG.cleRepart || {}; return [...CFG.poches.map(p=>p.id), ...Object.keys(cle).filter(k=>k.startsWith('g:'))].filter((k,i,a)=>a.indexOf(k)===i); };
+// « Économie en cours » : excédent réalisé du mois réparti entre les suivis / catégories selon la clé (Catégories & Prévisionnel)
 function carteEconomie(M, reste){
   if(MOIS_SEL<0) return '';
-  const cle = CFG.cleRepart || {}, L = CFG.poches.filter(p=>Number(cle[p.id])>0).map(p=>({p, pct:Number(cle[p.id])})), tot = L.reduce((s,x)=>s+x.pct,0), v = Math.round(reste);
-  const titre = `<h2>Économie en cours :) <span class="sub">Cagnotte à transférer en fin de mois</span></h2>`;
-  if(v<0) return `<section class="card eco">${titre}<div class="ecoL"><b class="ecoM neg">−${eur(-v)}</b><span class="neg ecoAl">Trop dépensé ! Montant à retirer des réserves !</span></div></section>`;
-  const parts = L.map(x=>`<span class="ecoP"><i>${esc(x.p.emo)}</i>${esc(x.p.nom)} <small>${x.pct} %</small><b>${eur(Math.floor(v*x.pct/100))}</b></span>`).join('');
+  const cle = CFG.cleRepart || {}, L = clesRepart().filter(k=>Number(cle[k])>0 && libCle(k)).map(k=>({...libCle(k), pct:Number(cle[k])})), tot = L.reduce((s,x)=>s+x.pct,0), v = Math.round(reste);
+  const cpt = (CACHE?.accounts||[]).find(a=>a.id===CFG.cleCompte);
+  const pied = cpt ? `<div class="ecoC">Solde ${esc(cpt.name)} : <b class="${soldeActuel(cpt)<0?'neg':''}">${eur(soldeActuel(cpt))}</b></div>` : '';
+  const titre = `<h2><span>Économie en cours :)</span><span class="sub">Cagnotte à transférer en fin de mois</span></h2>`;
+  if(v<0) return `<section class="card eco">${titre}<div class="ecoL"><b class="ecoM neg">−${eur(-v)}</b><span class="neg ecoAl">Trop dépensé ! Montant à retirer des réserves !</span></div>${pied}</section>`;
+  const parts = L.map(x=>`<span class="ecoP"><i>${esc(x.emo)}</i>${esc(x.nom)} <small>${x.pct} %</small><b>${eur(Math.floor(v*x.pct/100))}</b></span>`).join('');
   const nonR = tot < 100 && L.length ? `<span class="ecoP nr">Non réparti <small>${Math.round((100-tot)*10)/10} %</small><b>${eur(v - L.reduce((s,x)=>s+Math.floor(v*x.pct/100),0))}</b></span>` : '';
-  return `<section class="card eco">${titre}<div class="ecoL"><b class="ecoM pos">${eur(v)}</b>${L.length ? parts + nonR : `<span class="hint">Clé de répartition à définir dans Catégories &amp; Prévisionnel (⚖️ Clé de répartition).</span>`}</div></section>`;
+  return `<section class="card eco">${titre}<div class="ecoL"><b class="ecoM pos">${eur(v)}</b>${L.length ? parts + nonR : `<span class="hint">Clé de répartition à définir dans Catégories &amp; Prévisionnel (⚖️ Clé de répartition).</span>`}</div>${pied}</section>`;
 }
 function vueAccueil(M){
   const sorties = M.fixReel + M.envReel + M.epReel + M.libReel, reste = M.revReel - sorties, restePrevu = M.revPrevu - (M.fixPrevu + M.envPrevu + M.epPrevu);
@@ -2183,8 +2194,13 @@ function ajusterHauteurs(){
   if(JSON.stringify(GH_EXTRA)!==avant){ AJUST_EN_COURS = true; try{ const y = window.scrollY; render(); window.scrollTo(0, y); } finally { AJUST_EN_COURS = false; } }
 }
 document.addEventListener('click', e=>{ const b = e.target.closest && e.target.closest('[data-cleouv]'); if(!b || !estAdmin()) return; e.stopPropagation(); ouvrirFeuille('cle'); }, true);
+document.addEventListener('change', e=>{ const t = e.target; if(!t.dataset || !estAdmin()) return;
+  if(t.dataset.clecpt!==undefined){ CFG.cleCompte = t.value || undefined; enregistrer(); render(); dessinerFeuille(); return; }
+  if(t.dataset.cleadd!==undefined){ if(!t.value) return; CFG.cleRepart ||= {}; CFG.cleRepart['g:'+t.value] = 0; enregistrer(); dessinerFeuille(); return; } });
+document.addEventListener('click', e=>{ const b = e.target.closest && e.target.closest('[data-clesuppr]'); if(!b || !estAdmin()) return; e.preventDefault(); e.stopPropagation();
+  delete (CFG.cleRepart||{})[b.dataset.clesuppr]; enregistrer(); render(); dessinerFeuille(); }, true);
 document.addEventListener('change', e=>{ const t = e.target; if(!t.dataset || t.dataset.clepct===undefined || !estAdmin()) return;
-  CFG.cleRepart ||= {}; const v = Number(t.value); if(t.value==='' || !v) delete CFG.cleRepart[t.dataset.clepct]; else CFG.cleRepart[t.dataset.clepct] = Math.max(0, Math.min(100, v));
+  CFG.cleRepart ||= {}; const v = Number(t.value); if(t.value==='' || !v){ if(t.dataset.clepct.startsWith('g:')) CFG.cleRepart[t.dataset.clepct] = 0; else delete CFG.cleRepart[t.dataset.clepct]; } else CFG.cleRepart[t.dataset.clepct] = Math.max(0, Math.min(100, v));
   enregistrer(); const y = $('sheetBody').scrollTop; render(); dessinerFeuille(); $('sheetBody').scrollTop = y; });
 document.addEventListener('toggle', e=>{ if(e.target.closest && e.target.closest('.hFix')) setTimeout(ajusterHauteurs, 0); }, true);
 let MINUT_HAUT = null, LARG_PREC = window.innerWidth;
@@ -2767,10 +2783,13 @@ function dessinerFeuille(){
         question:`Combien y a-t-il sur ${x.comptes.map(a=>a.name).join(', ')} ?`, points: soldeHisto(M, x.comptes),
         def:'Solde en fin de mois (mois en cours : solde à date) ; un solde est un stock, les règles d\'interprétation ne s\'appliquent pas', source: sourceWallet()})}</section>` : '');
   } else if(FEUILLE.type==='cle'){
-    const cle = CFG.cleRepart || {}, tot = CFG.poches.reduce((s,p)=>s+(Number(cle[p.id])||0),0);
+    const cle = CFG.cleRepart || {}, ks = clesRepart(), tot = ks.reduce((s,k)=>s+(Number(cle[k])||0),0);
+    const dispo = groupesDe('depenses').filter(g=>!ks.includes('g:'+g)).sort(triFR), comptes = (CACHE?.accounts||[]).filter(a=>!a.archived && roleDe(a)!=='ignore');
     $('sheetTitle').textContent = 'Clé de répartition de l\'excédent';
-    $('sheetBody').innerHTML = `<section class="card"><p class="hint">Part de l'excédent réalisé du mois à transférer vers chaque suivi en fin de mois (carte « Économie en cours » de la Synthèse).</p>
-      <div class="cleL">${CFG.poches.map(p=>`<label><span>${esc(p.emo+' '+p.nom)}</span><input type="number" inputmode="decimal" min="0" max="100" step="any" data-clepct="${esc(p.id)}" value="${cle[p.id] ?? ''}" placeholder="0"><em>%</em></label>`).join('') || vide('Aucun suivi.')}</div>
+    $('sheetBody').innerHTML = `<section class="card"><p class="hint">Part de l'excédent réalisé du mois à transférer vers chaque suivi ou catégorie en fin de mois (ligne « Économie en cours » de la Synthèse).</p>
+      <label class="cleCpt">Compte de départ du virement<select data-clecpt="1"><option value="">— aucun</option>${comptes.map(a=>`<option value="${esc(a.id)}" ${a.id===CFG.cleCompte?'selected':''}>${esc(a.name)}</option>`).join('')}</select></label>
+      <div class="cleL">${ks.map(k=>{ const x = libCle(k); return x ? `<label><span>${esc(x.emo+' '+x.nom)}${k.startsWith('g:') ? ` <button type="button" class="x cleX" data-clesuppr="${esc(k)}" title="Retirer de la clé" aria-label="Retirer de la clé">×</button>` : ''}</span><input type="number" inputmode="decimal" min="0" max="100" step="any" data-clepct="${esc(k)}" value="${cle[k] ?? ''}" placeholder="0"><em>%</em></label>` : ''; }).join('') || vide('Aucun suivi.')}</div>
+      <label class="cleAdd">＋ Ajouter une catégorie<select data-cleadd="1"><option value="">— choisir</option>${dispo.map(g=>`<option value="${esc(g)}">${esc((EMO_GROUPE[g]||'📁')+' '+g)}</option>`).join('')}</select></label>
       <div class="cleT num ${tot>100?'neg':''}">Total : <b>${Math.round(tot*10)/10} %</b>${tot<100 ? ` · non réparti : ${Math.round((100-tot)*10)/10} %` : tot>100 ? ' · dépasse 100 %' : ''}</div></section>`;
   } else if(FEUILLE.type==='poche'){
     const i = CFG.poches.findIndex(p=>p.id===FEUILLE.arg); if(i<0 || !estAdmin()){ fermerFeuille(); return; }
