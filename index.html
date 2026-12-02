@@ -941,12 +941,29 @@ button.pri:hover{background:#2f6fd6}
 @media (max-width:699px){.pies{grid-template-columns:1fr}}
 .sheetBg{z-index:45 !important}
 .grid.two>.hFix{overflow:auto;align-self:start}
+@media (min-width:1050px){
+body.moisProvs .top{display:none !important}
+.provs>h2{display:none}
+.provRow{display:flex;gap:14px;align-items:stretch}.provRow>.envs{flex:1;min-width:0}
+.provMois:empty{display:none}.provMois{flex:0 0 200px;display:flex;flex-direction:column;justify-content:center}
+.provMois .month{display:grid !important;grid-template-columns:32px minmax(0,1fr) 32px !important;gap:6px 0 !important;width:100% !important;padding:6px !important;border-radius:12px;margin:0 !important}
+.provMois .month #mNow,.provMois .month #mRapport{grid-column:1/-1;border:0 !important;border-top:1px solid var(--line) !important;border-radius:0 !important;padding:6px 4px 2px !important;min-height:0 !important;font-size:12px !important;white-space:normal;text-align:center}
+.provMois .month button{min-height:30px}
+.grid.two>.overview{order:-2}.grid.two>.tend{order:-1}.grid.two>.rich{order:0}.grid.two>.provs{order:-3}
+.provs .env.card{padding:9px 12px !important;gap:0 !important}
+.provs .env .eh{margin-bottom:2px !important}.provs .env .eh .e{width:20px !important;height:20px !important;font-size:12px !important}.provs .env .eh .n{font-size:13px !important}
+.provs .env .kpiM{margin:0 !important}.provs .env .kpiM b{font-size:18px !important;line-height:1.15}.provs .env .kpiM span{font-size:11px !important}
+.provs .env .l{font-size:11.5px !important;margin:1px 0 !important}.provs .env .pb{margin:4px 0 !important}
+.provs .env .envmv{font-size:11.5px !important;margin-top:2px !important}
+.provs .env.card{position:relative}.provs .env .miniC{height:26px !important;margin-top:0 !important}.provs .env .cmt{margin-top:4px;padding-top:2px}
+.provs .env .cmt:not([open]){position:absolute;right:12px;top:40px;bottom:auto;border:0;margin:0;padding:0}.provs .env .cmt:not([open]) summary{font-size:11px}
+}
 .env.envIn{background:transparent !important;border:0 !important;box-shadow:none !important;padding:0 0 10px !important;margin:0 0 10px;border-bottom:1px solid var(--line) !important;border-radius:0 !important;width:100%}
 .env.envIn .miniC,.env.envIn .cmt{display:none}
 .cmt{margin-top:10px;border-top:1px solid var(--line);padding-top:6px}.cmt summary{cursor:pointer;font-size:12px;color:var(--ink2);list-style:none;display:flex;align-items:center;gap:6px}.cmt summary::-webkit-details-marker{display:none}
 .cmt .cmtPt{width:7px;height:7px;border-radius:50%;background:var(--pri);display:inline-block}.cmt textarea{width:100%;margin-top:6px;font:inherit;font-size:13px;min-height:60px;resize:vertical;padding:6px 8px;border-radius:8px}.cmt p{font-size:13px;margin:6px 0 0;color:var(--ink)}
 div.env.card{cursor:pointer;text-align:left}
-@media (min-width:700px){.grid.two>.provs{order:-2}.grid.two>.tend{order:-1}}
+
 .prat{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:2px 16px;max-height:46vh;overflow:auto;padding:4px 0}.prat label{display:flex;align-items:center;gap:8px;font-size:13px;padding:5px 0;border-bottom:1px solid #2c2c2e}.prat input{width:18px;height:18px;flex:none}
 </style>
 </head>
@@ -1022,7 +1039,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '2.69';
+const VERSION = '2.70';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -2131,8 +2148,8 @@ let KPI_TEND = '';
 function cartesProvisions(M){
   const adm = estAdmin(), envs = M.poches.filter(x=>x.p.id!=='_sans' && (x.env.length || x.comptes.length || adm));
   const ouvert = envs.find(x=>x.p.id===ENV_OUVERT);
-  return `<section class="card full provs"><h2>Provisions ${adm ? `<button class="more" id="addPoche">＋ Ajouter une provision</button>` : ''}</h2>
-    <div class="envs">${(()=>{ const idT = idAlimTend(M); KPI_TEND = ''; return envs.map(x=>{ const cpt = x.comptes.length, over = x.prevuMois && x.depense>x.prevuMois, n = x.ops.length, res = x.comptes[0];
+  return `<section class="card full provs"><h2>Provisions</h2>
+    <div class="provRow"><div class="provMois"></div><div class="envs">${(()=>{ const idT = idAlimTend(M); KPI_TEND = ''; return envs.map(x=>{ const cpt = x.comptes.length, over = x.prevuMois && x.depense>x.prevuMois, n = x.ops.length, res = x.comptes[0];
       const reste = x.prevuMois - x.depense, ep = !x.env.length && x.ep.length, tr = transfertsVers(x, M);
       const clos = MOIS_SEL > 0, cag = kpiDe(x.p)==='cagnotte';
       const lignes = cag ? `<div class="kpiM num"><b>${eur(ep ? x.verse : x.depense)}</b><span>${ep ? 'versés' : 'dépensés'}</span></div>
@@ -2148,7 +2165,7 @@ function cartesProvisions(M){
         <div class="eh"><span class="e">${esc(x.p.emo)}</span><span class="n">${esc(x.p.nom)}</span><span class="pact"><span class="pgr" data-pgraph="${esc(x.p.id)}" role="button" title="Évolution mois par mois" aria-label="Évolution mois par mois">📈</span>${adm && CFG.poches.some(p=>p.id===x.p.id) ? `<span class="pgr" data-pedit="${esc(x.p.id)}" role="button" title="Modifier la provision" aria-label="Modifier la provision">✏️</span>` : ''}</span></div>${lignes}
         ${x.prevuMois && !ep && !cag ? `<div class="pb ${over?'over':''}" title="${Math.round(x.depense/x.prevuMois*100)} % du prévu"><i style="width:${Math.min(100,x.depense/x.prevuMois*100)}%"></i></div>` : ''}
         <span class="envmv" data-envmv="${esc(x.p.id)}" role="button">${n} mouvement${n>1?'s':''} ${ENV_OUVERT===x.p.id?'▾':'▸'}</span>
-        ${miniCourbe(serieCats(M, ep ? new Set(x.ep.map(c=>c.id)) : x.idsEnv, ep ? (o=>Math.abs(o.r[2])) : (o=>-o.r[2]), ym=>(ep ? x.ep : x.env).reduce((s,c)=>s+prevu(c.l, ym),0)), ep ? 'Versé' : 'Dépensé', OI.bleu)}${blocNote('p:'+x.p.id)}</div>`; }).map((h,i)=>{ if(envs[i].p.id===idT){ KPI_TEND = h.replace('class="env card', 'class="env envIn'); return ''; } return h; }).join('') || vide('Aucune provision.'); })()}</div>
+        ${miniCourbe(serieCats(M, ep ? new Set(x.ep.map(c=>c.id)) : x.idsEnv, ep ? (o=>Math.abs(o.r[2])) : (o=>-o.r[2]), ym=>(ep ? x.ep : x.env).reduce((s,c)=>s+prevu(c.l, ym),0)), ep ? 'Versé' : 'Dépensé', OI.bleu)}${blocNote('p:'+x.p.id)}</div>`; }).map((h,i)=>{ if(envs[i].p.id===idT){ KPI_TEND = h.replace('class="env card', 'class="env envIn'); return ''; } return h; }).join('') || vide('Aucune provision.'); })()}</div></div>
     ${ouvert ? `<div class="envDet card"><h3>${esc(ouvert.p.emo+' '+ouvert.p.nom)} · flux du mois</h3>${ouvert.ops.map(o=>ligneOp(M,o,false)).join('') || vide('Aucun mouvement rattaché ce mois-ci.')}</div>` : ''}</section>`;
 }
 
@@ -2380,7 +2397,7 @@ function vueCategoriesPoches(){
           .map(([c,t])=>o(c+'-asc', t+(c==='montant'?' croissant':' (A → Z)'), CF.tri)+o(c+'-desc', t+(c==='montant'?' décroissant':' (Z → A)'), CF.tri)).join('')}</select></label>
       </div>
       <div class="fltRes" id="catRes"></div>
-      <div class="radd haut"><button class="pri" data-addcat="${CF.sens==='revenus'?'revenus':'depenses'}" data-haut="1">＋ Créer une catégorie</button>${CF.gp.startsWith('p:') && CFG.poches.some(p=>'p:'+p.id===CF.gp) && estAdmin() ? `<button type="button" class="more" data-preg="${esc(CF.gp.slice(2))}">⚙️ Réglages de la provision</button>` : ''}</div>
+      <div class="radd haut"><button class="pri" data-addcat="${CF.sens==='revenus'?'revenus':'depenses'}" data-haut="1">＋ Créer une catégorie</button>${estAdmin() ? '<button type="button" id="addPoche">＋ Ajouter un suivi</button>' : ''}${CF.gp.startsWith('p:') && CFG.poches.some(p=>'p:'+p.id===CF.gp) && estAdmin() ? `<button type="button" class="more" data-preg="${esc(CF.gp.slice(2))}">⚙️ Réglages de la provision</button>` : ''}</div>
       <div id="catList"></div>
       <p class="hint">Les montants de cet onglet forment le prévisionnel des mois à venir (à partir du mois suivant) ; le mois en cours et les mois passés sont figés et s'ajustent depuis la Synthèse (« Ajuster le prévisionnel »). Une sous-catégorie rangée dans une provision : son montant fait partie du budget du mois de la provision. Les lignes barrées sont terminées (date de fin passée).</p></section>
 `;
@@ -2522,7 +2539,14 @@ function genererRapport(){
   setStatus(`Rapport « ${nom} » téléchargé : joins-le au mail qui vient de s'ouvrir.`);
 }
 let RAPPORT_DERNIER = '';
+function placerBarreMois(){
+  const mb = $('monthBar'), top = document.querySelector('.top'), cible = document.querySelector('.provs .provMois');
+  const pc = window.innerWidth >= 1050 && !LECTURE_SEULE;
+  if(pc && cible){ cible.appendChild(mb); document.body.classList.add('moisProvs'); }
+  else { if(mb.parentElement!==top) top.appendChild(mb); document.body.classList.remove('moisProvs'); }
+}
 function render(){
+  { const mb = $('monthBar'), top = document.querySelector('.top'); if(mb && top && mb.parentElement!==top) top.appendChild(mb); }
   $('mNow').textContent = MOIS_SEL===-1 ? 'Revenir au mois en cours' : 'Mois prochain (prévisionnel)';
 
   ensureIds(); REGLES = null; ARBRE = null;
@@ -2544,7 +2568,7 @@ function render(){
   const M = DERNIER_M = modele();
 
   $('view').innerHTML = (({accueil:vueAccueil, epargne:vueEpargne})[ONGLET] || vueAccueil)(M);
-  ajusterHauteurs();
+  placerBarreMois(); ajusterHauteurs();
 }
 
 /* Infobulle des graphiques : clic sur un point → valeur, ligne verticale et point mis en avant */
