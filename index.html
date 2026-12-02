@@ -957,6 +957,7 @@ body.moisProvs .top{display:none !important}
 .grid.two>.overview{grid-area:bal}.grid.two>.provs{grid-area:kpi;min-width:0}.grid.two>.tend{grid-area:tend}.grid.two>.rich{grid-area:rich}.grid.two>.eco{grid-area:eco}
 .grid.two:has(>.overview):not(:has(>.tend)){grid-template-areas:"bal kpi kpi" "bal eco eco" "bal rich rich"}
 .grid.two:has(>.overview):not(:has(>.eco)){grid-template-areas:"bal kpi kpi" "bal tend rich";grid-template-rows:auto 1fr}
+.grid.two:has(>.overview):not(:has(>.eco)):not(:has(>.tend)){grid-template-areas:"bal kpi kpi" "bal rich rich"}
 #view{padding-top:10px !important}
 .grid.two>.overview{align-self:stretch}
 .grid.two>.tend,.grid.two>.rich{contain:size;align-self:stretch !important;overflow:auto;min-height:240px}
@@ -2129,7 +2130,9 @@ let ENV_OUVERT = '';
 // Tendance du mois pour la provision Alimentaire : cumul réel (vert), projection au rythme actuel (bleu, rouge au-delà du budget), budget en pointillés
 let TEND_VUE = 't';
 function carteTendance(M){
-  const x = M.poches.find(z=>/aliment/.test(sansAccent(z.p.nom||''))); if(!x || !x.budget || MOIS_SEL<0) return '';
+  const x = M.poches.find(z=>/aliment/.test(sansAccent(z.p.nom||''))); if(!x || !x.budget) return '';
+  // mois à venir : même carte (pour garder la disposition), sans tendance tant que le mois n'a pas commencé
+  if(MOIS_SEL<0) return `<section class="card tend"><h2>Suivi dépense ${esc(x.p.nom.toLowerCase())} <span class="sub num" style="margin-left:auto">${eur(0)} / ${eur(x.budget)}</span></h2>${KPI_TEND}<p class="hint" style="text-align:center;margin-top:24px">Mois à venir : la tendance s'affichera dès le début du mois.</p>${blocNote('tend')}</section>`;
   const [y, m] = M.A.split('-').map(Number), N = new Date(y, m, 0).getDate(), auj = new Date(), enCours = MOIS_SEL===0;
   const jA = enCours ? auj.getDate() : N, ops = M.mvts.filter(o=>x.idsEnv.has(o.cat) && o.r[1]>=M.A && o.r[1]<=M.B);
   const cum = []; let c = 0; for(let d=1; d<=jA; d++){ const j = M.A.slice(0,8)+String(d).padStart(2,'0'); c += ops.filter(o=>o.r[1]===j).reduce((s,o)=>s-o.r[2],0); cum.push(Math.max(0,c)); }
@@ -2236,7 +2239,7 @@ let MINUT_HAUT = null, LARG_PREC = window.innerWidth;
 window.addEventListener('resize', ()=>{ if(LECTURE_SEULE || window.innerWidth===LARG_PREC) return; LARG_PREC = window.innerWidth; clearTimeout(MINUT_HAUT);
   MINUT_HAUT = setTimeout(()=>{ if(!document.querySelector('.grid.two>.overview') || document.activeElement?.matches('input,textarea,select')) return; GH_EXTRA = {}; render(); }, 300); });
 // Provision affichée dans la carte « Suivi dépense alimentaire » (et donc retirée du carrousel)
-const idAlimTend = M => { const x = M.poches.find(z=>/aliment/.test(sansAccent(z.p.nom||''))); return x && x.budget && MOIS_SEL>=0 ? x.p.id : null; };
+const idAlimTend = M => { const x = M.poches.find(z=>/aliment/.test(sansAccent(z.p.nom||''))); return x && x.budget ? x.p.id : null; };
 let KPI_TEND = '';
 function cartesProvisions(M){
   const adm = estAdmin(), envs = M.poches.filter(x=>x.p.id!=='_sans' && (x.env.length || x.comptes.length || adm));
