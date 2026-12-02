@@ -1040,6 +1040,20 @@ div.env.card{cursor:pointer;text-align:left}
 @media (prefers-reduced-motion:reduce){#navTodo.clign,#todoLine.clign{animation:none}}
 .eco h2 .pgr{cursor:pointer;font-size:14px;margin-left:4px}
 .cleCpts{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:8px;font-size:14px;margin:6px 0}.cleCpts>div{display:grid;gap:2px}.cleCpts label{display:flex;align-items:center;gap:6px;font-size:13px;margin:0}.cleCpts input{width:16px;height:16px}
+
+/* v2.83 : textes des cartes — montant et libellé sur une ligne, même police ; libellés secondaires homogènes */
+.kpiM{flex-direction:row !important;flex-wrap:wrap;align-items:baseline;gap:0 .3em}
+.kpiM span{font-size:inherit !important;font-weight:inherit !important;color:var(--ink) !important}
+.kpiM{font-size:20px;font-weight:800;line-height:1.2} .kpiM b{font-size:inherit !important}
+.provs .env .kpiM{font-size:17px !important} .tend .env.envIn .kpiM{font-size:20px !important}
+.tend .env.envIn .eh .e,.tend .env.envIn .eh .n{display:none !important}
+.tend .env.envIn .l,.tend .env.envIn .l.sec{font-size:13px !important;color:var(--ink2) !important;font-weight:400 !important;line-height:1.4 !important}
+.tend .env.envIn .l b,.tend .env.envIn .l.sec b{font-weight:700 !important;color:var(--ink) !important}
+@media (max-width:1049px){
+ .top #todoLine{height:auto !important;min-height:5px;font-size:13px;font-weight:700;color:#fff;text-align:center;line-height:1.2}
+ .top #todoLine.clign{padding:6px 10px;border-radius:10px}
+}
+@media (max-width:699px){ .provs .env .kpiM{font-size:15px !important} .tend .env.envIn .kpiM{font-size:18px !important} }
 </style>
 </head>
 <body>
@@ -1114,7 +1128,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '2.82';
+const VERSION = '2.83';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -2156,7 +2170,7 @@ let TEND_VUE = 't';
 function carteTendance(M){
   const x = M.poches.find(z=>/aliment/.test(sansAccent(z.p.nom||''))); if(!x || !x.budget) return '';
   // mois à venir : même carte (pour garder la disposition), sans tendance tant que le mois n'a pas commencé
-  if(MOIS_SEL<0) return `<section class="card tend"><h2>🛒 Suivi dépense ${esc(x.p.nom.toLowerCase())} <span class="sub num" style="margin-left:auto">${eur(0)} / ${eur(x.budget)}</span></h2>${KPI_TEND}<p class="hint" style="text-align:center;margin-top:24px">Mois à venir : la tendance s'affichera dès le début du mois.</p>${blocNote('tend')}</section>`;
+  if(MOIS_SEL<0) return `<section class="card tend"><h2>🛒 Suivi dépense ${esc(x.p.nom.toLowerCase())}</h2>${KPI_TEND}<p class="hint" style="text-align:center;margin-top:24px">Mois à venir : la tendance s'affichera dès le début du mois.</p>${blocNote('tend')}</section>`;
   const [y, m] = M.A.split('-').map(Number), N = new Date(y, m, 0).getDate(), auj = new Date(), enCours = MOIS_SEL===0;
   const jA = enCours ? auj.getDate() : N, ops = M.mvts.filter(o=>x.idsEnv.has(o.cat) && o.r[1]>=M.A && o.r[1]<=M.B);
   const cum = []; let c = 0; for(let d=1; d<=jA; d++){ const j = M.A.slice(0,8)+String(d).padStart(2,'0'); c += ops.filter(o=>o.r[1]===j).reduce((s,o)=>s-o.r[2],0); cum.push(Math.max(0,c)); }
@@ -2186,7 +2200,7 @@ function carteTendance(M){
     <div class="legI"><div class="leg"><span><i style="background:${OI.bleu}"></i>Dépensé (cumul du mois)</span>${enCours?`<span><i class="tiret bleu"></i>Projection au rythme actuel</span>`:''}<span><i class="tiret blanc"></i>Budget du mois</span></div>
     <details class="ginfo"><summary title="Informations sur ce graphique" aria-label="Informations sur ce graphique">i</summary><p class="gnote">Cumul quotidien des dépenses classées dans « ${esc(x.p.nom)} » ; projection = moyenne quotidienne × jours restants. Graphique opérationnel du mois (hors standard mensuel). Source : ${esc(sourceWallet())}.</p></details></div>`;
   const dep = x.ops.filter(o=>x.idsEnv.has(o.cat));
-  return `<section class="card tend"><h2>🛒 Suivi dépense ${esc(x.p.nom.toLowerCase())} <span class="sub num" style="margin-left:auto">${eur(c)} / ${eur(x.budget)}</span></h2>
+  return `<section class="card tend"><h2>🛒 Suivi dépense ${esc(x.p.nom.toLowerCase())}</h2>
     ${KPI_TEND}<div class="segR" role="tablist"><button role="tab" aria-selected="${TEND_VUE!=='dep'}" data-tendvue="t">Tendance</button><button role="tab" aria-selected="${TEND_VUE==='dep'}" data-tendvue="dep">Dépenses (${dep.length})</button></div>
     ${TEND_VUE==='dep' ? `<div class="tendList">${dep.map(o=>ligneOp(M,o,false)).join('') || vide('Aucune dépense rattachée ce mois-ci.')}</div>`
       : `${svg}<div class="tendStats num"><div><b class="${enCours && moy>reco?'neg':''}">${eur2(moy)}</b><span>Moyenne quotidienne</span></div><div><b class="${reco<0?'neg':''}">${eur2(reco)}</b><span>${enCours ? 'Recommandé par jour (reste ÷ jours restants)' : 'Budget par jour'}</span></div></div>`}${blocNote('tend')}</section>`;
@@ -2269,7 +2283,7 @@ let KPI_TEND = '';
 function cartesProvisions(M){
   const adm = estAdmin(), envs = M.poches.filter(x=>x.p.id!=='_sans' && (x.env.length || x.comptes.length || adm));
   const ouvert = envs.find(x=>x.p.id===ENV_OUVERT);
-  return `<section class="card full provs"><h2>Provisions</h2>
+  return `<section class="card full provs"><h2>Cagnottes</h2>
     <div class="provRow"><div class="envs">${(()=>{ const idT = idAlimTend(M); KPI_TEND = ''; return envs.map(x=>{ const cpt = x.comptes.length, over = x.prevuMois && x.depense>x.prevuMois, n = x.ops.length, res = x.comptes[0];
       const reste = x.prevuMois - x.depense, ep = !x.env.length && x.ep.length, tr = transfertsVers(x, M);
       const clos = MOIS_SEL > 0, cag = kpiDe(x.p)==='cagnotte';
@@ -2560,7 +2574,7 @@ function rapportMois(M, ext){
   const ligne = o => `<div class="op"><span>${o.r[1].slice(8,10)}/${o.r[1].slice(5,7)}</span><span>${esc(noteOp(o.id) || o.r[6] || 'Opération')}</span><b class="${o.r[2]>0?'pos':''}">${o.r[2]>0?'+':''}${eur2(o.r[2])}</b></div>`;
   // Provisions : chiffres à gauche, graphique de la provision à droite, sur la même ligne
   const envs = M.poches.filter(x=>x.p.id!=='_sans' && (x.env.length || x.comptes.length || x.ep.length));
-  const provisions = `<section><h2>Provisions</h2>${envs.map(x=>{ const ep = !x.env.length && x.ep.length, reste = x.prevuMois - x.depense, cag = kpiDe(x.p)==='cagnotte';
+  const provisions = `<section><h2>Cagnottes</h2>${envs.map(x=>{ const ep = !x.env.length && x.ep.length, reste = x.prevuMois - x.depense, cag = kpiDe(x.p)==='cagnotte';
     const pct = x.prevuMois ? Math.min(100, x.depense/x.prevuMois*100) : 0;
     const graph = miniCourbe(serieCats(M, ep ? new Set(x.ep.map(c=>c.id)) : x.idsEnv, ep ? (o=>Math.abs(o.r[2])) : (o=>-o.r[2]), ym=>(ep ? x.ep : x.env).reduce((s,c)=>s+prevu(c.l, ym),0)), ep ? 'Versé' : 'Dépensé', OI.bleu);
     return `<div class="pv"><div><h3>${esc(x.p.emo+' '+x.p.nom)}</h3>
@@ -2663,7 +2677,7 @@ let RAPPORT_DERNIER = '';
 function majAClasser(M){
   const n = M ? M.aClasser.length : 0, b = $('navTodo'), l = $('todoLine'); if(!b || !l) return;
   b.textContent = n ? `Mouvements à classer (${n})` : 'Mouvements à classer'; b.classList.toggle('clign', !!n); b.title = n ? n+' mouvement(s) à classer' : 'Aucun mouvement à classer';
-  l.classList.toggle('clign', !!n); l.title = b.title; l.setAttribute('aria-label', b.title);
+  l.classList.toggle('clign', !!n); l.title = b.title; l.setAttribute('aria-label', b.title); l.textContent = n ? '⚠️ ' + n + ' mouvement' + (n>1?'s':'') + ' à classer' : '';
   const top = document.querySelector('.top'), mb = $('monthBar'); if(top && l.parentElement!==top) top.appendChild(l); if(mb && mb.parentElement===top) mb.after(l);
 }
 document.addEventListener('click', e=>{ const t = e.target.closest && e.target.closest('#navTodo, #todoLine'); if(!t) return; e.stopPropagation(); ouvrirFeuille('todo'); }, true);
