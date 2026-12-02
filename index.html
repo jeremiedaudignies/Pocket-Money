@@ -3,6 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>
+// iPad (consultation) : la page est mise en page à la largeur du PC en paysage (1440 px) et à celle de l'iPhone en portrait (600 px), puis mise à l'échelle de l'écran
+(function(){ const ua = navigator.userAgent || '', ipad = /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  if(!ipad || Math.min(screen.width, screen.height) < 700) return;
+  const m = document.querySelector('meta[name="viewport"]');
+  const regler = () => { const pays = window.matchMedia('(orientation: landscape)').matches; m.setAttribute('content', 'width=' + (pays ? 1600 : 600) + ', viewport-fit=cover'); };
+  regler(); window.addEventListener('orientationchange', ()=>setTimeout(regler, 50)); window.matchMedia('(orientation: landscape)').addEventListener('change', regler);
+})();
+</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -1172,7 +1181,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '3.02';
+const VERSION = '3.03';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
