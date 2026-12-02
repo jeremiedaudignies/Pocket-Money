@@ -1069,6 +1069,7 @@ div.env.card{cursor:pointer;text-align:left}
 .catCell select{flex:1;min-width:0;width:auto !important}.catCell select[hidden]{display:none !important}
 .tmBadge{white-space:nowrap;font-size:12px;color:var(--ink2);background:var(--field);border:1px solid var(--line);border-radius:8px;padding:4px 8px}.catCell select[hidden]+.tmBadge{flex:1;text-align:left;padding:9px 10px}
 @media (min-width:1050px){.grid.two>.tend,.grid.two>.rich{overflow-y:scroll !important;overflow-x:hidden}}
+#view svg[data-zoom]{cursor:zoom-in}.zoomG .gsvg{max-height:72vh}
 </style>
 </head>
 <body>
@@ -1143,7 +1144,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '2.93';
+const VERSION = '2.94';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -1857,7 +1858,7 @@ function graphGemba(o){
   const leg = `<div class="leg"><span><i style="background:${OI.bleu}"></i>${esc(o.nomSerie || 'Montant du mois')}</span>${P.some(p=>p.courant)?'<span><i class="creux"></i>Mois en cours</span>':''}${P.some(p=>p.prevu)?'<span><i class="tiret blanc"></i>Prévu</span>':''}${centre!=null?`<span><i class="tiret"></i>${mode==='control'?'Moyenne et limites':'Médiane'}</span>`:''}${actif?`<span><i style="background:${OI.orange}"></i>Signal</span>`:''}${autres.map(a=>`<span><i style="background:${a.c}"></i>${esc(a.nom)}</span>`).join('')}</div>`;
   const note = `<details class="ginfo"><summary title="Informations sur ce graphique" aria-label="Informations sur ce graphique">i</summary><p class="gnote">${o.def ? esc(o.def)+' · ' : ''}Période : ${nomMoisLong(P[0].ym)} → ${nomMoisLong(P[n-1].ym)}${P.some(p=>p.courant)?' (mois en cours en point creux, exclu des calculs)':''}.${regles ? (actif ? ' Signaux en orange : règle nommée au survol.' : ` Règles d'interprétation à partir de 6 mois complets (${vc.length} pour l'instant).`) : ''}${o.source ? ' Source : '+esc(o.source)+'.' : ''}</p></details>`;
   return `<div class="gemba">${o.titre || (!o.statique && seg) ? `<div class="gh"><h3>${esc(o.titre)}</h3>${o.statique ? '' : seg}</div>` : ''}${o.question ? `<p class="gq">${esc(o.question)}</p>` : ''}
-    <svg class="gsvg" viewBox="0 0 ${W} ${H}" data-y0="${gt}" data-y1="${H-gb}" role="img" aria-label="${esc(o.titre)}">${g}</svg><div class="legI">${leg}${note}</div></div>`;
+    <svg class="gsvg" ${o.zoom ? `data-zoom="${o.zoom}"` : ''} viewBox="0 0 ${W} ${H}" data-y0="${gt}" data-y1="${H-gb}" role="img" aria-label="${esc(o.titre)}">${g}</svg><div class="legI">${leg}${note}</div></div>`;
 }
 document.addEventListener('click', e=>{ const b = e.target.closest && e.target.closest('[data-gmode]'); if(!b) return;
   e.stopPropagation(); const [id, m] = b.dataset.gmode.split('|'); GMODE[id] = m; try{ localStorage.setItem('budget.gmode', JSON.stringify(GMODE)); }catch(err){}
@@ -2137,7 +2138,7 @@ function graphProjection(M){
   const fin = P[n-1].v, moy = (fin - depart.v)/PROJ_H;
   return `<div class="gemba"><div class="gh"><h3>Projection de la richesse totale</h3><span class="gseg" role="group" aria-label="Horizon">${HORIZONS.map(([m,t])=>`<button type="button" data-projh="${m}" aria-pressed="${m===PROJ_H}">${t}</button>`).join('')}</span></div>
     <p class="gq">Combien posséderons-nous si le prévisionnel est tenu ?</p>
-    <svg class="gsvg" viewBox="0 0 ${W} ${H}" data-y0="${gt}" data-y1="${H-gb}" role="img" aria-label="Projection de la richesse totale sur ${HORIZONS.find(h=>h[0]===PROJ_H)[1]}">${g}</svg>
+    <svg data-zoom="proj" class="gsvg" viewBox="0 0 ${W} ${H}" data-y0="${gt}" data-y1="${H-gb}" role="img" aria-label="Projection de la richesse totale sur ${HORIZONS.find(h=>h[0]===PROJ_H)[1]}">${g}</svg>
     <div class="legI"><div class="leg"><span><i style="background:${OI.bleu}"></i>Richesse réelle (fin de mois)</span><span><i class="tiret bleu"></i>Projection</span>${R ? `<span><i class="tiret" style="border-top-color:${OI.orange};border-top-style:dotted"></i>Tendance réelle</span>` : ''}</div>
     <details class="ginfo"><summary title="Informations sur ce graphique" aria-label="Informations sur ce graphique">i</summary><p class="gnote">Chaque mois ajoute les revenus prévus moins les dépenses prévues hors épargne (épargne + excédent), selon le prévisionnel de base : la fin des crédits et des lignes datées est prise en compte, le montant libéré devenant de l'excédent ; provisions et imprévus sont comptés comme entièrement dépensés. Hors intérêts, inflation et évolution des revenus. Moyenne : ${moy>=0?'+':''}${eur(moy)} par mois. Tendance réelle (pointillés orange) : variation médiane de la richesse d'un mois complet à l'autre${medR!=null ? ` (${medR>=0?'+':''}${eur(medR)} par mois, sur ${vars.length} mois)` : ` — affichée à partir de 3 variations mensuelles (${vars.length} pour l'instant)`}.</p></details></div></div>`;
 }
@@ -2153,7 +2154,7 @@ function carteRichesse(M){
   return `<section class="card rich"><h2>💰 Richesse</h2>
       <div class="segR" role="tablist">${Object.entries(V).map(([k,x])=>`<button role="tab" aria-selected="${k===RICH_VUE}" data-richvue="${k}">${x.t}</button>`).join('')}</div>
       <div class="big num">${eur(total)}</div>${RICH_VUE==='cpt' || RICH_VUE==='tot' ? '<div class="sub">débits différés CB déduits</div>' : ''}
-      ${graphGemba({id:'rich-'+RICH_VUE, titre:'', regles:false, nomSerie:'Total', autres:parEnf, points:pts,
+      ${graphGemba({id:'rich-'+RICH_VUE, zoom:'rich', titre:'', regles:false, nomSerie:'Total', autres:parEnf, points:pts,
         question:'',
         def:'Somme des soldes des comptes « '+v.t+' » en fin de mois (mois en cours : solde à date)'+(RICH_VUE==='cpt'||RICH_VUE==='tot'?', débits différés CB déduits':'')+' ; un stock, sans règles d\'interprétation', source:sourceWallet()})}
       <details class="soldesD" ${RICH_OUVERT?'open':''}><summary><span>Comptes (${det.length})</span><b class="num">${eur(total)}</b></summary><div class="soldesR num">${soldesOrdonnes(M, det).map(x=>`<div><span>${esc(x.nom)}${x.manuel?' <small title="solde réel saisi">✎</small>':''} <small>· ${esc((ROLES[x.role]||x.role).replace(/ \(.*\)/,''))}</small></span><span>${montantSolde(x)}</span></div>`).join('') || vide('Aucun compte.')}
@@ -2243,7 +2244,7 @@ function carteTendance(M){
   const hits = [...pR.map(p=>[p, `${p[0]} ${MOIS_LONG[m-1]} : ${eur2(p[1])} dépensés (cumul)`, OI.bleu]), ...(enCours ? pP.slice(1).map(p=>[p, `Projection au ${p[0]} ${MOIS_LONG[m-1]} : ${eur(p[1])}`, p[1]>x.budget ? OI.vermillon : OI.bleu]) : [])]
     .map(([p,t,co])=>`<circle class="hit" cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="${12*f}" fill="transparent" data-c="${co}" data-tip="${esc(t)}"/>`).join('');
   const depasse = enCours && fin > x.budget;
-  const svg = `<p class="gq">Au rythme actuel, le budget du mois sera-t-il tenu ?</p><svg class="gsvg tendance" viewBox="0 0 ${W} ${H}" data-y0="${pt}" data-y1="${H-pb}" role="img" aria-label="Cumul des dépenses ${esc(x.p.nom)} : ${eur(c)} sur ${eur(x.budget)}">
+  const svg = `<p class="gq">Au rythme actuel, le budget du mois sera-t-il tenu ?</p><svg data-zoom="tend" class="gsvg tendance" viewBox="0 0 ${W} ${H}" data-y0="${pt}" data-y1="${H-pb}" role="img" aria-label="Cumul des dépenses ${esc(x.p.nom)} : ${eur(c)} sur ${eur(x.budget)}">
     <rect x="${pl}" y="${pt}" width="${W-pl-pr}" height="${H-pt-pb}" fill="#141416"/>${grille}
     <line x1="${pl}" x2="${W-pr}" y1="${Y(0)}" y2="${Y(0)}" stroke="#8e8e93"/>
     <line x1="${pl}" x2="${W-pr}" y1="${yb}" y2="${yb}" stroke="#f5f5f7" stroke-width="2" stroke-dasharray="6 5"/><text x="${W-pr+6}" y="${yb+4*f}" font-size="${11*f}" fill="#f5f5f7">Budget</text>
@@ -2325,6 +2326,8 @@ function ajusterHauteurs(){
       GH_EXTRA[k] = Math.max(k==='proj' ? -80 : k==='tend' ? -80 : -100, Math.round((GH_EXTRA[k]||0) + parSvg*ech)); }); });
   if(JSON.stringify(GH_EXTRA)!==avant){ AJUST_EN_COURS = true; try{ const y = window.scrollY; render(); window.scrollTo(0, y); } finally { AJUST_EN_COURS = false; } }
 }
+document.addEventListener('click', e=>{ const z = e.target.closest && e.target.closest('#view svg[data-zoom]'); if(!z || e.target.closest('.hit')) return;
+  e.stopPropagation(); ouvrirFeuille('gzoom', z.dataset.zoom); });
 document.addEventListener('click', e=>{ const b = e.target.closest && e.target.closest('[data-pgcag]'); if(!b) return; e.stopPropagation(); ouvrirFeuille('cagg'); }, true);
 document.addEventListener('click', e=>{ const b = e.target.closest && e.target.closest('[data-cleouv]'); if(!b || !estAdmin()) return; e.stopPropagation(); ouvrirFeuille('cle'); }, true);
 document.addEventListener('change', e=>{ const t = e.target; if(!t.dataset || !estAdmin()) return;
@@ -2904,7 +2907,7 @@ function fermerFeuille(){ FEUILLE = null; PILE = []; EDITION.clear(); $("sheetBg
 function dessinerFeuille(){
   if(!FEUILLE || !DERNIER_M) return;
   const M = DERNIER_M;
-  $('sheetBg').querySelector('.sheetBox').classList.toggle('large', ['todo','type','cat','libre','env','op'].includes(FEUILLE.type));
+  $('sheetBg').querySelector('.sheetBox').classList.toggle('large', ['todo','type','cat','libre','env','op','gzoom'].includes(FEUILLE.type));
   if(FEUILLE.type==='todo'){
     $('sheetTitle').textContent = `À classer (${M.aClasser.length})`;
     if(!$('opsList')) $('sheetBody').innerHTML = (estAdmin() ? '' : `<p class="ro-banner card" style="margin:0 0 10px">🔒 <b>Lecture seule</b> — le classement est réservé à l'appareil administrateur (Profil → Administrateur).</p>`) + barreFiltres(M) + `<div class="fltRes" id="opsRes"></div><section class="card" id="opsList"></section>`;
@@ -2922,6 +2925,17 @@ function dessinerFeuille(){
       + (x.comptes.length ? `<section class="card">${graphGemba({id:'solde-'+x.p.id, titre:'Solde du compte attitré', regles:false, nomSerie:'Solde en fin de mois',
         question:`Combien y a-t-il sur ${x.comptes.map(a=>a.name).join(', ')} ?`, points: soldeHisto(M, x.comptes),
         def:'Solde en fin de mois (mois en cours : solde à date) ; un solde est un stock, les règles d\'interprétation ne s\'appliquent pas', source: sourceWallet()})}</section>` : '');
+  } else if(FEUILLE.type==='gzoom'){
+    const k = FEUILLE.arg, sv = {...GH_EXTRA}, tv = typeof TEND_VUE!=='undefined' ? TEND_VUE : null, d = document.createElement('div');
+    try{
+      if(k==='tend'){ GH_EXTRA.tend = 170; if(tv!==null) TEND_VUE = 't'; d.innerHTML = carteTendance(M); d.querySelectorAll('h2, .envIn, .segR, .cmt').forEach(e=>e.remove());
+        $('sheetTitle').textContent = 'Suivi dépense alimentaire · tendance'; }
+      else if(k==='proj'){ GH_EXTRA.proj = 190; d.innerHTML = graphProjection(M); $('sheetTitle').textContent = 'Projection de la richesse totale'; }
+      else { GH_EXTRA['rich-'+RICH_VUE] = 170; d.innerHTML = carteRichesse(M); const g = d.querySelector('.gemba'); d.innerHTML = ''; if(g){ d.appendChild(g); }
+        $('sheetTitle').textContent = 'Richesse · ' + (({tot:'Richesse totale', cpt:'Comptes', liv:'Livrets', plac:'Placements', enf:'Enfants'})[RICH_VUE] || ''); }
+    } finally { GH_EXTRA = sv; if(tv!==null) TEND_VUE = tv; }
+    d.querySelectorAll('[data-zoom]').forEach(e=>e.removeAttribute('data-zoom'));
+    $('sheetBody').innerHTML = `<section class="card zoomG">${d.innerHTML}</section>`;
   } else if(FEUILLE.type==='cagg'){
     const ids = new Set(Object.values(M.catById).filter(estCagnottage).map(c=>c.id));
     $('sheetTitle').textContent = 'Cagnottage · évolution';
