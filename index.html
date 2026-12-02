@@ -1064,6 +1064,10 @@ div.env.card{cursor:pointer;text-align:left}
 .ecoC{text-align:left !important;align-self:stretch}
 .provs .env .miniC.miniG{height:auto !important;width:100%;margin-top:4px !important}
 .alCB{align-self:stretch;background:rgba(213,94,0,.15);border:1px solid #D55E00;border-radius:10px;padding:5px 10px;font-size:12px;color:#ffb38a;display:grid;gap:2px}
+.op .act .catCell{grid-column:1 / -1;display:flex;align-items:center;gap:8px;min-width:0}.sheetBox.large .op .act .catCell{grid-column:auto}
+.op .act.edit .catCell{grid-column:1 / -1}.sheetBox.large .op .act.edit .catCell{grid-column:auto}
+.catCell select{flex:1;min-width:0;width:auto !important}.catCell select[hidden]{display:none !important}
+.tmBadge{white-space:nowrap;font-size:12px;color:var(--ink2);background:var(--field);border:1px solid var(--line);border-radius:8px;padding:4px 8px}.catCell select[hidden]+.tmBadge{flex:1;text-align:left;padding:9px 10px}
 </style>
 </head>
 <body>
@@ -1138,7 +1142,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '2.90';
+const VERSION = '2.91';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -2074,8 +2078,18 @@ function selecteurCat(cls, sel, qui){
   const og = (titre, f, alpha) => { const l = A.filter(f); if(alpha) l.sort((a,b)=>sansAccent(a.label.replace(/^\S+\s/,'')).localeCompare(sansAccent(b.label.replace(/^\S+\s/,'')),'fr')); return l.length ? `<optgroup label="${titre}">${l.map(g=>`<option value="${esc(g.key)}" ${g.key===gk?'selected':''}>${esc(g.label)}</option>`).join('')}</optgroup>` : ''; };
   return `<select class="selGrp" data-cible="${cls}" aria-label="Groupe ou provision"><option value="">Groupe…</option>${og('Dépenses', g=>g.k==='depenses', true)}${og('Revenus', g=>g.k==='revenus')}${og('Exclus', g=>g.key==='_excl')}</select>
     <select class="selPQ" aria-label="Pour qui ?">${optionsPQ(pq)}</select>
-    <select class="${cls}" aria-label="Catégorie">${optionsNiveau2(gk, sel, sel ? '' : pq)}</select>`;
+    ${celluleCat(cls, gk, sel, sel ? '' : pq)}`;
 }
+// Sous-catégorie : menu masqué quand la catégorie n'en a qu'une (sélectionnée d'office) ; type de mouvement affiché en lecture seule
+const typeDeCat = id => { if(!id) return ''; for(const g of arbreCats()){ const c = g.cats.find(x=>x.id===id); if(c){ if(g.key==='_excl' || !c.l || !Object.keys(c.l).length) return ''; try{ return libelleTM(g.k, c.l) || ''; }catch(e){ return ''; } } } return ''; };
+function celluleCat(cls, gk, sel, pq){
+  const g = arbreCats().find(x=>x.key===gk), L = catsFiltrees(g, pq), seule = L.length===1;
+  const v = sel || (seule ? L[0].id : ''), t = typeDeCat(v);
+  return `<span class="catCell"><select class="${cls}" aria-label="Catégorie" ${seule && v ? 'hidden' : ''}>${optionsNiveau2(gk, v, pq)}</select><span class="tmBadge" ${t ? '' : 'hidden'} title="Type de mouvement de la catégorie (réglé dans Catégories &amp; Prévisionnel)">${esc(t)}</span></span>`;
+}
+function majCelluleCat(cell){ if(!cell) return; const s2 = cell.querySelector('select'), b = cell.querySelector('.tmBadge'), n = [...s2.options].filter(o=>o.value).length;
+  s2.hidden = n===1 && !!s2.value; const t = typeDeCat(s2.value); b.textContent = t; b.hidden = !t; }
+document.addEventListener('change', e=>{ const s2 = e.target.closest && e.target.closest('.catCell select'); if(s2) majCelluleCat(s2.closest('.catCell')); }, true);
 
 // Mouvements des 7 derniers jours : ✓ pour valider le classement, ✏️ pour le modifier
 let RICH_VUE = 'tot', RICH_OUVERT = false;
@@ -3288,8 +3302,8 @@ $('sheetBody').addEventListener('change', e=>{
     if(e.target.classList.contains('selPQ')){ retenirPQ(pq);
       if(act.classList.contains('court')){ const id = e.target.closest('.op').dataset.id; majOp('pq', id, pq); enregistrer(); render(); return; } }
     s2.innerHTML = optionsNiveau2(sg.value, '', pq); const l = catsFiltrees(arbreCats().find(x=>x.key===sg.value), pq);
-    if(l.length===1 && cible==='selCat') s2.value = l[0].id;
-    s2.focus(); return; }
+    if(l.length===1) s2.value = l[0].id;
+    majCelluleCat(s2.closest('.catCell')); if(!s2.hidden) s2.focus(); return; }
   const f = FILTRES_IDS[e.target.id];
   if(f && f!=='q'){ FILTRE[f] = e.target.value; LIMITE = 200;
     if(f==='mois' && e.target.value && e.target.value!=='3m'){ FILTRE.du = FILTRE.au = ''; $('fDu').value = $('fAu').value = ''; }
