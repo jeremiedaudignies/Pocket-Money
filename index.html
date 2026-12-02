@@ -1063,6 +1063,7 @@ div.env.card{cursor:pointer;text-align:left}
 .ecoR .ecoP i{font-style:normal}.ecoR .ecoP .n{overflow:hidden;text-overflow:ellipsis}.ecoR .ecoP{text-overflow:ellipsis}.ecoR .ecoP.nr{grid-template-columns:minmax(0,1fr) auto auto}.ecoR:has(.ecoAl){display:flex !important}
 .ecoC{text-align:left !important;align-self:stretch}
 .provs .env .miniC.miniG{height:auto !important;width:100%;margin-top:4px !important}
+.alCB{align-self:stretch;background:rgba(213,94,0,.15);border:1px solid #D55E00;border-radius:10px;padding:5px 10px;font-size:12px;color:#ffb38a;display:grid;gap:2px}
 </style>
 </head>
 <body>
@@ -1137,7 +1138,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '2.89';
+const VERSION = '2.90';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -1699,6 +1700,12 @@ function modele(){
       regleManuel[cible.id] = (regleManuel[cible.id]||0) - r[2]; }); }
   const soldeCourant = a => { if(roleDe(a)!=='carte') return soldeActuel(a); if(soldeManuel(a)) return soldeActuel(a) + (regleManuel[a.id]||0); const d = datePrelev(a); return d ? (parCompte[a.id]||[]).filter(r=>r[1]>d).reduce((s,r)=>s+r[2],0) : soldeActuel(a); };
   const encoursCB = cartes.reduce((s,a)=>s+soldeCourant(a),0);
+  // Contrôle des encours (à partir du 3 du mois) : carte non remise à zéro par Wallet, ou prélèvement des cartes introuvable
+  const alertesCB = []; if(Number(today.slice(8,10)) >= 3 && payeurCB && cartes.length){
+    const prelevMois = (parCompte[payeurCB]||[]).filter(r=>r[1]>=debMoisCourant && r[2]<0 && (PAIE_CB.test((r[5]||'')+' '+(r[6]||'')) || cartes.some(a=>proche(-r[2], -soldeActuel(a))) || proche(-r[2], -totCartes)));
+    cartes.forEach(a=>{ if(soldeManuel(a)) return; const b = soldeActuel(a);
+      if(b < -1 && prelevMois.some(r=>proche(-r[2], -b))) alertesCB.push(`Encours ${a.name} à vérifier : Wallet n'a pas remis la carte à zéro après le prélèvement (${eur(-b)} déjà payés, compensé automatiquement).`); });
+    if(!prelevMois.length && totCartes < -1) alertesCB.push(`Prélèvement des cartes du mois introuvable dans Wallet : encours CB (${eur(-totCartes)}) à vérifier sur le site de la banque.`); }
   const debut = k => iso(y, m-k, 1), fin = k => k ? iso(y, m-k+1, 0) : today;
   const A = debut(MOIS_SEL), B = fin(MOIS_SEL);
   const duMois = o => o.r[1]>=A && o.r[1]<=B;
@@ -1755,7 +1762,7 @@ function modele(){
   // Épargne versée : tous les mouvements de type Épargne du mois (versements vers une poche, PER, assurance vie…)
   const catsEp = cats.filter(c=>c.type==='epargne');
   const epReel = somme(new Set(catsEp.map(c=>c.id))), epPrevu = catsEp.reduce((s,c)=>s+parMois(c.l),0);
-  return {fins, A, B, balAt, accsTous: accs, payeurCB, soldeCourant, encoursCB, mob: serie(MOBILISABLE), secu: serie(['securite']), ldd: serie(['ldd']),
+  return {fins, A, B, balAt, accsTous: accs, payeurCB, alertesCB, soldeCourant, encoursCB, mob: serie(MOBILISABLE), secu: serie(['securite']), ldd: serie(['ldd']),
     plafSecu: compte('securite').length*PLAFOND.securite, plafLdd: compte('ldd').length*PLAFOND.ldd,
     encours: compte('carte').reduce((s,a)=>s+balAt(a, fins[11].date),0),
     comptesMob: accs.filter(a=>MOBILISABLE.includes(roleDe(a))).map(a=>a.name),
@@ -2171,6 +2178,7 @@ function carteEconomie(M, reste, restePrevu){
     return `<span class="ecoLib">${lib}</span><b class="ecoM pos">${eur(v)}</b><span class="ecoR">${L.length ? parts + nonR : `<span class="hint">Clé de répartition à définir dans Catégories &amp; Prévisionnel (⚖️ Clé de répartition).</span>`}</span>`; };
   const l2 = MOIS_SEL===0 ? ligne('Cagnottage à réaliser', T ? T.total : null, 'Trop dépensé ! Montant à retirer des réserves !') : ligne('Cagnottage réalisé', reste, 'Trop dépensé ! Montant à retirer des réserves !');
   return `<section class="card eco"><h2><span>🧦 Cagnotte</span><span class="sub">À transférer à la fin du mois</span><span class="pgr" data-pgcag="1" role="button" title="Cagnottage mois par mois" aria-label="Cagnottage mois par mois">📈</span></h2>
+    ${MOIS_SEL===0 && M.alertesCB && M.alertesCB.length ? `<div class="alCB">${M.alertesCB.map(t=>`<div>⚠️ ${esc(t)}</div>`).join('')}</div>` : ''}
     <div class="ecoG">${ligne(MOIS_SEL===0 ? 'Cagnottage estimé mois en cours' : 'Cagnottage estimé', restePrevu, 'Prévisionnel en déficit : montant à prendre sur les réserves !')}${l2}</div>${pied}</section>`;
 }
 function vueAccueil(M){
