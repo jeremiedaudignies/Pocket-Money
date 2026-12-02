@@ -628,6 +628,16 @@ body.app-ready>#previewNotice{display:none}
 .bmBtns{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:10px 0 0}.bmBtns button{min-height:0 !important;height:auto;padding:5px 14px !important;font-size:13px !important;line-height:1.3;border-radius:10px}
 .bmForm{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:8px}.bmForm input,.bmForm select,.bmForm button{min-height:0 !important;padding:4px 8px !important;font-size:13px !important;height:28px;border-radius:8px}.bmForm>*{width:auto !important;flex:0 1 auto;margin:0 !important}.bmForm #bmDepNom{flex:1 1 200px}.bmForm select{flex:0 1 190px}.bmForm #bmDepM{flex:0 0 150px}
 .lignesEd input,.cel input[data-bm]{padding:2px 8px !important;min-height:0 !important;height:26px;font-size:13px !important;border-radius:7px}
+.overview{container-type:inline-size}
+.balN{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:12px;align-items:start}.balN .balV{width:150px;height:auto}.balT td:first-child{white-space:nowrap !important}.balT tr.tot td{white-space:normal !important;line-height:1.25}.balT{font-size:13px}
+@container (max-width:430px){.balN{grid-template-columns:1fr}.balN .balV{margin:auto}}
+@container (max-width:620px){.pies{grid-template-columns:1fr !important}.pie{display:grid;grid-template-columns:130px minmax(0,1fr);column-gap:12px;align-items:center}.pie .pieH{grid-column:1/-1}.pieS{margin:4px 0 !important}}
+.balT .pt{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:0}.balT tr.sousl td:first-child{padding-left:4px}.balT tr.sousl b{font-weight:700;color:var(--ink)}
+.pies{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
+.pie h3{margin:0;font-size:13px}.pieH{display:flex;align-items:center;gap:8px;min-height:24px}.pieS{width:100%;max-width:150px;display:block;margin:8px auto}
+.pieL{font-size:11.5px}.pieL>div{display:grid;grid-template-columns:10px minmax(0,1fr) auto 32px;gap:6px;align-items:center;padding:2px 0}.pieL i{width:9px;height:9px;border-radius:50%}.pieL span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink2)}.pieL small{color:var(--ink3);text-align:right}
+.pieL .clic{cursor:pointer}.pieL .clic:hover span{color:var(--ink);text-decoration:underline dotted}.camRet{margin-left:auto;background:none !important;border:0;color:var(--pri) !important;font-size:12px !important;padding:0 !important;min-height:0 !important}
+@media (max-width:699px){.balN{grid-template-columns:1fr}.balN .balV{margin:auto}.pies{grid-template-columns:1fr}}
 .prat{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:2px 16px;max-height:46vh;overflow:auto;padding:4px 0}.prat label{display:flex;align-items:center;gap:8px;font-size:13px;padding:5px 0;border-bottom:1px solid #2c2c2e}.prat input{width:18px;height:18px;flex:none}
 .nav-user .ver{max-width:100%;white-space:nowrap;letter-spacing:0;font-size:10px !important;padding:1px 6px 1px 2px;overflow:hidden}
 .nav-user .nu{min-width:0;max-width:100%}
@@ -1002,7 +1012,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '2.63';
+const VERSION = '2.64';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -1706,6 +1716,63 @@ const soldeHisto = (M, comptes) => moisHisto().map(ym=>{ const courant = ym===ym
 // Anneau : part consommée / total, texte central
 // Diagramme circulaire du reste à vivre : parts de dépenses + reste (si positif), sur la base de max(revenus, dépenses)
 const PARTS_RAV = [['Besoins fixes','#ffd60a'],['Épargne','#30d158'],['Envies ajustables','#ff9f0a'],['Envies bloquées','#ff453a'],['Imprévus','#bf5af2'],['Reste à vivre','#3b82f6']];
+/* Carte Balance du mois : tableau (légende intégrée) + colonnes empilées Prévu / Réalisé, puis trois camemberts */
+let CAM_GRP = '';
+function carteBalance(M, restePrevu, reste){
+  const P = partiesDepenses(M), dP = P.map(x=>x.prevu||0), dR = P.map(x=>x.reel), som = a => a.reduce((s,v)=>s+v,0), fut = MOIS_SEL<0;
+  const sp = som(dP), sr = som(dR), maj = t => t.charAt(0).toUpperCase()+t.slice(1);
+  const lignes = [...P.map((x,i)=>[PARTS_RAV[i][1], maj(x.titre.replace('Dépenses ','')), x.prevu, x.reel]), [PARTS_RAV[P.length][1], 'Reste à vivre', M.revPrevu - sp, M.revReel - sr]];
+  const td = (v, gras) => `<td class="${v<0?'neg':''}">${v==null ? '<span class="hint">—</span>' : gras ? `<b>${eur(v)}</b>` : eur(v)}</td>`;
+  const table = `<table class="rav balT num"><thead><tr><th></th><th>Prévu</th><th>Réalisé</th></tr></thead><tbody>
+    <tr><td><button class="lien" data-typeops="rev">Revenus</button></td>${td(M.revPrevu)}<td class="pos"><b>${fut ? '—' : eur(M.revReel)}</b></td></tr>
+    <tr class="sep"><td><button class="lien" data-typeops="dep">Dépenses</button></td>${td(sp)}<td><b>${fut ? '—' : eur(sr)}</b></td></tr>
+    ${lignes.map(([c,t,p,r])=>`<tr class="sousl"><td><i class="pt" style="background:${c}"></i>${t}</td>${td(p, true)}<td class="${!fut && r<0?'neg':''}">${fut ? '—' : eur(r)}</td></tr>`).join('')}
+    <tr class="tot"><td>Total</td><td class="${restePrevu<0?'neg':'pos'}">${restePrevu>=0?'Excédent ':'Déficit '}${restePrevu>=0?'+':''}${eur(restePrevu)}</td><td class="${reste<0?'neg':'pos'}"><b>${fut ? '—' : (reste>=0?'Excédent +':'Déficit ')+eur(reste)}</b></td></tr></tbody></table>`;
+  return `<div class="balN">${table}${colonnesBalance(M.revPrevu, dP, M.revReel, dR, fut)}</div>
+    <div class="pies">${camembertsBalance(M, P, dP)}</div>
+    <div class="legI"><div></div><details class="ginfo"><summary title="Informations sur ce graphique" aria-label="Informations sur ce graphique">i</summary><p class="gnote">Colonnes : répartition des revenus du mois entre les parts de dépenses et le reste à vivre (trait pointillé : revenus du mois). Camemberts : montants prévus du mois. Clic sur une catégorie du troisième camembert : détail de ses sous-catégories. Source : prévisionnel et ${esc(sourceWallet())}.</p></details></div>`;
+}
+function colonnesBalance(revP, dP, revR, dR, futur){
+  const som = a => a.reduce((s,v)=>s+v,0), tot = Math.max(revP, revR, som(dP), som(dR), 1), W = 220, H = 300, b = 40, h = H - b - 10, l = 62;
+  const col = (x, rev, deps, lib) => { let y = H - b, g = ''; const reste = rev - som(deps);
+    [...deps, Math.max(0, reste)].forEach((v,i)=>{ if(v<=0) return; const hh = h*v/tot; y -= hh;
+      g += `<rect x="${x}" y="${y}" width="${l}" height="${hh}" fill="${PARTS_RAV[i][1]}" data-tip="${esc(lib+' — '+PARTS_RAV[i][0]+' : '+eur(v))}"/>`
+        + (hh > 20 ? `<text x="${x+l/2}" y="${y+hh/2+4}" font-size="14" font-weight="700" fill="#111" text-anchor="middle" pointer-events="none">${eur(v)}</text>` : ''); });
+    const yr = H - b - h*rev/tot;
+    return g + `<line x1="${x-6}" x2="${x+l+6}" y1="${yr}" y2="${yr}" stroke="#f5f5f7" stroke-width="2" stroke-dasharray="3 3"/><text x="${x+l/2}" y="${H-b+18}" font-size="15" font-weight="700" fill="#f5f5f7" text-anchor="middle">${lib}</text>`
+      + (reste<0 ? `<text x="${x+l/2}" y="${Math.max(10, H-b-h*som(deps)/tot-6)}" font-size="13" fill="#ff8a65" text-anchor="middle">+${eur(-reste)}</text>` : ''); };
+  return `<svg class="gsvg balV" viewBox="0 0 ${W} ${H}" role="img" aria-label="Répartition des revenus du mois, prévu et réalisé"><line x1="10" x2="${W-10}" y1="${H-b}" y2="${H-b}" stroke="#636366"/>${col(28, revP, dP, 'Prévu')}${futur ? `<text x="${W-28-l/2}" y="${H-b-8}" font-size="13" fill="#aeaeb2" text-anchor="middle">à venir</text><text x="${W-28-l/2}" y="${H-b+18}" font-size="15" font-weight="700" fill="#f5f5f7" text-anchor="middle">Réalisé</text>` : col(W-28-l, revR, dR, 'Réalisé')}</svg>`;
+}
+const PAL_CAM = ['#56B4E9','#E69F00','#009E73','#CC79A7','#F0E442','#0072B2','#D55E00','#a1a1aa','#7dd3fc','#fca5a5','#86efac','#c4b5fd'];
+function camembert2(titre, parts, opts={}){
+  const tot = parts.reduce((s,x)=>s+Math.max(0,x.v),0), R = 70, C = 80;
+  let a = -Math.PI/2, g = '';
+  const pts = parts.filter(x=>x.v>0);
+  if(!tot) g = `<circle cx="${C}" cy="${C}" r="${R}" fill="#2c2c2e"/>`;
+  else if(pts.length===1) g = `<circle cx="${C}" cy="${C}" r="${R}" fill="${pts[0].c}" data-tip="${esc(pts[0].nom+' : '+eur(pts[0].v)+' (100 %)')}" ${pts[0].clic ? `data-camgrp="${esc(pts[0].clic)}" style="cursor:pointer"` : ''}/>`;
+  else pts.forEach(x=>{ const d = 2*Math.PI*x.v/tot, a2 = a + d, gr = d > Math.PI ? 1 : 0;
+    g += `<path d="M${C} ${C} L${(C+R*Math.cos(a)).toFixed(2)} ${(C+R*Math.sin(a)).toFixed(2)} A${R} ${R} 0 ${gr} 1 ${(C+R*Math.cos(a2)).toFixed(2)} ${(C+R*Math.sin(a2)).toFixed(2)} Z" fill="${x.c}" stroke="#1c1c1e" stroke-width="1.5" data-tip="${esc(x.nom+' : '+eur(x.v)+' ('+Math.round(x.v/tot*100)+' %)')}" ${x.clic ? `data-camgrp="${esc(x.clic)}" style="cursor:pointer"` : ''}/>`;
+    if(d > 0.35){ const am = a + d/2; g += `<text x="${(C+R*0.62*Math.cos(am)).toFixed(1)}" y="${(C+R*0.62*Math.sin(am)+4).toFixed(1)}" font-size="11" font-weight="700" fill="#111" text-anchor="middle" pointer-events="none">${Math.round(x.v/tot*100)} %</text>`; }
+    a = a2; });
+  return `<div class="pie"><div class="pieH"><h3>${titre}</h3>${opts.retour || ''}</div><svg viewBox="0 0 160 160" class="pieS" role="img" aria-label="${esc(titre)}">${g}</svg>
+    <div class="pieL num">${parts.filter(x=>x.v).map(x=>`<div ${x.clic ? `data-camgrp="${esc(x.clic)}" class="clic"` : ''}><i style="background:${x.c}"></i><span>${esc(x.nom)}</span><b>${eur(x.v)}</b><small>${tot ? Math.round(Math.max(0,x.v)/tot*100) : 0} %</small></div>`).join('') || '<div class="hint">Rien de prévu ce mois-ci.</div>'}</div></div>`;
+}
+function camembertsBalance(M, P, dP){
+  // 1. Sources de revenus (lignes de revenus, montant prévu)
+  const rev = new Map(); M.revenus.forEach(x=>{ if(!x.prevu) return; const n = x.c.nom || 'Autre'; rev.set(n, (rev.get(n)||0) + x.prevu); });
+  const pRev = [...rev.entries()].sort((a,b)=>b[1]-a[1]).map(([nom,v],i)=>({nom, v, c:PAL_CAM[i%PAL_CAM.length]}));
+  // 2. Types de mouvement + reste à vivre
+  const pTyp = [...P.map((x,i)=>({nom:PARTS_RAV[i][0], v:dP[i], c:PARTS_RAV[i][1]})), {nom:'Reste à vivre', v:Math.max(0, M.revPrevu - dP.reduce((s,v)=>s+v,0)), c:PARTS_RAV[P.length][1]}];
+  // 3. Dépenses par catégorie (groupe ou provision) ; clic → sous-catégories
+  const grp = new Map(); P.forEach(x=>x.groupes.forEach(g=>{ if(!g.p) return; const e = grp.get(g.k) || {nom:(g.emo?g.emo+' ':'')+g.nom, v:0, plan:[]}; e.v += g.p; e.plan.push(...g.plan); grp.set(g.k, e); }));
+  let pCat, titre3 = 'Dépenses par catégorie', retour = '';
+  if(CAM_GRP && grp.has(CAM_GRP)){ const e = grp.get(CAM_GRP), m = new Map(); e.plan.forEach(({c,pv})=>m.set(c.nom, (m.get(c.nom)||0)+pv));
+    pCat = [...m.entries()].sort((a,b)=>b[1]-a[1]).map(([nom,v],i)=>({nom, v, c:PAL_CAM[i%PAL_CAM.length]})); titre3 = e.nom; retour = `<button type="button" class="camRet" data-camgrp="">‹ Toutes</button>`; }
+  else pCat = [...grp.entries()].sort((a,b)=>b[1].v-a[1].v).map(([k,e],i)=>({nom:e.nom, v:e.v, c:PAL_CAM[i%PAL_CAM.length], clic:k}));
+  return camembert2('Sources de revenus', pRev) + camembert2('Types de mouvement', pTyp) + camembert2(titre3, pCat, {retour});
+}
+document.addEventListener('click', e=>{ const b = e.target.closest && e.target.closest('[data-camgrp]'); if(!b || !b.closest('.overview')) return;
+  e.stopPropagation(); CAM_GRP = b.dataset.camgrp; render(); }, true);
 // Deux barres empilées sur la même échelle : parts de dépenses + reste à vivre, repère « Revenus »
 function barresBalance(revP, depP, revR, depR, futur){
   const tot = Math.max(revP, revR, depP.reduce((a,b)=>a+b,0), depR.reduce((a,b)=>a+b,0), 1), W = 660, x0 = 96, L = W - x0 - 12;
@@ -1939,17 +2006,7 @@ function vueAccueil(M){
   return `<div class="grid two">
     ${cartesProvisions(M)}
     <section class="card overview"><h2>Balance du mois ${(t=>t.charAt(0).toUpperCase()+t.slice(1))(MOIS_LONG[Number(M.A.slice(5,7))-1])} ${M.A.slice(0,4)}</h2>
-      <div class="hero">${(()=>{ const P = partiesDepenses(M), dP = P.map(x=>x.prevu||0), dR = P.map(x=>x.reel), som = a => a.reduce((s,v)=>s+v,0);
-          return `<div class="balG"><div><p class="gq">Comment les revenus du mois se répartissent-ils entre les dépenses et le reste à vivre ?</p>${barresBalance(M.revPrevu, dP, M.revReel, dR, MOIS_SEL<0)}
-            <div class="bline num"><span><b>Prévu</b></span>${ligneBalance(M.revPrevu, som(dP)).replace(/^<div class="bline num">|<\/div>$/g,'')}</div>${MOIS_SEL<0 ? '' : `<div class="bline num"><span><b>Réalisé</b></span>${ligneBalance(M.revReel, som(dR)).replace(/^<div class="bline num">|<\/div>$/g,'')}</div>`}</div><div class="legpie ${MOIS_SEL<0?'seulP':''}">${PARTS_RAV.map(([t,c],i)=>{ const vP = i < dP.length ? dP[i] : M.revPrevu - som(dP), vR = i < dR.length ? dR[i] : M.revReel - som(dR);
-              return `<span><i style="background:${c}"></i><em>${t}</em><b class="num ${vP<0?'neg':''}">${eur(vP)}</b>${MOIS_SEL<0 ? '' : `<b class="num ${vR<0?'neg':''}">${eur(vR)}</b>`}</span>`; }).join('')}</div></div>`; })()}
-        <table class="rav num"><thead><tr><th></th><th>Prévisionnel</th><th>Réalisé</th></tr></thead><tbody>
-          ${(()=>{ const P = partiesDepenses(M), sp = P.reduce((s,x)=>s+(x.prevu||0),0), sr = P.reduce((s,x)=>s+x.reel,0);
-            return [['rev','Revenus',M.revPrevu,M.revReel,1],['dep','Dépenses',sp,sr,0,1],...P.map(x=>['',(t=>t.charAt(0).toUpperCase()+t.slice(1))(x.titre.replace('Dépenses ','')),x.prevu,x.reel])]; })().map(([k,t,p,r,pos,sep])=>
-            `<tr class="${sep?'sep':''} ${k?'':'sousl'}"><td>${k ? `<button class="lien" data-typeops="${k}">${t}</button>` : t.charAt(0).toUpperCase()+t.slice(1)}</td><td>${p==null?'<span class="hint">—</span>':eur(p)}</td><td class="${pos?'pos':''}"><b>${MOIS_SEL<0 ? '—' : eur(r)}</b></td></tr>`).join('')}
-          <tr class="tot"><td>Total</td><td class="${restePrevu<0?'neg':''}">${soldeTexte(restePrevu)}</td><td class="${reste<0?'neg':'pos'}"><b>${MOIS_SEL<0 ? '—' : soldeTexte(reste)}</b></td></tr>
-        </tbody></table>
-        </div>
+      ${carteBalance(M, restePrevu, reste)}
       ${M.aClasser.filter(o=>o.r[1]>=M.A && o.r[1]<=M.B).length ? `<p class="hint">⚠️ ${M.aClasser.filter(o=>o.r[1]>=M.A && o.r[1]<=M.B).length} mouvement(s) non classé(s) ce mois-ci ne sont pas comptés : à classer dans l'onglet Soldes &amp; Mouvements (« Derniers mouvements »).</p>` : ''}</section>
     ${carteRichesse(M)}
     ${carteTendance(M)}
