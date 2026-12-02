@@ -1070,6 +1070,7 @@ div.env.card{cursor:pointer;text-align:left}
 .tmBadge{white-space:nowrap;font-size:12px;color:var(--ink2);background:var(--field);border:1px solid var(--line);border-radius:8px;padding:4px 8px}.catCell select[hidden]+.tmBadge{flex:1;text-align:left;padding:9px 10px}
 @media (min-width:1050px){.grid.two>.tend,.grid.two>.rich{overflow-y:scroll !important;overflow-x:hidden}}
 #view svg[data-zoom]{cursor:zoom-in}.zoomG .gsvg{max-height:72vh}
+#view .env svg.miniC{cursor:zoom-in}
 </style>
 </head>
 <body>
@@ -1144,7 +1145,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '2.94';
+const VERSION = '2.95';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -2143,7 +2144,7 @@ function graphProjection(M){
     <details class="ginfo"><summary title="Informations sur ce graphique" aria-label="Informations sur ce graphique">i</summary><p class="gnote">Chaque mois ajoute les revenus prévus moins les dépenses prévues hors épargne (épargne + excédent), selon le prévisionnel de base : la fin des crédits et des lignes datées est prise en compte, le montant libéré devenant de l'excédent ; provisions et imprévus sont comptés comme entièrement dépensés. Hors intérêts, inflation et évolution des revenus. Moyenne : ${moy>=0?'+':''}${eur(moy)} par mois. Tendance réelle (pointillés orange) : variation médiane de la richesse d'un mois complet à l'autre${medR!=null ? ` (${medR>=0?'+':''}${eur(medR)} par mois, sur ${vars.length} mois)` : ` — affichée à partir de 3 variations mensuelles (${vars.length} pour l'instant)`}.</p></details></div></div>`;
 }
 document.addEventListener('click', e=>{ const b = e.target.closest && e.target.closest('[data-projh]'); if(!b) return;
-  e.stopPropagation(); PROJ_H = Number(b.dataset.projh); try{ localStorage.setItem('budget.projh', PROJ_H); }catch(err){} render(); }, true);
+  e.stopPropagation(); PROJ_H = Number(b.dataset.projh); try{ localStorage.setItem('budget.projh', PROJ_H); }catch(err){} render(); if(FEUILLE && FEUILLE.type==='gzoom' && !$('sheetBg').hidden) dessinerFeuille(); }, true);
 function carteRichesse(M){
   const V = {tot:{t:'Richesse totale', roles:[...MOBILISABLE,'nonmob','enfants']}, cpt:{t:'Comptes', roles:['courant','carte']}, liv:{t:'Livrets', roles:['securite','ldd']}, plac:{t:'Placements', roles:['nonmob']}, enf:{t:'Enfants', roles:['enfants']}};
   const v = V[RICH_VUE] || V.tot, det = M.detailTous.filter(x=>v.roles.includes(x.role)).sort((a,b)=>v.roles.indexOf(a.role)-v.roles.indexOf(b.role));
@@ -2326,6 +2327,8 @@ function ajusterHauteurs(){
       GH_EXTRA[k] = Math.max(k==='proj' ? -80 : k==='tend' ? -80 : -100, Math.round((GH_EXTRA[k]||0) + parSvg*ech)); }); });
   if(JSON.stringify(GH_EXTRA)!==avant){ AJUST_EN_COURS = true; try{ const y = window.scrollY; render(); window.scrollTo(0, y); } finally { AJUST_EN_COURS = false; } }
 }
+document.addEventListener('click', e=>{ const m = e.target.closest && e.target.closest('#view .env svg.miniC'); if(!m || e.target.closest('.hit')) return;
+  const c = m.closest('[data-env]'); if(!c) return; e.stopPropagation(); ouvrirFeuille('pgraph', c.dataset.env); }, true);
 document.addEventListener('click', e=>{ const z = e.target.closest && e.target.closest('#view svg[data-zoom]'); if(!z || e.target.closest('.hit')) return;
   e.stopPropagation(); ouvrirFeuille('gzoom', z.dataset.zoom); });
 document.addEventListener('click', e=>{ const b = e.target.closest && e.target.closest('[data-pgcag]'); if(!b) return; e.stopPropagation(); ouvrirFeuille('cagg'); }, true);
