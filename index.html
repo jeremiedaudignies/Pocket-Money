@@ -1074,6 +1074,7 @@ div.env.card{cursor:pointer;text-align:left}
 #view [data-det]{cursor:pointer;transition:transform .12s}#view [data-det]:hover{transform:scale(1.5);box-shadow:0 0 0 2px rgba(255,255,255,.35)}
 .detT{display:flex;gap:24px;justify-content:center;font-size:14px}.detT b{font-size:17px;margin-left:4px}
 .detP{display:grid;gap:2px;margin:4px 0 8px}.detP>div{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:3px 0;border-bottom:1px solid var(--line)}.detP small{color:var(--ink3)}
+.welImp{display:grid;gap:8px;margin-top:14px;text-align:left}.welImp textarea{width:100%;font-size:14px}
 </style>
 </head>
 <body>
@@ -1150,7 +1151,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '2.97';
+const VERSION = '2.98';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -2781,7 +2782,7 @@ function render(){
   DERNIER_ONGLET = ONGLET;
   const pret = !!(CFG.token && CACHE && CACHE.accounts);
 
-  if(!pret){ $('view').innerHTML = `<section class="card welcome"><span class="nav-brand-mark">P</span><h2>Votre budget prend<br>une nouvelle dimension.</h2><p class="intro">Revenus, dépenses, projets : retrouvez vos repères dans un espace clair, pensé pour votre foyer.</p><div class="welcome-steps"><div><span class="step-n">01</span><b>Connectez Wallet</b><p>Utilisez votre jeton personnel pour retrouver vos comptes.</p></div><div><span class="step-n">02</span><b>Organisez votre budget</b><p>Définissez vos catégories et vos provisions.</p></div><div><span class="step-n">03</span><b>Suivez votre mois</b><p>Visualisez vos dépenses et votre reste à vivre.</p></div></div><button class="pri" id="openSettings">Configurer ma connexion →</button><p class="hint">Vos réglages existants sont conservés sur cet appareil.</p></section>`; return; }
+  if(!pret){ $('view').innerHTML = `<section class="card welcome"><span class="nav-brand-mark">P</span><h2>Votre budget prend<br>une nouvelle dimension.</h2><p class="intro">Revenus, dépenses, projets : retrouvez vos repères dans un espace clair, pensé pour votre foyer.</p><div class="welcome-steps"><div><span class="step-n">01</span><b>Connectez Wallet</b><p>Utilisez votre jeton personnel pour retrouver vos comptes.</p></div><div><span class="step-n">02</span><b>Organisez votre budget</b><p>Définissez vos catégories et vos provisions.</p></div><div><span class="step-n">03</span><b>Suivez votre mois</b><p>Visualisez vos dépenses et votre reste à vivre.</p></div></div>${LECTURE_SEULE ? `<div class="welImp"><b>iPhone / iPad : colle le code de réglages copié sur le PC</b><textarea id="welCode" rows="3" placeholder="PM1:…"></textarea><button class="pri" id="welImport">Importer et synchroniser</button></div>` : `<button class="pri" id="openSettings">Configurer ma connexion →</button>`}<p class="hint">Vos réglages existants sont conservés sur cet appareil.</p></section>`; return; }
   const M = DERNIER_M = modele();
 
   $('view').innerHTML = (({accueil:vueAccueil, epargne:vueEpargne})[ONGLET] || vueAccueil)(M);
@@ -3434,15 +3435,16 @@ $('accList').addEventListener('change', e=>{
       if(jeton || relais) o = {...(jeton?{token:jeton[0]}:{}), ...(relais?{relais:relais[0]}:{})};
     }
     if(!o){ setStatus(`Texte non reconnu (${saisi.length} caractères reçus) : recopie les réglages depuis l'autre appareil.`); return; }
-    ['accounts','budget','poches','affect','codesInternes','groupes','notes','pq','valide','adminHash','budgetMois','relais','prenom'].forEach(k=>{ if(o[k]!==undefined) CFG[k]=o[k]; });
+    ['accounts','budget','poches','affect','codesInternes','groupes','notes','notesPerm','pq','valide','adminHash','budgetMois','relais','prenom','foyer','cleRepart','cleComptes'].forEach(k=>{ if(o[k]!==undefined) CFG[k]=o[k]; });
     const avecJeton = typeof o.token==='string' && o.token.replace(/\s+/g,'');
     if(avecJeton) CFG.token = avecJeton;
-    enregistrer(); $('cfgText').value=''; $('token').value=CFG.token; $('relais').value=CFG.relais||'';
+    if(LECTURE_SEULE) save(K_CFG, CFG); else enregistrer(); $('cfgText').value=''; $('token').value=CFG.token; $('relais').value=CFG.relais||'';
     ensureIds(); renderAccList(); render();
     const partiel = !o.budget && !o.accounts;
     setStatus(partiel ? 'Seuls le jeton et/ou le relais ont pu être récupérés : synchronisation…'
                       : avecJeton ? 'Réglages et jeton importés : synchronisation…' : 'Réglages importés.');
     if(avecJeton){ CACHE=null; try{ localStorage.removeItem(K_CACHE); }catch(e){} doSync(true); }
+    if((CFG.foyer||'').trim()) setTimeout(()=>{ try{ tirerFoyer(); }catch(e){} }, 1500);
   };
 
 
@@ -3696,6 +3698,7 @@ document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) tirerFo
 setInterval(tirerFoyer, 30*1000);
 
 $('importCfg').addEventListener('click', ()=>importer($('cfgText').value));
+document.addEventListener('click', e=>{ if(e.target && e.target.id==='welImport') importer(($('welCode')||{}).value || ''); });
 if(location.hash.startsWith('#import=')){
   const code = decodeURIComponent(location.hash.slice(8));
   history.replaceState(null,'',location.pathname);
