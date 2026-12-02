@@ -1019,7 +1019,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '2.67';
+const VERSION = '2.68';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -2090,12 +2090,13 @@ function couvrirDepassement(pid){
 }
 document.addEventListener('click', e=>{ const c = e.target.closest && e.target.closest('[data-couvrir]'); if(!c) return;
   e.stopPropagation(); e.preventDefault(); couvrirDepassement(c.dataset.couvrir); }, true);
-// Commentaire replié d'une carte, propre au mois affiché ; en consultation seule, affiché seulement s'il existe
-const noteDe = k => ((CFG.notes||{})[YM_BUDGET]||{})[k] || '';
+// Commentaire replié d'une carte, permanent (le même quel que soit le mois affiché) ; en consultation seule, affiché seulement s'il existe
+// Commentaires permanents (CFG.notesPerm) ; reprise des éventuels commentaires mensuels saisis avant (le plus récent)
+const noteDe = k => { if(!CFG.notesPerm && CFG.notes){ CFG.notesPerm = {}; Object.keys(CFG.notes).sort().forEach(ym=>Object.assign(CFG.notesPerm, CFG.notes[ym])); } return (CFG.notesPerm||{})[k] || ''; };
 function blocNote(k){ const t = noteDe(k); if(LECTURE_SEULE && !t) return '';
-  return `<details class="cmt" data-cmtd="${esc(k)}"><summary>💬 Commentaire${t ? ' <i class="cmtPt"></i>' : ''}</summary>${LECTURE_SEULE ? `<p>${esc(t).replace(/\n/g,'<br>')}</p>` : `<textarea data-cmt="${esc(k)}" rows="3" placeholder="Commentaire de ${MOIS_LONG[Number(YM_BUDGET.slice(5,7))-1]}…">${esc(t)}</textarea>`}</details>`; }
+  return `<details class="cmt" data-cmtd="${esc(k)}"><summary>💬 Commentaire${t ? ' <i class="cmtPt"></i>' : ''}</summary>${LECTURE_SEULE ? `<p>${esc(t).replace(/\n/g,'<br>')}</p>` : `<textarea data-cmt="${esc(k)}" rows="3" placeholder="Commentaire…">${esc(t)}</textarea>`}</details>`; }
 document.addEventListener('change', e=>{ const t = e.target; if(!t.dataset || t.dataset.cmt===undefined || LECTURE_SEULE) return;
-  CFG.notes ||= {}; const m = CFG.notes[YM_BUDGET] = {...(CFG.notes[YM_BUDGET]||{})}; if(t.value.trim()) m[t.dataset.cmt] = t.value; else delete m[t.dataset.cmt];
+  const m = CFG.notesPerm ||= {}; if(t.value.trim()) m[t.dataset.cmt] = t.value; else delete m[t.dataset.cmt];
   enregistrer(); const sm = t.closest('details')?.querySelector('summary'); if(sm) sm.innerHTML = '💬 Commentaire' + (t.value.trim() ? ' <i class="cmtPt"></i>' : ''); });
 // Type de KPI d'une provision : « Suivi d'une dépense » (budget du mois) ou « Suivi d'une cagnotte » (solde du compte attitré)
 const kpiDe = p => p.kpi || (/aliment|carbur/.test(sansAccent(p.nom||'')) ? 'depense' : 'cagnotte');
