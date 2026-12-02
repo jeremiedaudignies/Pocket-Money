@@ -1125,7 +1125,7 @@ const save=(k,v)=>{ try{ localStorage.setItem(k, JSON.stringify(v)); return true
 let CFG = load(K_CFG, {token:'', accounts:{}});
 let CACHE = load(K_CACHE, null);
 // Toute modification des réglages partagés est datée puis envoyée au foyer (si activé)
-const PARTAGE = ['accounts','budget','poches','pochesSuppr','affect','codesInternes','groupes','notes','pq','valide','adminHash','budgetMois','prevFige','transferts'];
+const PARTAGE = ['accounts','budget','poches','pochesSuppr','affect','codesInternes','groupes','notes','pq','valide','adminHash','budgetMois','prevFige','transferts','cleRepart','cleCompte'];
 const partage = () => JSON.stringify(PARTAGE.map(k=>CFG[k] ?? null));
 let signature = '';
 // Suivi des modifications faites SUR CET APPAREIL depuis la dernière synchronisation (clé entière, ou entrées des tables)
@@ -2066,7 +2066,7 @@ function graphProjection(M){
 document.addEventListener('click', e=>{ const b = e.target.closest && e.target.closest('[data-projh]'); if(!b) return;
   e.stopPropagation(); PROJ_H = Number(b.dataset.projh); try{ localStorage.setItem('budget.projh', PROJ_H); }catch(err){} render(); }, true);
 function carteRichesse(M){
-  const V = {tot:{t:'Richesse totale', roles:[...MOBILISABLE,'nonmob','enfants']}, cpt:{t:'Comptes & Livrets', roles:MOBILISABLE}, plac:{t:'Placements', roles:['nonmob']}, enf:{t:'Enfants', roles:['enfants']}};
+  const V = {tot:{t:'Richesse totale', roles:[...MOBILISABLE,'nonmob','enfants']}, cpt:{t:'Comptes', roles:['courant','carte']}, liv:{t:'Livrets', roles:['securite','ldd']}, plac:{t:'Placements', roles:['nonmob']}, enf:{t:'Enfants', roles:['enfants']}};
   const v = V[RICH_VUE] || V.tot, det = M.detailTous.filter(x=>v.roles.includes(x.role)).sort((a,b)=>v.roles.indexOf(a.role)-v.roles.indexOf(b.role));
   const add = (...L) => M.fins.map((_,i)=>L.reduce((s,a)=>s+a[i],0));
   const cptsV = M.accsTous.filter(a=>v.roles.includes(roleDe(a))), pts = soldeHisto(M, cptsV);
@@ -3519,7 +3519,10 @@ function uxFilters(){
 }
 new MutationObserver(uxFilters).observe($('sheetBody'),{childList:true});
 
-prendreSnap(); ensureIds(); noterChangements(); enregistrer(); if(Object.keys(DIRTY).length) setTimeout(planifierEnvoi, 2000);
+prendreSnap(); ensureIds(); noterChangements();
+// v2.77 : clé de répartition désormais partagée par le foyer — l'appareil admin la pousse une première fois
+try{ if(!localStorage.getItem('budget.migCle') && estAdmin() && (CFG.cleRepart || CFG.cleCompte)){ ['cleRepart','cleCompte'].forEach(k=>{ if(CFG[k]!==undefined) DIRTY[k] = true; }); garderDirty(); } localStorage.setItem('budget.migCle','1'); }catch(e){}
+enregistrer(); if(Object.keys(DIRTY).length) setTimeout(planifierEnvoi, 2000);
 try{ const t = localStorage.getItem('budget.tab'); if(['accueil','revenus','fixes','enveloppes','equilibre','epargne','profil','prev'].includes(t)) ONGLET = ['fixes','revenus','enveloppes','equilibre'].includes(t) ? 'accueil' : t; }catch(e){}
 render();
 
