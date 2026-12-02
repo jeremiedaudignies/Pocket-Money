@@ -940,6 +940,9 @@ button.pri:hover{background:#2f6fd6}
 .pieL .clic{cursor:pointer}.pieL .clic:hover span{color:var(--ink);text-decoration:underline dotted}.camRet{margin-left:auto;background:none !important;border:0;color:var(--pri) !important;font-size:12px !important;padding:0 !important;min-height:0 !important}
 @media (max-width:699px){.pies{grid-template-columns:1fr}}
 .sheetBg{z-index:45 !important}
+.grid.two>.hFix{overflow:auto;align-self:start}
+.env.envIn{background:transparent !important;border:0 !important;box-shadow:none !important;padding:0 0 10px !important;margin:0 0 10px;border-bottom:1px solid var(--line) !important;border-radius:0 !important;width:100%}
+.env.envIn .miniC,.env.envIn .cmt{display:none}
 .cmt{margin-top:10px;border-top:1px solid var(--line);padding-top:6px}.cmt summary{cursor:pointer;font-size:12px;color:var(--ink2);list-style:none;display:flex;align-items:center;gap:6px}.cmt summary::-webkit-details-marker{display:none}
 .cmt .cmtPt{width:7px;height:7px;border-radius:50%;background:var(--pri);display:inline-block}.cmt textarea{width:100%;margin-top:6px;font:inherit;font-size:13px;min-height:60px;resize:vertical;padding:6px 8px;border-radius:8px}.cmt p{font-size:13px;margin:6px 0 0;color:var(--ink)}
 div.env.card{cursor:pointer;text-align:left}
@@ -1019,7 +1022,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '2.68';
+const VERSION = '2.69';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -1675,7 +1678,7 @@ function graphGemba(o){
   const autres = o.autres || [];
   const tous = [...P.map(p=>p.v), ...P.map(p=>p.prevu||0), ...autres.flatMap(a=>a.v), lcs||0, centre||0];
   const mn = Math.min(0, ...tous), mx = Math.max(1, ...tous) * 1.18;
-  const W = 660, H = etroit ? 340 : 250, gl = 62*f, gr = (o.regles!==false ? 96 : 20)*(etroit?1.3:1), gt = 20*f, gb = 30*f;
+  const W = 660, H = (etroit ? 340 : 250) + (GH_EXTRA[o.id]||0), gl = 62*f, gr = (o.regles!==false ? 96 : 20)*(etroit?1.3:1), gt = 20*f, gb = 30*f;
   const ix = 22*f, X = i => gl + ix + (n===1 ? (W-gl-gr-2*ix)/2 : (W-gl-gr-2*ix)*i/(n-1)), Y = v => gt + (H-gt-gb)*(1-(v-mn)/(mx-mn));
   const etiq = [], fs = 12*f, court = v => Math.abs(v)>=10000 ? (Math.round(v/100)/10).toString().replace('.',',')+' k' : new Intl.NumberFormat('fr-FR',{maximumFractionDigits:0}).format(v);
   let g = `<rect x="${gl}" y="${gt}" width="${W-gl-gr}" height="${H-gt-gb}" fill="#141416"/>`;
@@ -1954,7 +1957,7 @@ function graphProjection(M){
   const proj = [{ym: depart.ym, v: depart.v}]; let v = depart.v;
   for(let k = 0; k < PROJ_H; k++){ const ym = ymDecale(cur, k); const g = gainMois(ym); v += g; proj.push({ym, v: Math.round(v), g: Math.round(g)}); }
   const P = [...hist.slice(0,-1).map(p=>({...p, reel:1})), {...depart, reel:1}, ...proj.slice(1)], n = P.length, ir = hist.length ? hist.length-1 : 0;
-  const etroit = window.innerWidth < 600, f = etroit ? 1.8 : 1, W = 660, H = etroit ? 330 : 240, gl = 62*f, gr = 24*f, gt = 22*f, gb = 30*f;
+  const etroit = window.innerWidth < 600, f = etroit ? 1.8 : 1, W = 660, H = (etroit ? 330 : 240) + (GH_EXTRA.proj||0), gl = 62*f, gr = 24*f, gt = 22*f, gb = 30*f;
   const mn = Math.min(0, ...P.map(p=>p.v)), mx = Math.max(1, ...P.map(p=>p.v))*1.15;
   const X = i => gl + (n===1 ? 0 : (W-gl-gr)*i/(n-1)), Y = y => gt + (H-gt-gb)*(1-(y-mn)/(mx-mn)), fs = 12*f;
   const court = y => Math.abs(y)>=10000 ? (Math.round(y/100)/10).toString().replace('.',',')+' k' : new Intl.NumberFormat('fr-FR',{maximumFractionDigits:0}).format(y);
@@ -2032,7 +2035,7 @@ function carteTendance(M){
   const cum = []; let c = 0; for(let d=1; d<=jA; d++){ const j = M.A.slice(0,8)+String(d).padStart(2,'0'); c += ops.filter(o=>o.r[1]===j).reduce((s,o)=>s-o.r[2],0); cum.push(Math.max(0,c)); }
   const restJ = Math.max(0, N - jA), moy = c/jA, reco = enCours ? (restJ ? (x.budget - c)/restJ : x.budget - c) : x.budget/N, proj = [c]; for(let d=jA+1; d<=N; d++) proj.push(c + moy*(d-jA));
   const etroit = window.innerWidth < 600, f = etroit ? 1.7 : 1;
-  const fin = proj[proj.length-1], W = 660, H = etroit ? 320 : 250, pl = 58*f, pr = 92*f, pt = 18*f, pb = 30*f, max = Math.max(x.budget, fin, c, 1)*1.12;
+  const fin = proj[proj.length-1], W = 660, H = (etroit ? 320 : 250) + (GH_EXTRA.tend||0), pl = 58*f, pr = 92*f, pt = 18*f, pb = 30*f, max = Math.max(x.budget, fin, c, 1)*1.12;
   const X = d => pl + (W-pl-pr)*(d-1)/Math.max(1,N-1), Y = v => pt + (H-pt-pb)*(1-v/max), yb = Y(x.budget), fs = 12*f;
   const lig = pts => pts.map((p,k)=>(k?'L':'M')+X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join(' ');
   const pR = cum.map((v,k)=>[k+1,v]), pP = proj.map((v,k)=>[jA+k,v]);
@@ -2057,7 +2060,7 @@ function carteTendance(M){
     <details class="ginfo"><summary title="Informations sur ce graphique" aria-label="Informations sur ce graphique">i</summary><p class="gnote">Cumul quotidien des dépenses classées dans « ${esc(x.p.nom)} » ; projection = moyenne quotidienne × jours restants. Graphique opérationnel du mois (hors standard mensuel). Source : ${esc(sourceWallet())}.</p></details></div>`;
   const dep = x.ops.filter(o=>x.idsEnv.has(o.cat));
   return `<section class="card tend"><h2>Suivi dépense ${esc(x.p.nom.toLowerCase())} <span class="sub num" style="margin-left:auto">${eur(c)} / ${eur(x.budget)}</span></h2>
-    <div class="segR" role="tablist"><button role="tab" aria-selected="${TEND_VUE!=='dep'}" data-tendvue="t">Tendance</button><button role="tab" aria-selected="${TEND_VUE==='dep'}" data-tendvue="dep">Dépenses (${dep.length})</button></div>
+    ${KPI_TEND}<div class="segR" role="tablist"><button role="tab" aria-selected="${TEND_VUE!=='dep'}" data-tendvue="t">Tendance</button><button role="tab" aria-selected="${TEND_VUE==='dep'}" data-tendvue="dep">Dépenses (${dep.length})</button></div>
     ${TEND_VUE==='dep' ? `<div class="tendList">${dep.map(o=>ligneOp(M,o,false)).join('') || vide('Aucune dépense rattachée ce mois-ci.')}</div>`
       : `${svg}<div class="tendStats num"><div><b class="${enCours && moy>reco?'neg':''}">${eur2(moy)}</b><span>Moyenne quotidienne</span></div><div><b class="${reco<0?'neg':''}">${eur2(reco)}</b><span>${enCours ? 'Recommandé par jour (reste ÷ jours restants)' : 'Budget par jour'}</span></div></div>`}${blocNote('tend')}</section>`;
 }
@@ -2100,11 +2103,36 @@ document.addEventListener('change', e=>{ const t = e.target; if(!t.dataset || t.
   enregistrer(); const sm = t.closest('details')?.querySelector('summary'); if(sm) sm.innerHTML = '💬 Commentaire' + (t.value.trim() ? ' <i class="cmtPt"></i>' : ''); });
 // Type de KPI d'une provision : « Suivi d'une dépense » (budget du mois) ou « Suivi d'une cagnotte » (solde du compte attitré)
 const kpiDe = p => p.kpi || (/aliment|carbur/.test(sansAccent(p.nom||'')) ? 'depense' : 'cagnotte');
+let GH_EXTRA = {}, AJUST_EN_COURS = false;
+function ajusterHauteurs(){
+  if(AJUST_EN_COURS) return;
+  const bal = document.querySelector('.grid.two>.overview'), cartes = [...document.querySelectorAll('.grid.two>.tend, .grid.two>.rich')];
+  const memeLigne = c => bal && Math.abs(c.getBoundingClientRect().top - bal.getBoundingClientRect().top) < 4;
+  const avant = JSON.stringify(GH_EXTRA);
+  cartes.forEach(c=>{ const ids = c.classList.contains('tend') ? ['tend'] : ['rich-'+RICH_VUE, 'proj'];
+    if(!memeLigne(c) || window.innerWidth < 1050){ ids.forEach(k=>delete GH_EXTRA[k]); c.classList.remove('hFix'); return; }
+    c.classList.add('hFix'); c.style.height = bal.offsetHeight + 'px';
+    const svgs = ids.map(k=>c.querySelector(k==='tend' ? 'svg.tendance' : k==='proj' ? '.projR svg' : '.gemba svg')).filter(Boolean); if(!svgs.length) return;
+    // espace libre = hauteur de la carte − hauteur occupée par le contenu
+    const css = getComputedStyle(c), occupe = [...c.children].reduce((s,e)=>s + e.getBoundingClientRect().height + parseFloat(getComputedStyle(e).marginTop||0) + parseFloat(getComputedStyle(e).marginBottom||0), 0) + parseFloat(css.paddingTop) + parseFloat(css.paddingBottom);
+    const libre = c.clientHeight - occupe, parSvg = libre / svgs.length;
+    svgs.forEach((svg,i)=>{ const k = ids.filter(k=>c.querySelector(k==='tend' ? 'svg.tendance' : k==='proj' ? '.projR svg' : '.gemba svg'))[i], ech = 660 / svg.getBoundingClientRect().width;
+      GH_EXTRA[k] = Math.max(-90, Math.round((GH_EXTRA[k]||0) + parSvg*ech)); }); });
+  if(JSON.stringify(GH_EXTRA)!==avant){ AJUST_EN_COURS = true; try{ const y = window.scrollY; render(); window.scrollTo(0, y); } finally { AJUST_EN_COURS = false; } }
+}
+document.addEventListener('toggle', e=>{ if(e.target.closest && e.target.closest('.hFix')) setTimeout(ajusterHauteurs, 0); }, true);
+let MINUT_HAUT = null, LARG_PREC = window.innerWidth;
+// redimensionnement (PC uniquement, largeur modifiée) : recalcul des hauteurs ; ignoré sur iPhone (la barre d'adresse change la hauteur en défilant)
+window.addEventListener('resize', ()=>{ if(LECTURE_SEULE || window.innerWidth===LARG_PREC) return; LARG_PREC = window.innerWidth; clearTimeout(MINUT_HAUT);
+  MINUT_HAUT = setTimeout(()=>{ if(!document.querySelector('.grid.two>.overview') || document.activeElement?.matches('input,textarea,select')) return; GH_EXTRA = {}; render(); }, 300); });
+// Provision affichée dans la carte « Suivi dépense alimentaire » (et donc retirée du carrousel)
+const idAlimTend = M => { const x = M.poches.find(z=>/aliment/.test(sansAccent(z.p.nom||''))); return x && x.budget && MOIS_SEL>=0 ? x.p.id : null; };
+let KPI_TEND = '';
 function cartesProvisions(M){
   const adm = estAdmin(), envs = M.poches.filter(x=>x.p.id!=='_sans' && (x.env.length || x.comptes.length || adm));
   const ouvert = envs.find(x=>x.p.id===ENV_OUVERT);
   return `<section class="card full provs"><h2>Provisions ${adm ? `<button class="more" id="addPoche">＋ Ajouter une provision</button>` : ''}</h2>
-    <div class="envs">${envs.map(x=>{ const cpt = x.comptes.length, over = x.prevuMois && x.depense>x.prevuMois, n = x.ops.length, res = x.comptes[0];
+    <div class="envs">${(()=>{ const idT = idAlimTend(M); KPI_TEND = ''; return envs.map(x=>{ const cpt = x.comptes.length, over = x.prevuMois && x.depense>x.prevuMois, n = x.ops.length, res = x.comptes[0];
       const reste = x.prevuMois - x.depense, ep = !x.env.length && x.ep.length, tr = transfertsVers(x, M);
       const clos = MOIS_SEL > 0, cag = kpiDe(x.p)==='cagnotte';
       const lignes = cag ? `<div class="kpiM num"><b>${eur(ep ? x.verse : x.depense)}</b><span>${ep ? 'versés' : 'dépensés'}</span></div>
@@ -2120,7 +2148,7 @@ function cartesProvisions(M){
         <div class="eh"><span class="e">${esc(x.p.emo)}</span><span class="n">${esc(x.p.nom)}</span><span class="pact"><span class="pgr" data-pgraph="${esc(x.p.id)}" role="button" title="Évolution mois par mois" aria-label="Évolution mois par mois">📈</span>${adm && CFG.poches.some(p=>p.id===x.p.id) ? `<span class="pgr" data-pedit="${esc(x.p.id)}" role="button" title="Modifier la provision" aria-label="Modifier la provision">✏️</span>` : ''}</span></div>${lignes}
         ${x.prevuMois && !ep && !cag ? `<div class="pb ${over?'over':''}" title="${Math.round(x.depense/x.prevuMois*100)} % du prévu"><i style="width:${Math.min(100,x.depense/x.prevuMois*100)}%"></i></div>` : ''}
         <span class="envmv" data-envmv="${esc(x.p.id)}" role="button">${n} mouvement${n>1?'s':''} ${ENV_OUVERT===x.p.id?'▾':'▸'}</span>
-        ${miniCourbe(serieCats(M, ep ? new Set(x.ep.map(c=>c.id)) : x.idsEnv, ep ? (o=>Math.abs(o.r[2])) : (o=>-o.r[2]), ym=>(ep ? x.ep : x.env).reduce((s,c)=>s+prevu(c.l, ym),0)), ep ? 'Versé' : 'Dépensé', OI.bleu)}${blocNote('p:'+x.p.id)}</div>`; }).join('') || vide('Aucune provision.')}</div>
+        ${miniCourbe(serieCats(M, ep ? new Set(x.ep.map(c=>c.id)) : x.idsEnv, ep ? (o=>Math.abs(o.r[2])) : (o=>-o.r[2]), ym=>(ep ? x.ep : x.env).reduce((s,c)=>s+prevu(c.l, ym),0)), ep ? 'Versé' : 'Dépensé', OI.bleu)}${blocNote('p:'+x.p.id)}</div>`; }).map((h,i)=>{ if(envs[i].p.id===idT){ KPI_TEND = h.replace('class="env card', 'class="env envIn'); return ''; } return h; }).join('') || vide('Aucune provision.'); })()}</div>
     ${ouvert ? `<div class="envDet card"><h3>${esc(ouvert.p.emo+' '+ouvert.p.nom)} · flux du mois</h3>${ouvert.ops.map(o=>ligneOp(M,o,false)).join('') || vide('Aucun mouvement rattaché ce mois-ci.')}</div>` : ''}</section>`;
 }
 
@@ -2516,6 +2544,7 @@ function render(){
   const M = DERNIER_M = modele();
 
   $('view').innerHTML = (({accueil:vueAccueil, epargne:vueEpargne})[ONGLET] || vueAccueil)(M);
+  ajusterHauteurs();
 }
 
 /* Infobulle des graphiques : clic sur un point → valeur, ligne verticale et point mis en avant */
