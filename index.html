@@ -621,6 +621,10 @@ body.app-ready>#previewNotice{display:none}
 .nav-user .nu small{display:block;font-weight:400;font-size:10.5px;color:var(--ink3);margin-top:3px}
 .nav-user .ver{display:flex !important;margin-left:0 !important;width:fit-content;align-items:center;gap:4px;font-size:10.5px;font-weight:600;color:var(--pri);margin-top:3px}
 .nav-user .ver img{width:13px;height:13px;border-radius:3px}
+.legI{display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px 10px}.legI>.leg{flex:1;margin-top:6px}
+.ginfo{margin-top:4px}.ginfo summary{list-style:none;cursor:pointer;width:22px;height:22px;border-radius:50%;border:1.5px solid #8e8e93;color:#d1d1d6;font:italic 700 13px/19px Georgia,serif;text-align:center}.ginfo summary::-webkit-details-marker{display:none}
+.ginfo[open]{flex-basis:100%}.ginfo[open] summary{background:#3a3a3c;color:#fff}.ginfo .gnote{margin:6px 0 0}
+.projR{margin-top:18px;padding-top:12px;border-top:1px solid var(--line)} .projR .gseg{flex-wrap:wrap}
 .prat{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:2px 16px;max-height:46vh;overflow:auto;padding:4px 0}.prat label{display:flex;align-items:center;gap:8px;font-size:13px;padding:5px 0;border-bottom:1px solid #2c2c2e}.prat input{width:18px;height:18px;flex:none}
 .nav-user .ver{max-width:100%;white-space:nowrap;letter-spacing:0;font-size:10px !important;padding:1px 6px 1px 2px;overflow:hidden}
 .nav-user .nu{min-width:0;max-width:100%}
@@ -987,7 +991,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '2.58';
+const VERSION = '2.60';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -1675,9 +1679,9 @@ function graphGemba(o){
   });
   const seg = regles ? `<span class="gseg" role="group" aria-label="Type de graphique"><button type="button" data-gmode="${esc(o.id)}|run" aria-pressed="${mode==='run'}">Run chart</button><button type="button" data-gmode="${esc(o.id)}|control" aria-pressed="${mode==='control'}" ${peutControle?'':`disabled title="Carte de contrôle disponible à partir de 20 mois complets (${vc.length} pour l'instant)"`}>Control chart</button></span>` : '';
   const leg = `<div class="leg"><span><i style="background:${OI.bleu}"></i>${esc(o.nomSerie || 'Montant du mois')}</span>${P.some(p=>p.courant)?'<span><i class="creux"></i>Mois en cours</span>':''}${P.some(p=>p.prevu)?'<span><i class="tiret blanc"></i>Prévu</span>':''}${centre!=null?`<span><i class="tiret"></i>${mode==='control'?'Moyenne et limites':'Médiane'}</span>`:''}${actif?`<span><i style="background:${OI.orange}"></i>Signal</span>`:''}${autres.map(a=>`<span><i style="background:${a.c}"></i>${esc(a.nom)}</span>`).join('')}</div>`;
-  const note = `<p class="gnote">${o.def ? esc(o.def)+' · ' : ''}Période : ${nomMoisLong(P[0].ym)} → ${nomMoisLong(P[n-1].ym)}${P.some(p=>p.courant)?' (mois en cours en point creux, exclu des calculs)':''}.${regles ? (actif ? ' Signaux en orange : règle nommée au survol.' : ` Règles d'interprétation à partir de 6 mois complets (${vc.length} pour l'instant).`) : ''}${o.source ? ' Source : '+esc(o.source)+'.' : ''}</p>`;
+  const note = `<details class="ginfo"><summary title="Informations sur ce graphique" aria-label="Informations sur ce graphique">i</summary><p class="gnote">${o.def ? esc(o.def)+' · ' : ''}Période : ${nomMoisLong(P[0].ym)} → ${nomMoisLong(P[n-1].ym)}${P.some(p=>p.courant)?' (mois en cours en point creux, exclu des calculs)':''}.${regles ? (actif ? ' Signaux en orange : règle nommée au survol.' : ` Règles d'interprétation à partir de 6 mois complets (${vc.length} pour l'instant).`) : ''}${o.source ? ' Source : '+esc(o.source)+'.' : ''}</p></details>`;
   return `<div class="gemba"><div class="gh"><h3>${esc(o.titre)}</h3>${o.statique ? '' : seg}</div>${o.question ? `<p class="gq">${esc(o.question)}</p>` : ''}
-    <svg class="gsvg" viewBox="0 0 ${W} ${H}" data-y0="${gt}" data-y1="${H-gb}" role="img" aria-label="${esc(o.titre)}">${g}</svg>${leg}${note}</div>`;
+    <svg class="gsvg" viewBox="0 0 ${W} ${H}" data-y0="${gt}" data-y1="${H-gb}" role="img" aria-label="${esc(o.titre)}">${g}</svg><div class="legI">${leg}${note}</div></div>`;
 }
 document.addEventListener('click', e=>{ const b = e.target.closest && e.target.closest('[data-gmode]'); if(!b) return;
   e.stopPropagation(); const [id, m] = b.dataset.gmode.split('|'); GMODE[id] = m; try{ localStorage.setItem('budget.gmode', JSON.stringify(GMODE)); }catch(err){}
@@ -1850,6 +1854,47 @@ function selecteurCat(cls, sel, qui){
 // Mouvements des 7 derniers jours : ✓ pour valider le classement, ✏️ pour le modifier
 let RICH_VUE = 'tot', RICH_OUVERT = false;
 document.addEventListener('toggle', e=>{ if(e.target.classList && e.target.classList.contains('soldesD')) RICH_OUVERT = e.target.open; }, true);
+/* Projection de la richesse totale : chaque mois futur ajoute (revenus prévus − dépenses prévues hors épargne),
+   c'est-à-dire l'épargne du mois + l'excédent. Les montants prévisionnels suivent la base (fin des crédits et lignes datées
+   prises en compte : à partir de leur date de fin, le montant libéré devient de l'excédent) ; provisions et imprévus comptés
+   comme entièrement dépensés. L'épargne est un virement entre nos propres comptes : elle ne réduit pas la richesse. */
+const HORIZONS = [[3,'3 mois'],[6,'6 mois'],[12,'1 an'],[36,'3 ans'],[60,'5 ans'],[120,'10 ans'],[240,'20 ans']];
+let PROJ_H = (()=>{ try{ return Number(localStorage.getItem('budget.projh')) || 12; }catch(e){ return 12; } })();
+const gainMois = ym => { const B = budget();
+  return B.revenus.reduce((s,l)=>s+prevu(l, ym),0) - B.depenses.filter(l=>l.t!=='epargne').reduce((s,l)=>s+prevu(l, ym),0); };
+function graphProjection(M){
+  const cpts = M.accsTous.filter(a=>[...MOBILISABLE,'nonmob','enfants'].includes(roleDe(a)));
+  const hist = soldeHisto(M, cpts).filter(p=>!p.courant), cur = ymCourant();
+  const depart = hist.length ? hist[hist.length-1] : {ym: ymDecale(cur,-1), v: Math.round(cpts.reduce((s,a)=>s+M.balAt(a, finMoisYm(ymDecale(cur,-1))),0))};
+  const proj = [{ym: depart.ym, v: depart.v}]; let v = depart.v;
+  for(let k = 0; k < PROJ_H; k++){ const ym = ymDecale(cur, k); const g = gainMois(ym); v += g; proj.push({ym, v: Math.round(v), g: Math.round(g)}); }
+  const P = [...hist.slice(0,-1).map(p=>({...p, reel:1})), {...depart, reel:1}, ...proj.slice(1)], n = P.length, ir = hist.length ? hist.length-1 : 0;
+  const etroit = window.innerWidth < 600, f = etroit ? 1.8 : 1, W = 660, H = etroit ? 330 : 240, gl = 62*f, gr = 24*f, gt = 22*f, gb = 30*f;
+  const mn = Math.min(0, ...P.map(p=>p.v)), mx = Math.max(1, ...P.map(p=>p.v))*1.15;
+  const X = i => gl + (n===1 ? 0 : (W-gl-gr)*i/(n-1)), Y = y => gt + (H-gt-gb)*(1-(y-mn)/(mx-mn)), fs = 12*f;
+  const court = y => Math.abs(y)>=10000 ? (Math.round(y/100)/10).toString().replace('.',',')+' k' : new Intl.NumberFormat('fr-FR',{maximumFractionDigits:0}).format(y);
+  const pasY = (()=>{ const b = (mx/1.15-mn)/3 || 1, e = Math.pow(10, Math.floor(Math.log10(b))), r = b/e; return (r<=1?1:r<=2?2:r<=5?5:10)*e; })();
+  let g = `<rect x="${gl}" y="${gt}" width="${W-gl-gr}" height="${H-gt-gb}" fill="#141416"/>`;
+  for(let t = Math.ceil(mn/pasY)*pasY; t <= mx; t += pasY) g += `<line x1="${gl}" x2="${W-gr}" y1="${Y(t)}" y2="${Y(t)}" stroke="#3a3a3c" stroke-dasharray="4 6"/><text x="${gl-8}" y="${Y(t)+4*f}" font-size="${fs}" fill="#aeaeb2" text-anchor="end">${court(t)}</text>`;
+  g += `<line x1="${gl}" x2="${W-gr}" y1="${Y(0)}" y2="${Y(0)}" stroke="#8e8e93"/>`;
+  const pas = Math.max(1, Math.ceil(n/(etroit?5:8)));
+  P.forEach((p,i)=>{ if((i%pas===0 && n-1-i >= pas) || i===n-1) g += `<text x="${X(i)}" y="${H-8*f}" font-size="${fs}" fill="#aeaeb2" text-anchor="middle">${MOIS[Number(p.ym.slice(5,7))-1].replace('.','')} ${p.ym.slice(2,4)}</text>`; });
+  g += `<line x1="${X(ir)}" x2="${X(ir)}" y1="${gt}" y2="${H-gb}" stroke="#aeaeb2" stroke-dasharray="3 4"/><text x="${X(ir)+4}" y="${gt-6}" font-size="${11*f}" fill="#aeaeb2">${nomMoisLong(depart.ym).replace(/ \d+$/,'')} : dernier solde connu</text>`;
+  const lig = (a, b) => P.slice(a, b).map((p,k)=>(k?'L':'M')+X(a+k).toFixed(1)+' '+Y(p.v).toFixed(1)).join(' ');
+  if(ir>0) g += `<path d="${lig(0, ir+1)}" fill="none" stroke="${OI.bleu}" stroke-width="3" stroke-linejoin="round"/>`;
+  g += `<path d="${lig(ir, n)}" fill="none" stroke="${OI.bleu}" stroke-width="2.5" stroke-dasharray="7 6"/>`;
+  P.forEach((p,i)=>{ if(i<=ir) g += `<circle cx="${X(i)}" cy="${Y(p.v)}" r="${5*f}" fill="${OI.bleu}" stroke="#1c1c1e" stroke-width="2"/>`; });
+  [ir, n-1].forEach(i=>{ g += `<text x="${Math.min(W-gr-4, Math.max(gl+30, X(i)))}" y="${Y(P[i].v)-10*f}" font-size="${fs}" font-weight="700" fill="#f5f5f7" text-anchor="${i===n-1?'end':'middle'}">${court(P[i].v)}</text>`; });
+  P.forEach((p,i)=>{ g += `<circle class="hit" cx="${X(i)}" cy="${Y(p.v)}" r="${Math.max(6, Math.min(16, (W-gl-gr)/n/1.2))*f}" fill="transparent" data-c="${OI.bleu}" data-tip="${esc(nomMoisLong(p.ym)+' : '+eur(p.v)+(p.reel ? ' (solde réel)' : ' (projection'+(p.g!=null ? ', '+(p.g>=0?'+':'')+eur(p.g)+' sur le mois' : '')+')'))}"/>`; });
+  const fin = P[n-1].v, moy = (fin - depart.v)/PROJ_H;
+  return `<div class="gemba"><div class="gh"><h3>Projection de la richesse totale</h3><span class="gseg" role="group" aria-label="Horizon">${HORIZONS.map(([m,t])=>`<button type="button" data-projh="${m}" aria-pressed="${m===PROJ_H}">${t}</button>`).join('')}</span></div>
+    <p class="gq">Combien posséderons-nous si le prévisionnel est tenu ?</p>
+    <svg class="gsvg" viewBox="0 0 ${W} ${H}" data-y0="${gt}" data-y1="${H-gb}" role="img" aria-label="Projection de la richesse totale sur ${HORIZONS.find(h=>h[0]===PROJ_H)[1]}">${g}</svg>
+    <div class="legI"><div class="leg"><span><i style="background:${OI.bleu}"></i>Richesse réelle (fin de mois)</span><span><i class="tiret bleu"></i>Projection</span></div>
+    <details class="ginfo"><summary title="Informations sur ce graphique" aria-label="Informations sur ce graphique">i</summary><p class="gnote">Chaque mois ajoute les revenus prévus moins les dépenses prévues hors épargne (épargne + excédent), selon le prévisionnel de base : la fin des crédits et des lignes datées est prise en compte, le montant libéré devenant de l'excédent ; provisions et imprévus sont comptés comme entièrement dépensés. Hors intérêts, inflation et évolution des revenus. Moyenne : ${moy>=0?'+':''}${eur(moy)} par mois.</p></details></div></div>`;
+}
+document.addEventListener('click', e=>{ const b = e.target.closest && e.target.closest('[data-projh]'); if(!b) return;
+  e.stopPropagation(); PROJ_H = Number(b.dataset.projh); try{ localStorage.setItem('budget.projh', PROJ_H); }catch(err){} render(); }, true);
 function carteRichesse(M){
   const V = {tot:{t:'Richesse totale', roles:[...MOBILISABLE,'nonmob','enfants']}, cpt:{t:'Comptes & Livrets', roles:MOBILISABLE}, plac:{t:'Placements', roles:['nonmob']}, enf:{t:'Enfants', roles:['enfants']}};
   const v = V[RICH_VUE] || V.tot, det = M.detailTous.filter(x=>v.roles.includes(x.role)).sort((a,b)=>v.roles.indexOf(a.role)-v.roles.indexOf(b.role));
@@ -1864,7 +1909,8 @@ function carteRichesse(M){
         question:'Combien possédons-nous à la fin de chaque mois ?',
         def:'Somme des soldes des comptes « '+v.t+' » en fin de mois (mois en cours : solde à date)'+(RICH_VUE==='cpt'||RICH_VUE==='tot'?', débits différés CB déduits':'')+' ; un stock, sans règles d\'interprétation', source:sourceWallet()})}
       <details class="soldesD" ${RICH_OUVERT?'open':''}><summary><span>Comptes (${det.length})</span><b class="num">${eur(total)}</b></summary><div class="soldesR num">${soldesOrdonnes(M, det).map(x=>`<div><span>${esc(x.nom)}${x.manuel?' <small title="solde réel saisi">✎</small>':''} <small>· ${esc((ROLES[x.role]||x.role).replace(/ \(.*\)/,''))}</small></span><span>${montantSolde(x)}</span></div>`).join('') || vide('Aucun compte.')}
-        <div class="totR"><span>Total</span><b>${eur(total)}</b></div></div></details></section>`;
+        <div class="totR"><span>Total</span><b>${eur(total)}</b></div></div></details>
+      <div class="projR">${graphProjection(M)}</div></section>`;
 }
 // Liste des soldes : le compte qui règle les CB juste au-dessus des cartes, avec entre parenthèses son solde une fois les CB déduites
 function soldesOrdonnes(M, det){
@@ -1932,8 +1978,8 @@ function carteTendance(M){
     ${enCours ? `<line x1="${X(jA)}" x2="${X(jA)}" y1="${pt}" y2="${H-pb}" stroke="#aeaeb2" stroke-dasharray="3 4"/><text x="${X(jA)}" y="${pt-4}" font-size="${11*f}" fill="#aeaeb2" text-anchor="middle">Aujourd'hui</text>` : ''}
     ${cx!==null ? `<g transform="translate(${X(cx).toFixed(1)} ${yb})"><path d="M0 -15 L14 9 H-14 Z" fill="${OI.jaune}"/><rect x="-1.8" y="-7" width="3.6" height="9" rx="1.5" fill="#1c1c1e"/><circle cx="0" cy="5.5" r="2" fill="#1c1c1e"/><title>Budget dépassé${cx>jA?' (projection)':''} vers le ${Math.ceil(cx)}</title></g>` : ''}
     ${hits}</svg>
-    <div class="leg"><span><i style="background:${OI.bleu}"></i>Dépensé (cumul du mois)</span>${enCours?`<span><i class="tiret bleu"></i>Projection au rythme actuel</span>`:''}<span><i class="tiret blanc"></i>Budget du mois</span></div>
-    <p class="gnote">Cumul quotidien des dépenses classées dans « ${esc(x.p.nom)} » ; projection = moyenne quotidienne × jours restants. Graphique opérationnel du mois (hors standard mensuel). Source : ${esc(sourceWallet())}.</p>`;
+    <div class="legI"><div class="leg"><span><i style="background:${OI.bleu}"></i>Dépensé (cumul du mois)</span>${enCours?`<span><i class="tiret bleu"></i>Projection au rythme actuel</span>`:''}<span><i class="tiret blanc"></i>Budget du mois</span></div>
+    <details class="ginfo"><summary title="Informations sur ce graphique" aria-label="Informations sur ce graphique">i</summary><p class="gnote">Cumul quotidien des dépenses classées dans « ${esc(x.p.nom)} » ; projection = moyenne quotidienne × jours restants. Graphique opérationnel du mois (hors standard mensuel). Source : ${esc(sourceWallet())}.</p></details></div>`;
   const dep = x.ops.filter(o=>x.idsEnv.has(o.cat));
   return `<section class="card tend"><h2>Provision · ${esc(x.p.emo+' '+x.p.nom)} <span class="sub num" style="margin-left:auto">${eur(c)} / ${eur(x.budget)}</span></h2>
     <div class="segR" role="tablist"><button role="tab" aria-selected="${TEND_VUE!=='dep'}" data-tendvue="t">Tendance</button><button role="tab" aria-selected="${TEND_VUE==='dep'}" data-tendvue="dep">Dépenses (${dep.length})</button></div>
@@ -2306,7 +2352,7 @@ tr.sl td{color:#d1d1d6;font-size:14px}tr.tt td{font-weight:700;border-top:2px so
 .leg i.creux{background:#1c1c1e;border:2px solid #56B4E9}.leg i.tiret{width:14px;height:0;border-radius:0;border-top:2px dashed #d1d1d6;vertical-align:3px}
 .pv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:center;border-top:1px solid #2c2c2e;padding:10px 0}.pv:first-of-type{border-top:0}.pg svg{width:100%;height:auto}
 .k{font-size:12px;color:#aeaeb2}.k b{display:block;font-size:20px;color:#f5f5f7}.pb{height:6px;background:#2c2c2e;border-radius:3px;margin:6px 0}.pb i{display:block;height:100%;border-radius:3px}.r{font-size:13px}
-.gemba h3{font-size:14px}.gq{color:#d1d1d6;font-size:13px;margin:4px 0}.gnote{color:#aeaeb2;font-size:11.5px}svg{width:100%;height:auto;display:block}
+.legI{display:flex;flex-wrap:wrap;gap:6px 10px}.legI>.leg{flex:1}.ginfo summary{list-style:none;width:22px;height:22px;border-radius:50%;border:1.5px solid #8e8e93;color:#d1d1d6;font:italic 700 13px/19px Georgia,serif;text-align:center}.ginfo summary::-webkit-details-marker{display:none}.ginfo[open]{flex-basis:100%}.gemba h3{font-size:14px}.gq{color:#d1d1d6;font-size:13px;margin:4px 0}.gnote{color:#aeaeb2;font-size:11.5px}svg{width:100%;height:auto;display:block}
 details{border-top:1px solid #2c2c2e}summary{display:flex;justify-content:space-between;gap:8px;padding:10px 0;cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}summary span:before{content:'▸ ';color:#8e8e93}details[open] summary span:before{content:'▾ '}
 .op{display:grid;grid-template-columns:44px 1fr auto;gap:8px;padding:6px 0 6px 14px;font-size:13px;border-top:1px solid #1f1f22}.op span:first-child{color:#8e8e93}.op b{font-variant-numeric:tabular-nums}
 .fe{font-size:13px}.fe section{background:none;padding:0;margin:14px 0 0;border-top:1px solid #3a3a3c;padding-top:10px}.fe h2{margin:0 0 8px}.fe h2 .sub{font-size:12px;color:#aeaeb2;font-weight:400;margin-left:6px}
