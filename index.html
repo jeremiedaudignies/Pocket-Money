@@ -1059,6 +1059,7 @@ div.env.card{cursor:pointer;text-align:left}
 .ecoG{justify-content:start !important;align-self:stretch}.ecoLib{text-align:left !important}
 .ecoR{display:grid !important;grid-auto-flow:column;grid-auto-columns:195px;gap:6px !important}.ecoR .ecoP{justify-content:space-between;width:100%;box-sizing:border-box;white-space:nowrap}.ecoR:has(.ecoAl){display:flex !important}
 .ecoC{text-align:left !important;align-self:stretch}
+.provs .env .miniC.miniG{height:auto !important;width:100%;margin-top:4px !important}
 </style>
 </head>
 <body>
@@ -1133,7 +1134,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '2.86';
+const VERSION = '2.87';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -2220,15 +2221,23 @@ function carteTendance(M){
 // Petit graphique 12 mois dans la largeur d'une carte (même style que Richesse), valeur au clic sur un point
 function miniCourbe(pts, nom, c){
   const n = pts.length; if(!n) return '';
-  const W = 300, H = 70, pt = 8, pb = 8, mx = Math.max(1, ...pts.map(p=>Math.max(p.v, p.prevu||0)))*1.1;
-  const X = i => n===1 ? W/2 : 10 + (W-20)*i/(n-1), Y = v => pt + (H-pt-pb)*(1-Math.max(0,v)/mx);
-  const lc = pts.filter(p=>!p.courant), d = lc.map((p,i)=>(i?'L':'M')+X(pts.indexOf(p)).toFixed(1)+' '+Y(p.v).toFixed(1)).join(' ');
-  return `<svg class="miniC" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(nom)} par mois depuis ${nomMoisLong(pts[0].ym)}">
-    ${pts.some(p=>p.prevu) ? `<path d="${pts.map((p,i)=>`M${Math.max(0,X(i)-(n>1?(W-20)/(n-1)/2:20))} ${Y(p.prevu||0)} H${Math.min(W,X(i)+(n>1?(W-20)/(n-1)/2:20))}`).join(' ')}" stroke="#f5f5f7" stroke-width="1.6" stroke-dasharray="2 4" fill="none"/>` : ''}
-    <line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" stroke="#636366"/>
-    ${lc.length>1 ? `<path d="${d}" fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round"/>` : ''}
-    ${pts.map((p,i)=>p.courant ? `<circle cx="${X(i)}" cy="${Y(p.v)}" r="4.5" fill="#1c1c1e" stroke="${c}" stroke-width="2"/>` : `<circle cx="${X(i)}" cy="${Y(p.v)}" r="4" fill="${c}"/>`).join('')}
-    ${pts.map((p,i)=>`<circle class="hit" cx="${X(i)}" cy="${Y(p.v)}" r="13" fill="transparent" data-c="${c}" data-tip="${esc(nom+' — '+nomMoisLong(p.ym)+' : '+eur(p.v)+(p.prevu?' (prévu '+eur(p.prevu)+')':'')+(p.courant?' · en cours':''))}"/>`).join('')}</svg>`;
+  const W = 300, H = 124, gl = 44, gr = 10, gt = 20, gb = 22, fs = 13.5;
+  const vals = [...pts.map(p=>p.v), ...pts.map(p=>p.prevu||0)], mn = Math.min(0, ...vals), mx = Math.max(1, ...vals)*1.15;
+  const X = i => gl + 14 + (n===1 ? (W-gl-gr-28)/2 : (W-gl-gr-28)*i/(n-1)), Y = v => gt + (H-gt-gb)*(1-(v-mn)/(mx-mn));
+  const court = v => Math.abs(v)>=10000 ? (Math.round(v/100)/10).toString().replace('.',',')+' k' : new Intl.NumberFormat('fr-FR',{maximumFractionDigits:0}).format(v);
+  let g = `<rect x="${gl}" y="${gt}" width="${W-gl-gr}" height="${H-gt-gb}" fill="#141416"/>`;
+  const haut = Math.max(...vals.map(Math.abs), 1);
+  [0, haut].forEach(t=>{ g += `<line x1="${gl}" x2="${W-gr}" y1="${Y(t)}" y2="${Y(t)}" stroke="${t?'#3a3a3c':'#8e8e93'}" ${t?'stroke-dasharray="4 5"':''}/><text x="${gl-6}" y="${Y(t)+4}" font-size="${fs}" fill="#aeaeb2" text-anchor="end">${court(t)}</text>`; });
+  if(mn<0) g += `<text x="${gl-6}" y="${Y(mn)+4}" font-size="${fs}" fill="#aeaeb2" text-anchor="end">${court(mn)}</text>`;
+  if(pts.some(p=>p.prevu)) g += `<path d="${pts.map((p,i)=>`M${Math.max(gl, X(i)-(n>1?(W-gl-gr-28)/(n-1)/2:24))} ${Y(p.prevu||0)} H${Math.min(W-gr, X(i)+(n>1?(W-gl-gr-28)/(n-1)/2:24))}`).join(' ')}" stroke="#f5f5f7" stroke-width="1.6" stroke-dasharray="2 4" fill="none"/>`;
+  const lc = pts.filter(p=>!p.courant);
+  if(lc.length>1) g += `<path d="${lc.map((p,i)=>(i?'L':'M')+X(pts.indexOf(p)).toFixed(1)+' '+Y(p.v).toFixed(1)).join(' ')}" fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round"/>`;
+  if(n>1 && pts[n-1].courant) g += `<path d="M${X(n-2)} ${Y(pts[n-2].v)} L${X(n-1)} ${Y(pts[n-1].v)}" fill="none" stroke="${c}" stroke-width="2" stroke-dasharray="4 4"/>`;
+  pts.forEach((p,i)=>{ g += p.courant ? `<circle cx="${X(i)}" cy="${Y(p.v)}" r="4.5" fill="#1c1c1e" stroke="${c}" stroke-width="2"/>` : `<circle cx="${X(i)}" cy="${Y(p.v)}" r="4" fill="${c}"/>`; });
+  [0, n-1].filter((i,k,a)=>a.indexOf(i)===k).forEach(i=>{ g += `<text x="${X(i)}" y="${Y(pts[i].v)-8}" font-size="${fs}" font-weight="700" fill="#f5f5f7" text-anchor="${i===n-1 && n>1 ? 'end' : 'middle'}">${court(pts[i].v)}</text>`;
+    g += `<text x="${X(i)}" y="${H-5}" font-size="${fs}" fill="#aeaeb2" text-anchor="${i===n-1 && n>1 ? 'end' : 'middle'}">${MOIS[Number(pts[i].ym.slice(5,7))-1].replace('.','')} ${pts[i].ym.slice(2,4)}</text>`; });
+  pts.forEach((p,i)=>{ g += `<circle class="hit" cx="${X(i)}" cy="${Y(p.v)}" r="12" fill="transparent" data-c="${c}" data-tip="${esc(nom+' — '+nomMoisLong(p.ym)+' : '+eur(p.v)+(p.prevu?' (prévu '+eur(p.prevu)+')':'')+(p.courant?' · en cours':''))}"/>`; });
+  return `<svg class="miniC miniG" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(nom)} par mois depuis ${nomMoisLong(pts[0].ym)}">${g}</svg>`;
 }
 // Transferts internes comptabilisés (imprévus → provision en dépassement) : réallocation du prévisionnel du mois
 const transfertsVers = (x, M) => Object.values(CFG.transferts||{}).filter(t=>t && t.ym===YM_BUDGET && x.env.some(c=>c.id===t.vers)).reduce((s,t)=>s+(Number(t.m)||0),0);
@@ -2957,8 +2966,7 @@ function dessinerFeuille(){
     const o = M.mvts.find(x=>x.id===FEUILLE.arg); if(!o){ fermerFeuille(); return; }
     if(o.cat && !FEUILLE.vu && estAdmin()){ FEUILLE.vu = 1; EDITION.add(o.id); }
     $('sheetTitle').textContent = !estAdmin() ? 'Détail du mouvement' : o.cat ? 'Modifier le classement' : 'Classer le mouvement';
-    $('sheetBody').innerHTML = `<section class="card">${ligneOp(M, o, !o.cat)}</section>
-      ${o.cat && estAdmin() ? `<div class="acts" style="margin-top:10px"><button class="pri" data-valide-ferme="${esc(o.id)}">✓ Valider et fermer</button></div>` : ''}`;
+    $('sheetBody').innerHTML = `<section class="card">${ligneOp(M, o, !o.cat)}</section>`;
     $('sheetBody').querySelectorAll('.infos').forEach(x=>x.hidden = false);
   } else if(FEUILLE.type==='cat'){
     const c = M.catById[FEUILLE.arg]; if(!c){ fermerFeuille(); return; }
@@ -3248,7 +3256,9 @@ $('sheetBody').addEventListener('click', e=>{
   if(!estAdmin() && (e.target.closest('[data-edit]') || e.target.classList.contains('edSave'))) return;
   const ed = e.target.closest('[data-edit]'); if(ed){ EDITION.add(ed.dataset.edit); redessinerListes(); return; }
   if(e.target.classList.contains('edCancel')){ EDITION.delete(e.target.closest('.op').dataset.id); redessinerListes(); return; }
-  if(e.target.classList.contains('edSave')) enregistrerEdition(e.target.closest('.op'));
+  if(e.target.classList.contains('edSave')){ const op = e.target.closest('.op'), id = op && op.dataset.id, dansFeuille = FEUILLE && FEUILLE.type==='op' && FEUILLE.arg===id && !$('sheetBg').hidden;
+    enregistrerEdition(op);
+    if(dansFeuille && estAdmin()){ const o = (DERNIER_M||modele()).mvts.find(x=>x.id===id); if(o && o.cat){ majOp('valide', id, 1); enregistrer(); fermerFeuille(); render(); } } }
 });
 $('sheetBody').addEventListener('click', e=>{ const vf = e.target.dataset?.valideFerme; if(vf && estAdmin()){ majOp('valide', vf, 1); enregistrer(); fermerFeuille(); render(); return; } });
 $('sheetBody').addEventListener('click', e=>{ if(e.target.id==='plusOps'){ LIMITE += 200; dessinerListe(); } });
