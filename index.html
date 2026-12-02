@@ -1142,6 +1142,12 @@ div.env.card{cursor:pointer;text-align:left}
 }
 
 /* v3.06 — PC : colonne Balance resserrée (moins d'espace entre intitulés et montants), plus de largeur pour les cartes de droite */
+@media (min-width:700px){
+ html body .provs .env .cmt:not([open]){top:7px !important;right:72px !important}
+ html body .provs .env .cmt:not([open]) summary{font-size:0 !important;display:flex;align-items:center;gap:3px;height:26px}
+ html body .provs .env .cmt:not([open]) summary::before{content:'💬';font-size:14px}
+ html body .provs .env:has(> .cmt) .eh .pact{margin-left:30px}
+}
 @media (min-width:1050px){ html body .grid.two:has(>.overview){grid-template-columns:minmax(440px,500px) minmax(0,1fr) minmax(0,1fr) !important} html body .provs .env.card{flex:1 0 calc((100% - 60px)/6) !important;min-width:185px !important} }
 </style>
 </head>
@@ -1219,7 +1225,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '3.06';
+const VERSION = '3.07';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
