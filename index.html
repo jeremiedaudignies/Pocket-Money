@@ -1169,6 +1169,10 @@ div.env.card{cursor:pointer;text-align:left}
 .cptBar .cptActs{margin:0 0 4px}
 @media (max-width:1049px){ html body .tabbar [role="tab"]{white-space:normal !important;text-align:center !important;line-height:1.15 !important;font-size:11px !important;min-width:0 !important;flex:1 1 0 !important} html body .tabbar [role="tab"] .nav-long{white-space:normal !important;display:block !important} }
 @media (max-width:1049px){ .fltr.fl1{grid-template-columns:repeat(2,minmax(0,1fr))} .fltr.fl1 .q{grid-column:1 / -1} .cptBar .fltr.cptF{grid-template-columns:repeat(2,minmax(0,1fr))} .cptBar .fltr.cptF .q{grid-column:1 / -1} }
+
+/* v3.10 — listes de mouvements (KPI, pastilles, détails) : même hauteur de ligne que les transactions */
+html body :is(.envDet,.mvtsL,.tendList,#sheetBody) .op:not(:has(.act)){padding:5px 0 !important;gap:2px 10px !important;font-size:13px}
+html body :is(.envDet,.mvtsL,.tendList,#sheetBody) .op:not(:has(.act)) .ibtn{min-height:30px !important;min-width:30px !important;padding:1px 5px !important}
 </style>
 </head>
 <body>
@@ -1245,7 +1249,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '3.09';
+const VERSION = '3.10';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -2497,7 +2501,8 @@ function carteComptes(M){
     ${(()=>{ const nb = M.aClasser.length, lim = new Date(Date.now()-7*864e5).toISOString().slice(0,10), nonVal = M.mvts.filter(o=>o.r[1]>=lim && o.cat && o.cat!==DOUBLON && !(CFG.valide||{})[o.id]).length;
       const o = (v,t,cur) => `<option value="${v}" ${cur===v?'selected':''}>${t}</option>`;
       const moisDispo = [...new Set(M.mvts.map(x=>x.r[1].slice(0,7)))].sort().reverse(), nomMois = k => MOIS_LONG[Number(k.slice(5,7))-1] + ' ' + k.slice(0,4);
-      const optCat = optionsCategories(CPTF.cat).replace('<option value="">Choisir une catégorie…</option>', '<option value="">Toutes</option>');
+      const optCat = `<option value="">Toutes</option><optgroup label="Provisions">${[...CFG.poches].sort((a,b)=>triFR(a.nom||'', b.nom||'')).map(p=>o('p:'+esc(p.id), esc(p.emo+' '+p.nom), CPTF.cat)).join('')}</optgroup>`
+        + `<optgroup label="Groupes">${[...new Set([...groupesDe('revenus'), ...groupesDe('depenses')])].sort(triFR).map(g=>o('g:'+esc(g), esc(g), CPTF.cat)).join('')}</optgroup>`;
       return `<div class="cptBar">${nb ? `<button class="more ${CPTF.statut==='non'?'on':''}" data-cptnc="1" aria-pressed="${CPTF.statut==='non'}"><b class="neg">${nb} à classer</b>${CPTF.statut==='non'?' ✕':''}</button>` : '<span class="hint">Tout est classé ✓</span>'}
         <div class="fltr cptF">
           <label class="q">Recherche (libellé, compte, montant)<input type="search" id="cfQ" value="${esc(CPTF.q)}" placeholder="ex. Leclerc, Vinted, 13,60…"></label>
@@ -2509,7 +2514,7 @@ function carteComptes(M){
           <label>Au<input type="date" id="cfAu" value="${esc(CPTF.au)}"></label>
           <label>Trier par<select id="cfTri">${o('date-desc','Date : plus récent',CPTF.tri)}${o('date-asc','Date : plus ancien',CPTF.tri)}${o('montant-asc','Montant croissant',CPTF.tri)}${o('montant-desc','Montant décroissant',CPTF.tri)}</select></label>
         </div>
-        <div class="acts cptActs"><button class="more" data-open="todo">Rechercher et classer ▸</button>${nonVal && estAdmin() ? `<button class="more" data-valtout="1">Tout valider ✓ (${nonVal})</button>` : ''}</div></div>`; })()}
+        ${nonVal && estAdmin() ? `<div class="acts cptActs"><button class="more" data-valtout="1">Tout valider ✓ (${nonVal})</button></div>` : ''}</div>`; })()}
     <div id="cptList">${listeCpt(M, choisi)}</div></section>` : ''}`;
 }
 let CPT_ACTIF = '', COUL_CPT = {};
@@ -2520,7 +2525,8 @@ function listeCpt(M, id){
   let recs = Object.entries(CACHE.records).filter(([,r])=>!id || r[0]===id).sort((x,y)=>y[1][1].localeCompare(x[1][1]));
   if(CPTF.statut==='non'){ const nc = new Set(M.aClasser.map(o=>o.id)); recs = recs.filter(([rid])=>nc.has(rid)); }
   if(CPTF.statut==='oui') recs = recs.filter(([rid])=>suivis.get(rid)?.cat);
-  if(CPTF.cat) recs = recs.filter(([rid])=>suivis.get(rid)?.cat===CPTF.cat);
+  if(CPTF.cat){ const gpDe = id => { const c = M.catById[id]; return c && c.l ? cleGP(c.type==='rev' ? 'revenus' : 'depenses', c.l) : ''; };
+    recs = recs.filter(([rid])=>{ const c = suivis.get(rid)?.cat; return c && gpDe(c)===CPTF.cat; }); }
   if(CPTF.qui==='_aucun') recs = recs.filter(([rid])=>!suivis.get(rid)?.qui);
   else if(CPTF.qui) recs = recs.filter(([rid])=>suivis.get(rid)?.qui===CPTF.qui);
   if(CPTF.mois==='3m') recs = recs.filter(([,r])=>r[1]>=M.debut3); else if(CPTF.mois) recs = recs.filter(([,r])=>r[1].slice(0,7)===CPTF.mois);
