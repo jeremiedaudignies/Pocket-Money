@@ -1114,7 +1114,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '2.80';
+const VERSION = '2.81';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -3456,7 +3456,7 @@ async function envoyerFoyer(forcer){
 function appliquerFoyer(o, sansUnion){
   if((o.s||0) > SCHEMA){ etatFoyer('Le foyer a été enregistré par une version plus récente de l\'application : recharge la page pour la mettre à jour.'); return; }
   appliquerDonnees(fusionner(o.d, DIRTY, sansUnion), o.u);
-  if(FUS_AJOUTS.length){ DIRTY.poches = [...FUS_AJOUTS]; garderDirty(); planifierEnvoi(); }
+  if(FUS_AJOUTS.length && !LECTURE_SEULE){ DIRTY.poches = [...FUS_AJOUTS]; garderDirty(); planifierEnvoi(); }
   etatFoyer('Synchronisé : réglages du foyer reçus à ' + heure() + '.');
 }
 function planifierEnvoi(){
@@ -3472,6 +3472,9 @@ async function tirerFoyer(){
   try{
     if(!await prepFoyer()) return;
     SYNC_EN_COURS = true; let o; try{ o = await lireFoyer(); } finally{ SYNC_EN_COURS = false; }
+    // iPhone (consultation seule) : n'envoie jamais rien, donc reprend toujours l'état du foyer tel quel
+    // (sans fusion ni « union » des éléments locaux, qui faisaient réapparaître des éléments supprimés sur le PC)
+    if(LECTURE_SEULE){ if(!o) return; DIRTY = {}; garderDirty(); return appliquerFoyer(o, true); }
     if(!o || Object.keys(DIRTY).length || (o.u||0) < (CFG.majFoyer||0)) return envoyerFoyer();
     if((o.u||0) > (CFG.majFoyer||0)) return appliquerFoyer(o);
     etatFoyer('Synchronisé (vérifié à ' + heure() + ').');
