@@ -991,7 +991,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '2.60';
+const VERSION = '2.61';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -2784,6 +2784,7 @@ $('sheetBody').addEventListener('change', e=>{ const t = e.target; if(t.dataset.
   else if(l.poche===p.id){ delete l.poche; if(!l.g || sansAccent(l.g).trim()===sansAccent(p.nom).trim()) l.g = 'Autres'; if(l.t==='env') l.t = 'fixe'; }
   l.maj = Date.now(); enregistrer(); render(); dessinerFeuille(); });
 $('sheetBody').addEventListener('change', e=>{ const t = e.target; if(t.dataset.pk===undefined || !estAdmin()) return;
+  if(t.type==='date' && t.value && !/^(19|20|21)\d\d-\d\d-\d\d$/.test(t.value)) return;
   const p = CFG.poches[+t.dataset.pk]; p[t.dataset.f] = ['initial','objectif'].includes(t.dataset.f) ? (t.value===''?'':Number(t.value)||0) : t.value; enregistrer(); render(); });
 $('sheetBody').addEventListener('click', e=>{ const t = e.target.closest('button'); if(!t || !estAdmin()) return;
   if(t.dataset.pdel!==undefined){ const i = +t.dataset.pdel, p = CFG.poches[i]; if(!p) return;
@@ -2856,10 +2857,14 @@ $('view').addEventListener('change', e=>{
     else { n.t = t.value; delete n.f; delete n.mois; n.g = 'Autres'; }
     budget()[kk].push(n); CAT_EDIT = kk+'|'+n.id; if(FIGE) FIGE = FIGE.map(x=>x===ancien ? CAT_EDIT : x);
     enregistrer(); renderGardeFocus(); return; }
+  // Date de fin : pendant la saisie au clavier, le navigateur signale des dates partielles (année « 0002 »…) ;
+  // on n'enregistre qu'une date complète et on ne redessine qu'à la sortie du champ, pour ne pas couper la saisie
+  if(t.dataset.f==='fin'){ if(t.value && !/^(19|20|21)\d\d-\d\d-\d\d$/.test(t.value)) return; l.fin = t.value; l.maj = Date.now(); enregistrer(); majTotauxCats(); t.dataset.modifie = '1'; return; }
   l[t.dataset.f] = t.dataset.f==='m' ? (t.value==='' ? 0 : Number(t.value)) : t.value;
   enregistrer(); majTotauxCats();
-  if(['t','f','fin','sg','mois','part'].includes(t.dataset.f)) renderGardeFocus();
+  if(['t','f','sg','mois','part'].includes(t.dataset.f)) renderGardeFocus();
 });
+$('view').addEventListener('focusout', e=>{ const t = e.target; if(t.dataset && t.dataset.f==='fin' && t.dataset.modifie){ delete t.dataset.modifie; setTimeout(()=>renderGardeFocus(), 0); } });
 // Catégorisation (feuille du bas)
 $('sheetBody').addEventListener('click', e=>{
   if(!e.target.classList.contains('okCat') || !estAdmin()) return;
