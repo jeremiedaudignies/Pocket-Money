@@ -1137,7 +1137,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '2.88';
+const VERSION = '2.89';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -1688,7 +1688,16 @@ function modele(){
   const totCartes = cartes.reduce((s,a)=>s+soldeActuel(a),0), debitsPayeur = (parCompte[payeurCB]||[]).filter(r=>r[1]>=debMoisCourant && r[2]<0);
   const proche = (x, y) => Math.abs(x - y) <= Math.max(1, Math.abs(y)*0.005);
   const datePrelev = a => { const b = soldeActuel(a); if(b >= 0) return null; const r = debitsPayeur.find(r=>proche(-r[2], -b)) || debitsPayeur.find(r=>proche(-r[2], -totCartes)); return r ? r[1] : null; };
-  const soldeCourant = a => { if(roleDe(a)!=='carte') return soldeActuel(a); const d = datePrelev(a); return d ? (parCompte[a.id]||[]).filter(r=>r[1]>d).reduce((s,r)=>s+r[2],0) : soldeActuel(a); };
+  // Carte avec « solde réel » saisi : chaque prélèvement mensuel postérieur (« Paiements CB Visa X1234 » sur le compte payeur)
+  // remet la carte à zéro de ce montant (Wallet ne le fait pas) ; attribué à la carte dont le nom contient les 4 chiffres, sinon à la plus proche
+  const PAIE_CB = /paiements?\s+(de\s+)?cb\b|paiement\s+carte|factures?\s+cartes?/i;
+  const paiementsCB = (parCompte[payeurCB]||[]).filter(r=>r[2]<0 && PAIE_CB.test((r[5]||'')+' '+(r[6]||'')));
+  const regleManuel = {}; { const manuels = cartes.filter(a=>soldeManuel(a));
+    paiementsCB.forEach(r=>{ const lib = (r[5]||'')+' '+(r[6]||''), dig = (lib.match(/x\s*(\d{4})/i)||[])[1];
+      const cand = manuels.filter(a=>r[1] > soldeManuel(a).date); if(!cand.length) return;
+      const cible = (dig && cand.find(a=>a.name.includes(dig))) || cand.slice().sort((x,y)=>Math.abs(soldeActuel(x)+(regleManuel[x.id]||0)-r[2]) - Math.abs(soldeActuel(y)+(regleManuel[y.id]||0)-r[2]))[0];
+      regleManuel[cible.id] = (regleManuel[cible.id]||0) - r[2]; }); }
+  const soldeCourant = a => { if(roleDe(a)!=='carte') return soldeActuel(a); if(soldeManuel(a)) return soldeActuel(a) + (regleManuel[a.id]||0); const d = datePrelev(a); return d ? (parCompte[a.id]||[]).filter(r=>r[1]>d).reduce((s,r)=>s+r[2],0) : soldeActuel(a); };
   const encoursCB = cartes.reduce((s,a)=>s+soldeCourant(a),0);
   const debut = k => iso(y, m-k, 1), fin = k => k ? iso(y, m-k+1, 0) : today;
   const A = debut(MOIS_SEL), B = fin(MOIS_SEL);
