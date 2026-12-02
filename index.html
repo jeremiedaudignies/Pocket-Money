@@ -949,7 +949,12 @@ body.moisProvs .top{display:none !important}
 .provMois .month{display:grid !important;grid-template-columns:32px minmax(0,1fr) 32px !important;gap:6px 0 !important;width:100% !important;padding:6px !important;border-radius:12px;margin:0 !important}
 .provMois .month #mNow,.provMois .month #mRapport{grid-column:1/-1;border:0 !important;border-top:1px solid var(--line) !important;border-radius:0 !important;padding:6px 4px 2px !important;min-height:0 !important;font-size:12px !important;white-space:normal;text-align:center}
 .provMois .month button{min-height:30px}
-.grid.two>.overview{order:-2}.grid.two>.tend{order:-1}.grid.two>.rich{order:0}.grid.two>.provs{order:-3}
+.grid.two:has(>.overview){display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr)) !important;grid-template-areas:"bal kpi kpi" "bal tend rich";grid-template-rows:auto 1fr;align-items:start}
+.grid.two>.overview{grid-area:bal}.grid.two>.provs{grid-area:kpi;min-width:0}.grid.two>.tend{grid-area:tend}.grid.two>.rich{grid-area:rich}
+.grid.two:has(>.overview):not(:has(>.tend)){grid-template-areas:"bal kpi kpi" "bal rich rich"}
+.tabbar #monthBar{display:grid !important;grid-template-columns:30px minmax(0,1fr) 30px !important;gap:4px 0 !important;width:auto !important;padding:6px !important;margin:10px 0 6px !important;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.tabbar #monthBar span{font-size:13px}.tabbar #monthBar #mNow,.tabbar #monthBar #mRapport{grid-column:1/-1;border:0 !important;border-top:1px solid var(--line) !important;border-radius:0 !important;padding:6px 4px 2px !important;min-height:0 !important;font-size:12px !important;white-space:normal;text-align:center}
+.tabbar #monthBar button{min-height:28px}
 .provs .env.card{padding:9px 12px !important;gap:0 !important}
 .provs .env .eh{margin-bottom:2px !important}.provs .env .eh .e{width:20px !important;height:20px !important;font-size:12px !important}.provs .env .eh .n{font-size:13px !important}
 .provs .env .kpiM{margin:0 !important}.provs .env .kpiM b{font-size:18px !important;line-height:1.15}.provs .env .kpiM span{font-size:11px !important}
@@ -1039,7 +1044,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '2.70';
+const VERSION = '2.71';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -1760,7 +1765,7 @@ function carteBalance(M, restePrevu, reste){
     <div class="legI"><div></div><details class="ginfo"><summary title="Informations sur ce graphique" aria-label="Informations sur ce graphique">i</summary><p class="gnote">Colonnes : répartition des revenus du mois entre les parts de dépenses et le reste à vivre (trait pointillé : revenus du mois). Camemberts : montants prévus du mois. Clic sur une catégorie du troisième camembert : détail de ses sous-catégories. Source : prévisionnel et ${esc(sourceWallet())}.</p></details></div>${blocNote('bal')}`;
 }
 function colonnesBalance(revP, dP, revR, dR, futur){
-  const som = a => a.reduce((s,v)=>s+v,0), tot = Math.max(revP, revR, som(dP), som(dR), 1), W = 220, H = 300, b = 40, h = H - b - 10, l = 62;
+  const som = a => a.reduce((s,v)=>s+v,0), tot = Math.max(revP, revR, som(dP), som(dR), 1), W = 220, H = Math.max(200, GH_EXTRA.balH || 300), b = 40, h = H - b - 10, l = 62;
   const col = (x, rev, deps, lib) => { let y = H - b, g = ''; const reste = rev - som(deps);
     [...deps, Math.max(0, reste)].forEach((v,i)=>{ if(v<=0) return; const hh = h*v/tot; y -= hh;
       g += `<rect x="${x}" y="${y}" width="${l}" height="${hh}" fill="${PARTS_RAV[i][1]}" data-tip="${esc(lib+' — '+PARTS_RAV[i][0]+' : '+eur(v))}"/>`
@@ -2124,11 +2129,13 @@ let GH_EXTRA = {}, AJUST_EN_COURS = false;
 function ajusterHauteurs(){
   if(AJUST_EN_COURS) return;
   const bal = document.querySelector('.grid.two>.overview'), cartes = [...document.querySelectorAll('.grid.two>.tend, .grid.two>.rich')];
-  const memeLigne = c => bal && Math.abs(c.getBoundingClientRect().top - bal.getBoundingClientRect().top) < 4;
+  const memeLigne = c => bal && c.getBoundingClientRect().left > bal.getBoundingClientRect().right - 4 && c.getBoundingClientRect().top < bal.getBoundingClientRect().bottom;
   const avant = JSON.stringify(GH_EXTRA);
+  { const t = document.querySelector('.overview .balT'), v = document.querySelector('.overview .balV');
+    if(t && v && v.getBoundingClientRect().width) GH_EXTRA.balH = Math.round(t.offsetHeight * 220 / v.getBoundingClientRect().width); }
   cartes.forEach(c=>{ const ids = c.classList.contains('tend') ? ['tend'] : ['rich-'+RICH_VUE, 'proj'];
     if(!memeLigne(c) || window.innerWidth < 1050){ ids.forEach(k=>delete GH_EXTRA[k]); c.classList.remove('hFix'); return; }
-    c.classList.add('hFix'); c.style.height = bal.offsetHeight + 'px';
+    c.classList.add('hFix'); c.style.height = Math.max(240, Math.round(bal.getBoundingClientRect().bottom - c.getBoundingClientRect().top)) + 'px';
     const svgs = ids.map(k=>c.querySelector(k==='tend' ? 'svg.tendance' : k==='proj' ? '.projR svg' : '.gemba svg')).filter(Boolean); if(!svgs.length) return;
     // espace libre = hauteur de la carte − hauteur occupée par le contenu
     const css = getComputedStyle(c), occupe = [...c.children].reduce((s,e)=>s + e.getBoundingClientRect().height + parseFloat(getComputedStyle(e).marginTop||0) + parseFloat(getComputedStyle(e).marginBottom||0), 0) + parseFloat(css.paddingTop) + parseFloat(css.paddingBottom);
@@ -2149,7 +2156,7 @@ function cartesProvisions(M){
   const adm = estAdmin(), envs = M.poches.filter(x=>x.p.id!=='_sans' && (x.env.length || x.comptes.length || adm));
   const ouvert = envs.find(x=>x.p.id===ENV_OUVERT);
   return `<section class="card full provs"><h2>Provisions</h2>
-    <div class="provRow"><div class="provMois"></div><div class="envs">${(()=>{ const idT = idAlimTend(M); KPI_TEND = ''; return envs.map(x=>{ const cpt = x.comptes.length, over = x.prevuMois && x.depense>x.prevuMois, n = x.ops.length, res = x.comptes[0];
+    <div class="provRow"><div class="envs">${(()=>{ const idT = idAlimTend(M); KPI_TEND = ''; return envs.map(x=>{ const cpt = x.comptes.length, over = x.prevuMois && x.depense>x.prevuMois, n = x.ops.length, res = x.comptes[0];
       const reste = x.prevuMois - x.depense, ep = !x.env.length && x.ep.length, tr = transfertsVers(x, M);
       const clos = MOIS_SEL > 0, cag = kpiDe(x.p)==='cagnotte';
       const lignes = cag ? `<div class="kpiM num"><b>${eur(ep ? x.verse : x.depense)}</b><span>${ep ? 'versés' : 'dépensés'}</span></div>
@@ -2540,13 +2547,13 @@ function genererRapport(){
 }
 let RAPPORT_DERNIER = '';
 function placerBarreMois(){
-  const mb = $('monthBar'), top = document.querySelector('.top'), cible = document.querySelector('.provs .provMois');
-  const pc = window.innerWidth >= 1050 && !LECTURE_SEULE;
-  if(pc && cible){ cible.appendChild(mb); document.body.classList.add('moisProvs'); }
+  const mb = $('monthBar'), top = document.querySelector('.top'), nu = $('navUser'); if(!mb || !top) return;
+  const pc = window.innerWidth >= 1050 && !LECTURE_SEULE && nu && getComputedStyle(nu.closest('nav')).display!=='none';
+  if(pc){ if(mb.previousElementSibling!==nu) nu.after(mb); document.body.classList.add('moisProvs'); }
   else { if(mb.parentElement!==top) top.appendChild(mb); document.body.classList.remove('moisProvs'); }
 }
 function render(){
-  { const mb = $('monthBar'), top = document.querySelector('.top'); if(mb && top && mb.parentElement!==top) top.appendChild(mb); }
+  placerBarreMois();
   $('mNow').textContent = MOIS_SEL===-1 ? 'Revenir au mois en cours' : 'Mois prochain (prévisionnel)';
 
   ensureIds(); REGLES = null; ARBRE = null;
@@ -2568,7 +2575,7 @@ function render(){
   const M = DERNIER_M = modele();
 
   $('view').innerHTML = (({accueil:vueAccueil, epargne:vueEpargne})[ONGLET] || vueAccueil)(M);
-  placerBarreMois(); ajusterHauteurs();
+  ajusterHauteurs();
 }
 
 /* Infobulle des graphiques : clic sur un point → valeur, ligne verticale et point mis en avant */
