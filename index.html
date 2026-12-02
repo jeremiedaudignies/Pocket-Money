@@ -799,6 +799,9 @@ body.lecture [data-edit], body.lecture [data-pedit], body.lecture [data-couvrir]
 
 /* v2.40 : légende de la balance à droite */
 .overview .legpie{margin-top:36px !important;margin-left:4px}
+.legpie span{display:grid !important;grid-template-columns:12px minmax(110px,auto) 72px 72px;align-items:center;column-gap:6px}.legpie em{font-style:normal}.legpie b{text-align:right;font-weight:600;color:var(--ink)}.legpie b+b{color:var(--ink2);font-weight:400}
+.legpie.seulP:before{content:'Prévu'}
+.legpie:before{content:'Prévu       Réalisé';white-space:pre;display:block;text-align:right;font-size:11px;color:var(--ink3);width:max-content;margin-left:auto}
 
 /* v2.39 : provisions en encarts, titres compacts, balance en ligne, carte Provision à onglets */
 .card.provs{background:transparent !important;padding:0 !important;box-shadow:none !important}
@@ -984,7 +987,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '2.57';
+const VERSION = '2.58';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -1881,7 +1884,8 @@ function vueAccueil(M){
     <section class="card overview"><h2>Balance du mois ${(t=>t.charAt(0).toUpperCase()+t.slice(1))(MOIS_LONG[Number(M.A.slice(5,7))-1])} ${M.A.slice(0,4)}</h2>
       <div class="hero">${(()=>{ const P = partiesDepenses(M), dP = P.map(x=>x.prevu||0), dR = P.map(x=>x.reel), som = a => a.reduce((s,v)=>s+v,0);
           return `<div class="balG"><div><p class="gq">Comment les revenus du mois se répartissent-ils entre les dépenses et le reste à vivre ?</p>${barresBalance(M.revPrevu, dP, M.revReel, dR, MOIS_SEL<0)}
-            <div class="bline num"><span><b>Prévu</b></span>${ligneBalance(M.revPrevu, som(dP)).replace(/^<div class="bline num">|<\/div>$/g,'')}</div>${MOIS_SEL<0 ? '' : `<div class="bline num"><span><b>Réalisé</b></span>${ligneBalance(M.revReel, som(dR)).replace(/^<div class="bline num">|<\/div>$/g,'')}</div>`}</div><div class="legpie">${PARTS_RAV.map(([t,c])=>`<span><i style="background:${c}"></i>${t}</span>`).join('')}</div></div>`; })()}
+            <div class="bline num"><span><b>Prévu</b></span>${ligneBalance(M.revPrevu, som(dP)).replace(/^<div class="bline num">|<\/div>$/g,'')}</div>${MOIS_SEL<0 ? '' : `<div class="bline num"><span><b>Réalisé</b></span>${ligneBalance(M.revReel, som(dR)).replace(/^<div class="bline num">|<\/div>$/g,'')}</div>`}</div><div class="legpie ${MOIS_SEL<0?'seulP':''}">${PARTS_RAV.map(([t,c],i)=>{ const vP = i < dP.length ? dP[i] : M.revPrevu - som(dP), vR = i < dR.length ? dR[i] : M.revReel - som(dR);
+              return `<span><i style="background:${c}"></i><em>${t}</em><b class="num ${vP<0?'neg':''}">${eur(vP)}</b>${MOIS_SEL<0 ? '' : `<b class="num ${vR<0?'neg':''}">${eur(vR)}</b>`}</span>`; }).join('')}</div></div>`; })()}
         <table class="rav num"><thead><tr><th></th><th>Prévisionnel</th><th>Réalisé</th></tr></thead><tbody>
           ${(()=>{ const P = partiesDepenses(M), sp = P.reduce((s,x)=>s+(x.prevu||0),0), sr = P.reduce((s,x)=>s+x.reel,0);
             return [['rev','Revenus',M.revPrevu,M.revReel,1],['dep','Dépenses',sp,sr,0,1],...P.map(x=>['',(t=>t.charAt(0).toUpperCase()+t.slice(1))(x.titre.replace('Dépenses ','')),x.prevu,x.reel])]; })().map(([k,t,p,r,pos,sep])=>
