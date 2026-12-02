@@ -1162,7 +1162,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '3.00';
+const VERSION = '3.01';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -3426,7 +3426,8 @@ $('accList').addEventListener('change', e=>{
   const decodePM = saisi => {
     let t = String(saisi);
     for(let i=0;i<3 && /%[0-9A-Fa-f]{2}/.test(t);i++){ try{ t = decodeURIComponent(t); }catch(e){ break; } }
-    const m = t.match(/PM1:([\s\S]+)/); if(!m) return null;   // tout ce qui suit PM1: (les caractères parasites sont retirés ci-dessous)
+    t = t.replace(/\u2014/g,'--').replace(/[\u2013\u2011\u2010\u2212]/g,'-');   // tirets « intelligents » d'iOS / Notes (-- devenu —)
+    const m = t.match(/PM1:([\s\S]+)/) || (/^[\sA-Za-z0-9+/=_\-]{40,}$/.test(t) ? [t, t] : null); if(!m) return null;   // préfixe PM1: perdu : on tente quand même   // tout ce qui suit PM1: (les caractères parasites sont retirés ci-dessous)
     let b = m[1].replace(/[\r\n\t\u200B]/g,'').replace(/ /g,'+').replace(/-/g,'+').replace(/_/g,'/').replace(/[^A-Za-z0-9+/]/g,'');
     if(b.length % 4 === 1) b = b.slice(0,-1);            // caractère orphelin (troncature)
     while(b.length % 4) b += '=';                       // complète le remplissage base64
