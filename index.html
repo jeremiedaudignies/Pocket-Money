@@ -621,24 +621,6 @@ body.app-ready>#previewNotice{display:none}
 .nav-user .nu small{display:block;font-weight:400;font-size:10.5px;color:var(--ink3);margin-top:3px}
 .nav-user .ver{display:flex !important;margin-left:0 !important;width:fit-content;align-items:center;gap:4px;font-size:10.5px;font-weight:600;color:var(--pri);margin-top:3px}
 .nav-user .ver img{width:13px;height:13px;border-radius:3px}
-.legI{display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px 10px}.legI>.leg{flex:1;margin-top:6px}
-.ginfo{margin-top:4px}.ginfo summary{list-style:none;cursor:pointer;width:22px;height:22px;border-radius:50%;border:1.5px solid #8e8e93;color:#d1d1d6;font:italic 700 13px/19px Georgia,serif;text-align:center}.ginfo summary::-webkit-details-marker{display:none}
-.ginfo[open]{flex-basis:100%}.ginfo[open] summary{background:#3a3a3c;color:#fff}.ginfo .gnote{margin:6px 0 0}
-.projR{margin-top:18px;padding-top:12px;border-top:1px solid var(--line)} .projR .gseg{flex-wrap:wrap}
-.bmBtns{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:10px 0 0}.bmBtns button{min-height:0 !important;height:auto;padding:5px 14px !important;font-size:13px !important;line-height:1.3;border-radius:10px}
-.bmForm{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:8px}.bmForm input,.bmForm select,.bmForm button{min-height:0 !important;padding:4px 8px !important;font-size:13px !important;height:28px;border-radius:8px}.bmForm>*{width:auto !important;flex:0 1 auto;margin:0 !important}.bmForm #bmDepNom{flex:1 1 200px}.bmForm select{flex:0 1 190px}.bmForm #bmDepM{flex:0 0 150px}
-.lignesEd input,.cel input[data-bm]{padding:2px 8px !important;min-height:0 !important;height:26px;font-size:13px !important;border-radius:7px}
-.overview{container-type:inline-size}
-.balN{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:12px;align-items:start}.balN .balV{width:150px;height:auto}.balT td:first-child{white-space:nowrap !important}.balT tr.tot td{white-space:normal !important;line-height:1.25}.balT{font-size:13px}
-@container (max-width:430px){.balN{grid-template-columns:1fr}.balN .balV{margin:auto}}
-@container (max-width:620px){.pies{grid-template-columns:1fr !important}.pie{display:grid;grid-template-columns:130px minmax(0,1fr);column-gap:12px;align-items:center}.pie .pieH{grid-column:1/-1}.pieS{margin:4px 0 !important}}
-.balT .pt{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:0}.balT tr.sousl td:first-child{padding-left:4px}.balT tr.sousl b{font-weight:700;color:var(--ink)}
-.pies{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
-.pie h3{margin:0;font-size:13px}.pieH{display:flex;align-items:center;gap:8px;min-height:24px}.pieS{width:100%;max-width:150px;display:block;margin:8px auto}
-.pieL{font-size:11.5px}.pieL>div{display:grid;grid-template-columns:10px minmax(0,1fr) auto 32px;gap:6px;align-items:center;padding:2px 0}.pieL i{width:9px;height:9px;border-radius:50%}.pieL span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink2)}.pieL small{color:var(--ink3);text-align:right}
-.pieL .clic{cursor:pointer}.pieL .clic:hover span{color:var(--ink);text-decoration:underline dotted}.camRet{margin-left:auto;background:none !important;border:0;color:var(--pri) !important;font-size:12px !important;padding:0 !important;min-height:0 !important}
-@media (max-width:699px){.balN{grid-template-columns:1fr}.balN .balV{margin:auto}.pies{grid-template-columns:1fr}}
-.prat{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:2px 16px;max-height:46vh;overflow:auto;padding:4px 0}.prat label{display:flex;align-items:center;gap:8px;font-size:13px;padding:5px 0;border-bottom:1px solid #2c2c2e}.prat input{width:18px;height:18px;flex:none}
 .nav-user .ver{max-width:100%;white-space:nowrap;letter-spacing:0;font-size:10px !important;padding:1px 6px 1px 2px;overflow:hidden}
 .nav-user .nu{min-width:0;max-width:100%}
 }
@@ -938,6 +920,26 @@ button.pri:hover{background:#2f6fd6}
 .neg{color:var(--warn)}
 .rav tr.tot td,.dep tr.tot td,.totT,.soldesR .totR{border-color:#3a3a3c}
 .chart,.graphAn{margin-top:10px}
+
+/* v2.60+ : graphiques, balance, provisions (hors media query) */
+.legI{display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px 10px}.legI>.leg{flex:1;margin-top:6px}
+.ginfo{margin-top:4px}.ginfo summary{list-style:none;cursor:pointer;width:22px;height:22px;border-radius:50%;border:1.5px solid #8e8e93;color:#d1d1d6;font:italic 700 13px/19px Georgia,serif;text-align:center}.ginfo summary::-webkit-details-marker{display:none}
+.ginfo[open]{flex-basis:100%}.ginfo[open] summary{background:#3a3a3c;color:#fff}.ginfo .gnote{margin:6px 0 0}
+.projR{margin-top:18px;padding-top:12px;border-top:1px solid var(--line)} .projR .gseg{flex-wrap:wrap}
+.bmBtns{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:10px 0 0}.bmBtns button{min-height:0 !important;height:auto;padding:5px 14px !important;font-size:13px !important;line-height:1.3;border-radius:10px}
+.bmForm{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:8px}.bmForm input,.bmForm select,.bmForm button{min-height:0 !important;padding:4px 8px !important;font-size:13px !important;height:28px;border-radius:8px}.bmForm>*{width:auto !important;flex:0 1 auto;margin:0 !important}.bmForm #bmDepNom{flex:1 1 200px}.bmForm select{flex:0 1 190px}.bmForm #bmDepM{flex:0 0 150px}
+.lignesEd input,.cel input[data-bm]{padding:2px 8px !important;min-height:0 !important;height:26px;font-size:13px !important;border-radius:7px}
+.overview{container-type:inline-size}
+.balN{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:12px;align-items:start}.balN .balV{width:150px;height:auto}.balT td:first-child{white-space:nowrap !important}.balT tr.tot td{white-space:normal !important;line-height:1.25}.balT{font-size:13px}
+@container (max-width:430px){.balN{grid-template-columns:minmax(0,1fr) 96px;gap:8px}.balN .balV{width:96px}.overview .balT,.overview .balT td,.overview .balT button.lien{font-size:11.5px !important}.overview .balT td{padding:3px 0 !important}.balT .pt{width:8px;height:8px;margin-right:5px}.balT td:nth-child(2){padding-right:6px !important}.balT tr.sousl td:first-child{padding-left:0}.balT th{font-size:10px}}
+@container (max-width:620px){.pies{grid-template-columns:1fr !important}.pie{display:grid;grid-template-columns:130px minmax(0,1fr);column-gap:12px;align-items:center}.pie .pieH{grid-column:1/-1}.pieS{margin:4px 0 !important}}
+.balT .pt{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:0}.balT tr.sousl td:first-child{padding-left:4px}.balT tr.sousl b{font-weight:700;color:var(--ink)}
+.pies{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
+.pie h3{margin:0;font-size:13px}.pieH{display:flex;align-items:center;gap:8px;min-height:24px}.pieS{width:100%;max-width:150px;display:block;margin:8px auto}
+.pieL{font-size:11.5px}.pieL>div{display:grid;grid-template-columns:10px minmax(0,1fr) auto 32px;gap:6px;align-items:center;padding:2px 0}.pieL i{width:9px;height:9px;border-radius:50%}.pieL span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink2)}.pieL small{color:var(--ink3);text-align:right}
+.pieL .clic{cursor:pointer}.pieL .clic:hover span{color:var(--ink);text-decoration:underline dotted}.camRet{margin-left:auto;background:none !important;border:0;color:var(--pri) !important;font-size:12px !important;padding:0 !important;min-height:0 !important}
+@media (max-width:699px){.pies{grid-template-columns:1fr}}
+.prat{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:2px 16px;max-height:46vh;overflow:auto;padding:4px 0}.prat label{display:flex;align-items:center;gap:8px;font-size:13px;padding:5px 0;border-bottom:1px solid #2c2c2e}.prat input{width:18px;height:18px;flex:none}
 </style>
 </head>
 <body>
@@ -1012,7 +1014,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '2.64';
+const VERSION = '2.66';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -2083,22 +2085,27 @@ function couvrirDepassement(pid){
 }
 document.addEventListener('click', e=>{ const c = e.target.closest && e.target.closest('[data-couvrir]'); if(!c) return;
   e.stopPropagation(); e.preventDefault(); couvrirDepassement(c.dataset.couvrir); }, true);
+// Type de KPI d'une provision : « Suivi d'une dépense » (budget du mois) ou « Suivi d'une cagnotte » (solde du compte attitré)
+const kpiDe = p => p.kpi || (/aliment|carbur/.test(sansAccent(p.nom||'')) ? 'depense' : 'cagnotte');
 function cartesProvisions(M){
   const adm = estAdmin(), envs = M.poches.filter(x=>x.p.id!=='_sans' && (x.env.length || x.comptes.length || adm));
   const ouvert = envs.find(x=>x.p.id===ENV_OUVERT);
   return `<section class="card full provs"><h2>Provisions ${adm ? `<button class="more" id="addPoche">＋ Ajouter une provision</button>` : ''}</h2>
     <div class="envs">${envs.map(x=>{ const cpt = x.comptes.length, over = x.prevuMois && x.depense>x.prevuMois, n = x.ops.length, res = x.comptes[0];
       const reste = x.prevuMois - x.depense, ep = !x.env.length && x.ep.length, tr = transfertsVers(x, M);
-      const clos = MOIS_SEL > 0;
-      const lignes = (ep ? `<div class="kpiM num"><b>${eur(x.verse)}</b><span>versés sur ${eur(x.versCible)} prévus</span></div>`
-        : `<div class="kpiM num"><b class="${reste<0?'neg':''}">${eur(x.depense)}</b><span>dépensés sur ${eur(x.prevuMois)} prévus</span></div>
+      const clos = MOIS_SEL > 0, cag = kpiDe(x.p)==='cagnotte';
+      const lignes = cag ? `<div class="kpiM num"><b>${eur(ep ? x.verse : x.depense)}</b><span>${ep ? 'versés' : 'dépensés'}</span></div>
+        <div class="l num">Cagnotte restante = <b class="${x.soldeCompte<0?'neg':''}">${cpt ? eur(x.soldeCompte) : '—'}</b></div>
+        ${cpt ? `<div class="l sec num"><small>${x.deduitCB ? 'déduction faite des CB · ' : ''}${esc(x.comptes.map(a=>a.name).join(', '))}</small></div>` : ''}`
+        : (ep ? `<div class="kpiM num"><b>${eur(x.verse)}</b><span>versés sur ${eur(x.versCible)} prévus</span></div>`
+        : `<div class="kpiM num"><b class="${reste<0?'neg':''}">${eur(x.depense)}</b><span>dépensés sur ${eur(x.prevuMois)} prévus ce mois</span></div>
         ${tr ? `<div class="l num"><small>dont transfert interne comptabilisé : +${eur(tr)}</small></div>` : ''}
         ${reste<0 ? `<div class="l num">Dépassement : <b class="neg">${eur(-reste)}</b>${moisEditable() ? `<span class="pgr couv" data-couvrir="${esc(x.p.id)}" role="button" title="Transfert interne comptabilisé depuis les imprévus">↪ Imprévus</span>` : ''}</div>`
           : `<div class="l num" title="${clos ? 'Montant à virer en fin de mois' : 'Reste à dépenser ce mois-ci ; à cagnotter en fin de mois'}${res?' vers '+esc(res.name):''}">${clos ? 'À cagnotter' : 'Reste à dépenser'} : <b class="pos">${eur(reste)}</b>${res ? `<small class="vers">→ ${esc(res.name)}</small>` : ''}</div>`}`) + `
         ${cpt ? `<div class="l sec num">Solde du compte${x.deduitCB ? ' (déduction faite des CB)' : ''} : <b class="${x.soldeCompte<0?'neg':''}">${eur(x.soldeCompte)}</b> <small>· ${esc(x.comptes.map(a=>a.name).join(', '))}</small></div>` : ''}`;
       return `<button class="env card ${ENV_OUVERT===x.p.id?'sel':''}" data-env="${esc(x.p.id)}" style="--pc:${x.p.coul}">
         <div class="eh"><span class="e">${esc(x.p.emo)}</span><span class="n">${esc(x.p.nom)}</span><span class="pact"><span class="pgr" data-pgraph="${esc(x.p.id)}" role="button" title="Évolution mois par mois" aria-label="Évolution mois par mois">📈</span>${adm && CFG.poches.some(p=>p.id===x.p.id) ? `<span class="pgr" data-pedit="${esc(x.p.id)}" role="button" title="Modifier la provision" aria-label="Modifier la provision">✏️</span>` : ''}</span></div>${lignes}
-        ${x.prevuMois && !ep ? `<div class="pb ${over?'over':''}" title="${Math.round(x.depense/x.prevuMois*100)} % du prévu"><i style="width:${Math.min(100,x.depense/x.prevuMois*100)}%"></i></div>` : ''}
+        ${x.prevuMois && !ep && !cag ? `<div class="pb ${over?'over':''}" title="${Math.round(x.depense/x.prevuMois*100)} % du prévu"><i style="width:${Math.min(100,x.depense/x.prevuMois*100)}%"></i></div>` : ''}
         <span class="envmv" data-envmv="${esc(x.p.id)}" role="button">${n} mouvement${n>1?'s':''} ${ENV_OUVERT===x.p.id?'▾':'▸'}</span>
         ${miniCourbe(serieCats(M, ep ? new Set(x.ep.map(c=>c.id)) : x.idsEnv, ep ? (o=>Math.abs(o.r[2])) : (o=>-o.r[2]), ym=>(ep ? x.ep : x.env).reduce((s,c)=>s+prevu(c.l, ym),0)), ep ? 'Versé' : 'Dépensé', OI.bleu)}</button>`; }).join('') || vide('Aucune provision.')}</div>
     ${ouvert ? `<div class="envDet card"><h3>${esc(ouvert.p.emo+' '+ouvert.p.nom)} · flux du mois</h3>${ouvert.ops.map(o=>ligneOp(M,o,false)).join('') || vide('Aucun mouvement rattaché ce mois-ci.')}</div>` : ''}</section>`;
@@ -2342,6 +2349,7 @@ const editeurProvision = i => { const p = CFG.poches[i];
   const autre = l => { const q = l.poche && l.poche!==p.id && CFG.poches.find(x=>x.id===l.poche); return q ? ` <small>· actuellement dans ${esc(q.emo+' '+q.nom)}</small>` : ''; };
   return `<div class="pr"><input class="emo" value="${esc(p.emo)}" maxlength="4" data-pk="${i}" data-f="emo" aria-label="Émoji">
             <input value="${esc(p.nom)}" data-pk="${i}" data-f="nom" aria-label="Nom">
+            <select data-pk="${i}" data-f="kpi" aria-label="Type de KPI" title="Type de KPI" style="width:auto"><option value="depense" ${kpiDe(p)==='depense'?'selected':''}>Suivi d'une dépense</option><option value="cagnotte" ${kpiDe(p)==='cagnotte'?'selected':''}>Suivi d'une cagnotte</option></select>
             <button class="x" data-pdel="${i}" aria-label="Supprimer la provision" title="Supprimer la provision" style="width:38px;height:38px;padding:0">🗑</button>
             <div class="l2"><div><label>Montant initial</label><input type="number" inputmode="decimal" value="${p.initial ?? 0}" data-pk="${i}" data-f="initial"></div>
               <div><label>À la date du</label><input type="date" value="${esc(p.depuis||'')}" data-pk="${i}" data-f="depuis"></div><div></div></div></div>
@@ -2373,15 +2381,16 @@ function rapportMois(M, ext){
   const ligne = o => `<div class="op"><span>${o.r[1].slice(8,10)}/${o.r[1].slice(5,7)}</span><span>${esc(noteOp(o.id) || o.r[6] || 'Opération')}</span><b class="${o.r[2]>0?'pos':''}">${o.r[2]>0?'+':''}${eur2(o.r[2])}</b></div>`;
   // Provisions : chiffres à gauche, graphique de la provision à droite, sur la même ligne
   const envs = M.poches.filter(x=>x.p.id!=='_sans' && (x.env.length || x.comptes.length || x.ep.length));
-  const provisions = `<section><h2>Provisions</h2>${envs.map(x=>{ const ep = !x.env.length && x.ep.length, reste = x.prevuMois - x.depense;
+  const provisions = `<section><h2>Provisions</h2>${envs.map(x=>{ const ep = !x.env.length && x.ep.length, reste = x.prevuMois - x.depense, cag = kpiDe(x.p)==='cagnotte';
     const pct = x.prevuMois ? Math.min(100, x.depense/x.prevuMois*100) : 0;
     const graph = miniCourbe(serieCats(M, ep ? new Set(x.ep.map(c=>c.id)) : x.idsEnv, ep ? (o=>Math.abs(o.r[2])) : (o=>-o.r[2]), ym=>(ep ? x.ep : x.env).reduce((s,c)=>s+prevu(c.l, ym),0)), ep ? 'Versé' : 'Dépensé', OI.bleu);
     return `<div class="pv"><div><h3>${esc(x.p.emo+' '+x.p.nom)}</h3>
-      ${ep ? `<div class="k"><b>${eur(x.verse)}</b> versés sur ${eur(x.versCible)} prévus</div>`
-        : `<div class="k"><b class="${reste<0?'neg':''}">${eur(x.depense)}</b> dépensés sur ${eur(x.prevuMois)} prévus</div>
+      ${cag ? `<div class="k"><b>${eur(ep ? x.verse : x.depense)}</b> ${ep ? 'versés' : 'dépensés'}</div><div class="r">Cagnotte restante = <b class="${x.soldeCompte<0?'neg':''}">${x.comptes.length ? eur(x.soldeCompte) : '—'}</b></div>${x.comptes.length ? `<div class="r s">${esc(x.comptes.map(a=>a.name).join(', '))}</div>` : ''}`
+        : ep ? `<div class="k"><b>${eur(x.verse)}</b> versés sur ${eur(x.versCible)} prévus</div>`
+        : `<div class="k"><b class="${reste<0?'neg':''}">${eur(x.depense)}</b> dépensés sur ${eur(x.prevuMois)} prévus ce mois</div>
         ${x.prevuMois ? `<div class="pb"><i style="width:${pct}%;background:${reste<0?OI.vermillon:'#8e8e93'}"></i></div>` : ''}
         <div class="r">${reste<0 ? `Dépassement : <b class="neg">${eur(-reste)}</b>` : `${clos ? 'À cagnotter' : 'Reste à dépenser'} : <b class="pos">${eur(reste)}</b>`}</div>`}
-      ${x.comptes.length ? `<div class="r s">Solde du compte${x.deduitCB ? ' (déduction faite des CB)' : ''} : <b class="${x.soldeCompte<0?'neg':''}">${eur(x.soldeCompte)}</b> · ${esc(x.comptes.map(a=>a.name).join(', '))}</div>` : ''}</div><div class="pg">${graph}</div>${x.ops.length ? `<details class="mv pvm"><summary><span>${x.ops.length} mouvement${x.ops.length>1?'s':''}</span><b>${eur2(x.ops.reduce((s,o)=>s+o.r[2],0))}</b></summary>${[...x.ops].sort((a,b)=>b.r[1].localeCompare(a.r[1])).map(ligne).join('')}</details>` : ''}</div>`; }).join('') || '<p class="s">Aucune provision.</p>'}</section>`;
+      ${x.comptes.length && !cag ? `<div class="r s">Solde du compte${x.deduitCB ? ' (déduction faite des CB)' : ''} : <b class="${x.soldeCompte<0?'neg':''}">${eur(x.soldeCompte)}</b> · ${esc(x.comptes.map(a=>a.name).join(', '))}</div>` : ''}</div><div class="pg">${graph}</div>${x.ops.length ? `<details class="mv pvm"><summary><span>${x.ops.length} mouvement${x.ops.length>1?'s':''}</span><b>${eur2(x.ops.reduce((s,o)=>s+o.r[2],0))}</b></summary>${[...x.ops].sort((a,b)=>b.r[1].localeCompare(a.r[1])).map(ligne).join('')}</details>` : ''}</div>`; }).join('') || '<p class="s">Aucune provision.</p>'}</section>`;
   const det = soldesOrdonnes(M, M.detailTous), total = M.detailTous.reduce((s,x)=>s+x.v,0);
   const richesse = `<section><h2>Richesse et soldes</h2><div class="big">${eur(total)}</div><p class="s">${finTexte(M.fins[11])} · débits différés CB déduits</p>
     ${graphGemba({id:'rapport-rich', titre:'Richesse totale en fin de mois', regles:false, statique:true, hits:true, etroit:true, nomSerie:'Total', points:soldeHisto(M, M.accsTous.filter(a=>roleDe(a)!=='ignore')),
