@@ -1142,7 +1142,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '2.91';
+const VERSION = '2.92';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -1411,6 +1411,8 @@ function ensureIds(){
     const r = fusionProvisions({depenses:B.depenses, budgetMois:CFG.budgetMois||{}, affect:CFG.affect||{}}, CFG.poches, false);
     B.depenses = r.depenses; CFG.budgetMois = r.budgetMois; CFG.affect = r.affect; }
   if(!CFG.rep243){ CFG.rep243 = 1; try{ reparerFusion243(B); }catch(e){ console.warn('réparation', e); } }
+  // Allocations familiales : considérées comme arrêtées à partir de 2036 (demande du 02/12/2026)
+  if(!B.migAlloc2036){ B.migAlloc2036 = 1; (B.revenus||[]).forEach(l=>{ if(/allocation|\bcaf\b/.test(sansAccent((l.g||'')+' '+(l.nom||''))) && !l.fin){ l.fin = '2035-12-31'; l.maj = Date.now(); } }); }
   if(!B.migRefige247){ B.migRefige247 = 1; if(CFG.prevFige) Object.keys(CFG.prevFige).forEach(ym=>{ delete CFG.prevFige[ym]; }); }   // v2.46 a pu figer avant la réparation : on refige
   figerMois();
   if(!B.migImprevu241){ B.migImprevu241 = 1; CFG.groupes ||= {}; CFG.groupes.depenses ||= [];
@@ -2109,8 +2111,11 @@ function graphProjection(M){
   const proj = [{ym: depart.ym, v: depart.v}]; let v = depart.v;
   for(let k = 0; k < PROJ_H; k++){ const ym = ymDecale(cur, k); const g = gainMois(ym); v += g; proj.push({ym, v: Math.round(v), g: Math.round(g)}); }
   const P = [...hist.slice(0,-1).map(p=>({...p, reel:1})), {...depart, reel:1}, ...proj.slice(1)], n = P.length, ir = hist.length ? hist.length-1 : 0;
+  // Tendance réelle : variation médiane de la richesse d'un mois complet à l'autre (à partir de 3 variations)
+  const vars = hist.slice(1).map((p,i)=>p.v - hist[i].v), medR = vars.length >= 3 ? mediane(vars) : null;
+  const R = medR==null ? null : P.map((p,i)=> i < ir ? null : Math.round(depart.v + medR*(i-ir)));
   const etroit = window.innerWidth < 600, f = etroit ? 1.8 : 1, W = 660, H = (etroit ? 330 : 240) + (GH_EXTRA.proj||0), gl = 62*f, gr = 24*f, gt = 22*f, gb = 30*f;
-  const mn = Math.min(0, ...P.map(p=>p.v)), mx = Math.max(1, ...P.map(p=>p.v))*1.15;
+  const tousV = [...P.map(p=>p.v), ...(R||[]).filter(v=>v!=null)], mn = Math.min(0, ...tousV), mx = Math.max(1, ...tousV)*1.15;
   const X = i => gl + (n===1 ? 0 : (W-gl-gr)*i/(n-1)), Y = y => gt + (H-gt-gb)*(1-(y-mn)/(mx-mn)), fs = 12*f;
   const court = y => Math.abs(y)>=10000 ? (Math.round(y/100)/10).toString().replace('.',',')+' k' : new Intl.NumberFormat('fr-FR',{maximumFractionDigits:0}).format(y);
   const pasY = (()=>{ const b = (mx/1.15-mn)/3 || 1, e = Math.pow(10, Math.floor(Math.log10(b))), r = b/e; return (r<=1?1:r<=2?2:r<=5?5:10)*e; })();
@@ -2123,15 +2128,17 @@ function graphProjection(M){
   const lig = (a, b) => P.slice(a, b).map((p,k)=>(k?'L':'M')+X(a+k).toFixed(1)+' '+Y(p.v).toFixed(1)).join(' ');
   if(ir>0) g += `<path d="${lig(0, ir+1)}" fill="none" stroke="${OI.bleu}" stroke-width="3" stroke-linejoin="round"/>`;
   g += `<path d="${lig(ir, n)}" fill="none" stroke="${OI.bleu}" stroke-width="2.5" stroke-dasharray="7 6"/>`;
+  if(R){ g += `<path d="${R.map((v,i)=>v==null?'':(i===ir?'M':'L')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join(' ')}" fill="none" stroke="${OI.orange}" stroke-width="2.5" stroke-dasharray="2 5" stroke-linecap="round"/>`;
+    g += `<text x="${X(n-1)-4}" y="${Y(R[n-1])+(R[n-1] > P[n-1].v ? -10 : 16)*f}" font-size="${fs}" font-weight="700" fill="${OI.orange}" text-anchor="end">${court(R[n-1])}</text>`; }
   P.forEach((p,i)=>{ if(i<=ir) g += `<circle cx="${X(i)}" cy="${Y(p.v)}" r="${5*f}" fill="${OI.bleu}" stroke="#1c1c1e" stroke-width="2"/>`; });
   [ir, n-1].forEach(i=>{ g += `<text x="${Math.min(W-gr-4, Math.max(gl+30, X(i)))}" y="${Y(P[i].v)-10*f}" font-size="${fs}" font-weight="700" fill="#f5f5f7" text-anchor="${i===n-1?'end':'middle'}">${court(P[i].v)}</text>`; });
-  P.forEach((p,i)=>{ g += `<circle class="hit" cx="${X(i)}" cy="${Y(p.v)}" r="${Math.max(6, Math.min(16, (W-gl-gr)/n/1.2))*f}" fill="transparent" data-c="${OI.bleu}" data-tip="${esc(nomMoisLong(p.ym)+' : '+eur(p.v)+(p.reel ? ' (solde réel)' : ' (projection'+(p.g!=null ? ', '+(p.g>=0?'+':'')+eur(p.g)+' sur le mois' : '')+')'))}"/>`; });
+  P.forEach((p,i)=>{ g += `<circle class="hit" cx="${X(i)}" cy="${Y(p.v)}" r="${Math.max(6, Math.min(16, (W-gl-gr)/n/1.2))*f}" fill="transparent" data-c="${OI.bleu}" data-tip="${esc(nomMoisLong(p.ym)+' : '+eur(p.v)+(p.reel ? ' (solde réel)' : ' (projection'+(p.g!=null ? ', '+(p.g>=0?'+':'')+eur(p.g)+' sur le mois' : '')+')') + (R && R[i]!=null && !p.reel ? ' · tendance réelle : '+eur(R[i]) : ''))}"/>`; });
   const fin = P[n-1].v, moy = (fin - depart.v)/PROJ_H;
   return `<div class="gemba"><div class="gh"><h3>Projection de la richesse totale</h3><span class="gseg" role="group" aria-label="Horizon">${HORIZONS.map(([m,t])=>`<button type="button" data-projh="${m}" aria-pressed="${m===PROJ_H}">${t}</button>`).join('')}</span></div>
     <p class="gq">Combien posséderons-nous si le prévisionnel est tenu ?</p>
     <svg class="gsvg" viewBox="0 0 ${W} ${H}" data-y0="${gt}" data-y1="${H-gb}" role="img" aria-label="Projection de la richesse totale sur ${HORIZONS.find(h=>h[0]===PROJ_H)[1]}">${g}</svg>
-    <div class="legI"><div class="leg"><span><i style="background:${OI.bleu}"></i>Richesse réelle (fin de mois)</span><span><i class="tiret bleu"></i>Projection</span></div>
-    <details class="ginfo"><summary title="Informations sur ce graphique" aria-label="Informations sur ce graphique">i</summary><p class="gnote">Chaque mois ajoute les revenus prévus moins les dépenses prévues hors épargne (épargne + excédent), selon le prévisionnel de base : la fin des crédits et des lignes datées est prise en compte, le montant libéré devenant de l'excédent ; provisions et imprévus sont comptés comme entièrement dépensés. Hors intérêts, inflation et évolution des revenus. Moyenne : ${moy>=0?'+':''}${eur(moy)} par mois.</p></details></div></div>`;
+    <div class="legI"><div class="leg"><span><i style="background:${OI.bleu}"></i>Richesse réelle (fin de mois)</span><span><i class="tiret bleu"></i>Projection</span>${R ? `<span><i class="tiret" style="border-top-color:${OI.orange};border-top-style:dotted"></i>Tendance réelle</span>` : ''}</div>
+    <details class="ginfo"><summary title="Informations sur ce graphique" aria-label="Informations sur ce graphique">i</summary><p class="gnote">Chaque mois ajoute les revenus prévus moins les dépenses prévues hors épargne (épargne + excédent), selon le prévisionnel de base : la fin des crédits et des lignes datées est prise en compte, le montant libéré devenant de l'excédent ; provisions et imprévus sont comptés comme entièrement dépensés. Hors intérêts, inflation et évolution des revenus. Moyenne : ${moy>=0?'+':''}${eur(moy)} par mois. Tendance réelle (pointillés orange) : variation médiane de la richesse d'un mois complet à l'autre${medR!=null ? ` (${medR>=0?'+':''}${eur(medR)} par mois, sur ${vars.length} mois)` : ` — affichée à partir de 3 variations mensuelles (${vars.length} pour l'instant)`}.</p></details></div></div>`;
 }
 document.addEventListener('click', e=>{ const b = e.target.closest && e.target.closest('[data-projh]'); if(!b) return;
   e.stopPropagation(); PROJ_H = Number(b.dataset.projh); try{ localStorage.setItem('budget.projh', PROJ_H); }catch(err){} render(); }, true);
