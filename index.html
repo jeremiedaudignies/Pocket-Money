@@ -968,6 +968,7 @@ body.moisProvs .top{display:none !important}
 .ecoG{display:grid;grid-template-columns:auto auto minmax(0,auto);align-items:center;justify-content:center;gap:4px 12px}
 .ecoLib{font-size:12.5px;color:var(--ink2);text-align:right;white-space:nowrap}.ecoG .ecoM{font-size:17px !important;text-align:right;white-space:nowrap}
 .ecoR{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.ecoG .ecoP{padding:2px 9px;font-size:12px}.ecoG .ecoAl{font-size:13px}
+.grid.two>.card.eco>h2{align-self:stretch;justify-content:flex-start !important}
 .ecoC{flex-basis:100%;text-align:center;color:#8e8e93;font-size:11px}.ecoC b{color:var(--ink2);font-weight:600}
 .cleCpt,.cleAdd{display:grid;grid-template-columns:minmax(0,1fr) 220px;align-items:center;gap:8px;font-size:14px;margin:6px 0}.cleCpt select,.cleAdd select{min-height:0;height:32px;padding:2px 8px}
 .cleX{width:20px !important;height:20px !important;min-height:0 !important;padding:0 !important;font-size:13px !important;margin-left:6px;vertical-align:1px}.grid.two>.eco .ecoL{justify-content:center;align-items:center}.ecoP{align-items:center !important}.eco h2{align-items:center !important}.grid.two>.eco>h2{margin:0 !important;padding:0 !important;border:0 !important;font-size:14px}.grid.two>.eco .ecoM{font-size:20px}
@@ -1054,6 +1055,7 @@ div.env.card{cursor:pointer;text-align:left}
  .top #todoLine.clign{padding:6px 10px;border-radius:10px}
 }
 @media (max-width:699px){ .provs .env .kpiM{font-size:15px !important} .tend .env.envIn .kpiM{font-size:18px !important} }
+.card.eco>h2{align-self:stretch;justify-content:flex-start !important;text-align:left}
 </style>
 </head>
 <body>
@@ -1128,7 +1130,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '2.84';
+const VERSION = '2.85';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -2126,7 +2128,7 @@ const comptesCagnotte = () => CFG.cleComptes || (CFG.cleCompte ? [CFG.cleCompte]
 // Trésorerie à répartir = soldes des comptes choisis − encours des CB − reste à dépenser du mois
 // (reste à dépenser = Σ par catégorie de max(0, prévu − réalisé) : la part déjà dépensée est déjà sortie des soldes ou de l'encours CB)
 function tresorerieCagnotte(M){
-  const accs = (CACHE?.accounts||[]), ids = comptesCagnotte(), cpts = accs.filter(a=>ids.includes(a.id)); if(!cpts.length) return null;
+  const accs = (CACHE?.accounts||[]), ids = comptesCagnotte(), cpts = accs.filter(a=>ids.includes(a.id) && roleDe(a)!=='carte'); if(!cpts.length) return null;
   const soldes = cpts.map(a=>({nom:a.name, v:soldeActuel(a)})), encours = accs.filter(a=>roleDe(a)==='carte').reduce((s,a)=>s+soldeActuel(a),0);
   let reste = 0; partiesDepenses(M).forEach(P=>P.groupes.forEach(g=>{ const ids = [...g.ids].filter(id=>!estCagnottage(M.catById[id])); if(!ids.length) return;
     const pv = g.plan.filter(x=>!estCagnottage(x.c)).reduce((s,x)=>s+x.pv,0), re = g.ops.filter(o=>!estCagnottage(M.catById[o.cat])).reduce((s,o)=>s-o.r[2],0);
@@ -2137,7 +2139,7 @@ function carteEconomie(M, reste, restePrevu){
   if(MOIS_SEL<0) return '';
   const cle = CFG.cleRepart || {}, L = clesRepart().filter(k=>Number(cle[k])>0 && libCle(k)).map(k=>({...libCle(k), pct:Number(cle[k])})), tot = L.reduce((s,x)=>s+x.pct,0);
   const T = MOIS_SEL===0 ? tresorerieCagnotte(M) : null;
-  const pied = T ? `<div class="ecoC">${T.soldes.map((x,i)=>`${i?'+ ':''}${esc(x.nom)} <b>${eur(x.v)}</b>`).join(' ')} − encours CB <b>${eur(-T.encours)}</b> − reste à dépenser du mois <b>${eur(T.reste)}</b></div>`
+  const pied = T ? `<div class="ecoC">Soldes (${T.soldes.map(x=>`${esc(x.nom)} <b>${eur(x.v)}</b>`).join(' + ')}) <b>${eur(T.soldes.reduce((s,x)=>s+x.v,0))}</b> − encours CB <b>${eur(-T.encours)}</b> − reste à dépenser du mois <b>${eur(T.reste)}</b> = <b>${eur(T.total)}</b></div>`
     : MOIS_SEL===0 ? `<div class="ecoC">Comptes à choisir dans la clé de répartition (Catégories &amp; Prévisionnel).</div>` : '';
   const ligne = (lib, val, alerte) => { if(val==null) return `<span class="ecoLib">${lib}</span><b class="ecoM">—</b><span class="ecoR"></span>`; const v = Math.round(val);
     if(v<0) return `<span class="ecoLib">${lib}</span><b class="ecoM neg">−${eur(-v)}</b><span class="ecoR"><span class="neg ecoAl">${alerte}</span></span>`;
@@ -2145,7 +2147,7 @@ function carteEconomie(M, reste, restePrevu){
     const nonR = tot < 100 && L.length ? `<span class="ecoP nr">Non réparti <small>${Math.round((100-tot)*10)/10} %</small><b>${eur(v - L.reduce((s,x)=>s+Math.floor(v*x.pct/100),0))}</b></span>` : '';
     return `<span class="ecoLib">${lib}</span><b class="ecoM pos">${eur(v)}</b><span class="ecoR">${L.length ? parts + nonR : `<span class="hint">Clé de répartition à définir dans Catégories &amp; Prévisionnel (⚖️ Clé de répartition).</span>`}</span>`; };
   const l2 = MOIS_SEL===0 ? ligne('Cagnottage à réaliser', T ? T.total : null, 'Trop dépensé ! Montant à retirer des réserves !') : ligne('Cagnottage réalisé', reste, 'Trop dépensé ! Montant à retirer des réserves !');
-  return `<section class="card eco"><h2><span>🧦 Cagnotte</span><span class="sub">Cagnotte à transférer en fin de mois</span><span class="pgr" data-pgcag="1" role="button" title="Cagnottage mois par mois" aria-label="Cagnottage mois par mois">📈</span></h2>
+  return `<section class="card eco"><h2><span>🧦 Cagnotte</span><span class="sub">À transférer à la fin du mois</span><span class="pgr" data-pgcag="1" role="button" title="Cagnottage mois par mois" aria-label="Cagnottage mois par mois">📈</span></h2>
     <div class="ecoG">${ligne(MOIS_SEL===0 ? 'Cagnottage estimé mois en cours' : 'Cagnottage estimé', restePrevu, 'Prévisionnel en déficit : montant à prendre sur les réserves !')}${l2}</div>${pied}</section>`;
 }
 function vueAccueil(M){
@@ -2871,7 +2873,7 @@ function dessinerFeuille(){
     const dispo = groupesDe('depenses').filter(g=>!ks.includes('g:'+g)).sort(triFR), comptes = (CACHE?.accounts||[]).filter(a=>!a.archived && roleDe(a)!=='ignore');
     $('sheetTitle').textContent = 'Clé de répartition de l\'excédent';
     $('sheetBody').innerHTML = `<section class="card"><p class="hint">Part de l'excédent réalisé du mois à transférer vers chaque suivi ou catégorie en fin de mois (ligne « Économie en cours » de la Synthèse).</p>
-      <div class="cleCpts"><span>Comptes pris en compte (soldes)</span><div>${comptes.filter(a=>['courant','carte'].includes(roleDe(a)) || comptesCagnotte().includes(a.id)).map(a=>`<label><input type="checkbox" data-clecpt="${esc(a.id)}" ${comptesCagnotte().includes(a.id)?'checked':''}> ${esc(a.name)}</label>`).join('')}</div></div>
+      <div class="cleCpts"><span>Comptes pris en compte (soldes)</span><div>${comptes.filter(a=>roleDe(a)==='courant' || (comptesCagnotte().includes(a.id) && roleDe(a)!=='carte')).map(a=>`<label><input type="checkbox" data-clecpt="${esc(a.id)}" ${comptesCagnotte().includes(a.id)?'checked':''}> ${esc(a.name)}</label>`).join('')}</div></div>
       <p class="hint">Cagnottage à réaliser = soldes de ces comptes − encours des CB − reste à dépenser du mois (prévu − réalisé, par catégorie). Les mouvements classés dans une catégorie « Cagnottage » sont exclus du calcul.</p>
       <div class="cleL">${ks.map(k=>{ const x = libCle(k); return x ? `<label><span>${esc(x.emo+' '+x.nom)}${k.startsWith('g:') ? ` <button type="button" class="x cleX" data-clesuppr="${esc(k)}" title="Retirer de la clé" aria-label="Retirer de la clé">×</button>` : ''}</span><input type="number" inputmode="decimal" min="0" max="100" step="any" data-clepct="${esc(k)}" value="${cle[k] ?? ''}" placeholder="0"><em>%</em></label>` : ''; }).join('') || vide('Aucun suivi.')}</div>
       <label class="cleAdd">＋ Ajouter une catégorie<select data-cleadd="1"><option value="">— choisir</option>${dispo.map(g=>`<option value="${esc(g)}">${esc((EMO_GROUPE[g]||'📁')+' '+g)}</option>`).join('')}</select></label>
