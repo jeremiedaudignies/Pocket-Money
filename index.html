@@ -1075,6 +1075,17 @@ div.env.card{cursor:pointer;text-align:left}
 .detT{display:flex;gap:24px;justify-content:center;font-size:14px}.detT b{font-size:17px;margin-left:4px}
 .detP{display:grid;gap:2px;margin:4px 0 8px}.detP>div{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:3px 0;border-bottom:1px solid var(--line)}.detP small{color:var(--ink3)}
 .welImp{display:grid;gap:8px;margin-top:14px;text-align:left}.welImp textarea{width:100%;font-size:14px}
+/* v2.99 : Balance — histogramme à gauche, colonnes alignées avec les légendes des camemberts */
+.overview .balN{grid-template-columns:130px minmax(0,1fr) !important;gap:14px !important;align-items:start}.overview .balN .balV{width:130px !important;margin:0 !important}
+.overview .pies .pie{grid-template-columns:130px minmax(0,1fr) !important;column-gap:14px !important}.overview .pieS{width:130px !important}.overview .pie:nth-child(3) .pieS{width:130px !important}
+.overview .balT{table-layout:fixed;width:100%;border-collapse:collapse}
+.overview .balT th:nth-child(2),.overview .balT td:nth-child(2){width:84px}.overview .balT th:nth-child(3),.overview .balT td:nth-child(3){width:70px}
+.overview .balT td,.overview .balT th{padding-left:0 !important;padding-right:0 !important}.overview .balT td:nth-child(n+2),.overview .balT th:nth-child(n+2){text-align:right}
+.overview .balT td:first-child{overflow:hidden;text-overflow:ellipsis}
+.overview .balT .pt{width:10px !important;height:10px !important;margin:0 8px 0 0 !important;vertical-align:-1px}
+.overview .pieL>div{grid-template-columns:10px minmax(0,1fr) 84px 70px !important;column-gap:0 !important}.overview .pieL>div>i{width:10px !important;height:10px !important;margin-right:8px}
+.overview .pieL>div>span{padding-left:8px}.overview .pieL>div>b,.overview .pieL>div>small{text-align:right}
+.overview .balT tr.sousl td,.overview .pieL{font-size:12.5px !important}.overview .balT tr.sousl td:first-child,.overview .pieL span{color:var(--ink2)}
 </style>
 </head>
 <body>
@@ -1891,7 +1902,7 @@ function carteBalance(M, restePrevu, reste){
     <tr class="sep"><td><button class="lien" data-typeops="dep">Dépenses</button></td>${td(sp)}<td><b>${fut ? '—' : eur(sr)}</b></td></tr>
     ${lignes.map(([c,t,p,r,d])=>`<tr class="sousl"><td><i class="pt" data-det="${d}" role="button" tabindex="0" title="Détail des prévisions et des mouvements" style="background:${c}"></i>${t}</td>${td(p, true)}<td class="${!fut && r<0?'neg':''}">${fut ? '—' : eur(r)}</td></tr>`).join('')}
     <tr class="tot"><td>Total</td><td class="${restePrevu<0?'neg':'pos'}">${restePrevu>=0?'Excédent ':'Déficit '}${restePrevu>=0?'+':''}${eur(restePrevu)}</td><td class="${reste<0?'neg':'pos'}"><b>${fut ? '—' : (reste>=0?'Excédent +':'Déficit ')+eur(reste)}</b></td></tr></tbody></table>`;
-  return `<div class="balN">${table}${colonnesBalance(M.revPrevu, dP, M.revReel, dR, fut)}</div>
+  return `<div class="balN">${colonnesBalance(M.revPrevu, dP, M.revReel, dR, fut)}${table}</div>
     <div class="pies">${camembertsBalance(M, P, dP)}</div>
     <div class="legI"><div></div><details class="ginfo"><summary title="Informations sur ce graphique" aria-label="Informations sur ce graphique">i</summary><p class="gnote">Colonnes : répartition des revenus du mois entre les parts de dépenses et le reste à vivre (trait pointillé : revenus du mois). Camemberts : montants prévus du mois. Clic sur une catégorie du troisième camembert : détail de ses sous-catégories. Source : prévisionnel et ${esc(sourceWallet())}.</p></details></div>${blocNote('bal')}`;
 }
