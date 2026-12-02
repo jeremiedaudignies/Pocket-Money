@@ -940,7 +940,11 @@ button.pri:hover{background:#2f6fd6}
 .pieL .clic{cursor:pointer}.pieL .clic:hover span{color:var(--ink);text-decoration:underline dotted}.camRet{margin-left:auto;background:none !important;border:0;color:var(--pri) !important;font-size:12px !important;padding:0 !important;min-height:0 !important}
 @media (max-width:699px){.pies{grid-template-columns:1fr}}
 .sheetBg{z-index:45 !important}
-.grid.two>.hFix{overflow:auto;align-self:start}
+.eco h2{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.eco h2 .sub{font-weight:500;color:var(--ink2);font-size:12px}
+.ecoL{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap}.ecoM{font-size:22px;font-weight:800}.ecoAl{font-weight:700;font-size:14px}
+.ecoP{display:inline-flex;align-items:baseline;gap:5px;background:var(--field);border-radius:10px;padding:4px 10px;font-size:12.5px}.ecoP small{color:var(--ink3)}.ecoP b{font-size:13px}.ecoP.nr{opacity:.75}
+.cleL{display:grid;gap:4px;margin:8px 0}.cleL label{display:grid;grid-template-columns:minmax(0,1fr) 100px 16px;align-items:center;gap:8px;font-size:14px;margin:0}.cleL input{text-align:right;padding:4px 8px;min-height:0;height:30px}.cleT{text-align:right;font-size:13px}
+.grid.two>.hFix{overflow:auto;align-self:stretch !important;contain:size;min-height:240px}
 @media (min-width:1050px){
 body.moisProvs .top{display:none !important}
 .provs>h2{display:none}
@@ -949,9 +953,27 @@ body.moisProvs .top{display:none !important}
 .provMois .month{display:grid !important;grid-template-columns:32px minmax(0,1fr) 32px !important;gap:6px 0 !important;width:100% !important;padding:6px !important;border-radius:12px;margin:0 !important}
 .provMois .month #mNow,.provMois .month #mRapport{grid-column:1/-1;border:0 !important;border-top:1px solid var(--line) !important;border-radius:0 !important;padding:6px 4px 2px !important;min-height:0 !important;font-size:12px !important;white-space:normal;text-align:center}
 .provMois .month button{min-height:30px}
-.grid.two:has(>.overview){display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr)) !important;grid-template-areas:"bal kpi kpi" "bal tend rich";grid-template-rows:auto 1fr;align-items:start}
-.grid.two>.overview{grid-area:bal}.grid.two>.provs{grid-area:kpi;min-width:0}.grid.two>.tend{grid-area:tend}.grid.two>.rich{grid-area:rich}
-.grid.two:has(>.overview):not(:has(>.tend)){grid-template-areas:"bal kpi kpi" "bal rich rich"}
+.grid.two:has(>.overview){display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr)) !important;grid-template-areas:"bal kpi kpi" "bal eco eco" "bal tend rich";grid-template-rows:auto auto 1fr;align-items:start;gap:10px !important}
+.grid.two>.overview{grid-area:bal}.grid.two>.provs{grid-area:kpi;min-width:0}.grid.two>.tend{grid-area:tend}.grid.two>.rich{grid-area:rich}.grid.two>.eco{grid-area:eco}
+.grid.two:has(>.overview):not(:has(>.tend)){grid-template-areas:"bal kpi kpi" "bal eco eco" "bal rich rich"}
+.grid.two:has(>.overview):not(:has(>.eco)){grid-template-areas:"bal kpi kpi" "bal tend rich";grid-template-rows:auto 1fr}
+#view{padding-top:10px !important}
+.grid.two:has(>.overview){min-height:calc(100vh - 52px)}.grid.two>.overview{align-self:stretch}
+.grid.two>.eco{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;padding:8px 16px !important}.grid.two>.eco>h2{margin:0 !important;padding:0 !important;border:0 !important;font-size:14px}.grid.two>.eco .ecoM{font-size:20px}
+.grid.two>.card{padding:12px 16px !important}.grid.two>.card>h2{margin-bottom:6px !important;padding-bottom:6px !important}
+.overview .balT td{padding:2px 0 !important}.overview .balT th{padding-bottom:2px !important}
+.overview .pies{grid-template-columns:1fr 1fr !important;gap:8px 14px !important;margin-top:8px !important;padding-top:8px !important}
+.overview .pies .pie{display:grid !important;grid-template-columns:84px minmax(0,1fr) !important;column-gap:8px !important;align-items:center}
+.overview .pies .pie:nth-child(3){grid-column:1/-1;grid-template-columns:104px minmax(0,1fr) !important}
+.overview .pie .pieH{grid-column:1/-1;min-height:18px}.overview .pieS{width:84px !important;max-width:none !important;margin:2px 0 !important}.overview .pie:nth-child(3) .pieS{width:104px !important}
+.overview .pieL{font-size:10.5px !important}.overview .pieL>div{padding:0 !important;grid-template-columns:8px minmax(0,1fr) auto 24px !important;gap:4px !important}
+.overview .pie:nth-child(3) .pieL{display:grid;grid-template-columns:1fr 1fr;column-gap:14px}
+.overview .cmt{margin-top:4px}.overview .legI{margin-top:0}.overview>.hint{margin:4px 0 0;font-size:11px}
+.tabbar #monthBar{margin:6px 0 4px !important}
+.tend .env.envIn{padding-bottom:6px !important;margin-bottom:6px}.tend .env.envIn .eh{margin-bottom:0 !important}.tend .env.envIn .kpiM{margin:0 !important}.tend .env.envIn .kpiM b{font-size:20px !important}.tend .env.envIn .kpiM span,.tend .env.envIn .l{font-size:11.5px !important;margin:0 !important}.tend .env.envIn .pb{margin:3px 0 !important}
+.tend .segR{margin:4px 0 !important}.tend .segR button{padding:4px 8px !important;min-height:0 !important}.tend .gq{margin:2px 0 !important;font-size:12px}
+.tend .tendStats{margin-top:4px !important}.tend .tendStats b{font-size:17px !important}.tend .tendStats span{font-size:11px !important}
+.rich .segR{margin:4px 0 !important}.rich .segR button{padding:4px 8px !important;min-height:0 !important}.rich .big{font-size:24px !important}.rich .gq,.rich .gh h3{font-size:12px !important;margin:2px 0 !important}.rich .projR{margin-top:8px !important;padding-top:6px !important}.rich .soldesD summary{padding:4px 0 !important}
 .tabbar #monthBar{display:grid !important;grid-template-columns:30px minmax(0,1fr) 30px !important;gap:4px 0 !important;width:auto !important;padding:6px !important;margin:10px 0 6px !important;border:1px solid var(--line);border-radius:12px;background:var(--card)}
 .tabbar #monthBar span{font-size:13px}.tabbar #monthBar #mNow,.tabbar #monthBar #mRapport{grid-column:1/-1;border:0 !important;border-top:1px solid var(--line) !important;border-radius:0 !important;padding:6px 4px 2px !important;min-height:0 !important;font-size:12px !important;white-space:normal;text-align:center}
 .tabbar #monthBar button{min-height:28px}
@@ -1044,7 +1066,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '2.71';
+const VERSION = '2.72';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -2032,6 +2054,16 @@ function soldesOrdonnes(M, det){
 }
 const montantSolde = (x, f=eur) => `<b class="${x.v<0?'neg':''}">${f(x.v)}</b>${x.apresCB!=null ? ` <small class="${x.apresCB<0?'neg':''}" title="Solde une fois les débits différés des cartes déduits">(${f(x.apresCB)})</small>` : ''}`;
 const soldeTexte = v => { const r = Math.round(v); return r>0 ? 'Excédent de '+eur(r) : r<0 ? 'Déficit de '+eur(-r) : 'Équilibre parfait !'; };
+// « Économie en cours » : excédent réalisé du mois réparti entre les suivis selon la clé définie dans Catégories & Prévisionnel
+function carteEconomie(M, reste){
+  if(MOIS_SEL<0) return '';
+  const cle = CFG.cleRepart || {}, L = CFG.poches.filter(p=>Number(cle[p.id])>0).map(p=>({p, pct:Number(cle[p.id])})), tot = L.reduce((s,x)=>s+x.pct,0), v = Math.round(reste);
+  const titre = `<h2>Économie en cours :) <span class="sub">Cagnotte à transférer en fin de mois</span></h2>`;
+  if(v<0) return `<section class="card eco">${titre}<div class="ecoL"><b class="ecoM neg">−${eur(-v)}</b><span class="neg ecoAl">Trop dépensé ! Montant à retirer des réserves !</span></div></section>`;
+  const parts = L.map(x=>`<span class="ecoP"><i>${esc(x.p.emo)}</i>${esc(x.p.nom)} <small>${x.pct} %</small><b>${eur(Math.floor(v*x.pct/100))}</b></span>`).join('');
+  const nonR = tot < 100 && L.length ? `<span class="ecoP nr">Non réparti <small>${Math.round((100-tot)*10)/10} %</small><b>${eur(v - L.reduce((s,x)=>s+Math.floor(v*x.pct/100),0))}</b></span>` : '';
+  return `<section class="card eco">${titre}<div class="ecoL"><b class="ecoM pos">${eur(v)}</b>${L.length ? parts + nonR : `<span class="hint">Clé de répartition à définir dans Catégories &amp; Prévisionnel (⚖️ Clé de répartition).</span>`}</div></section>`;
+}
 function vueAccueil(M){
   const sorties = M.fixReel + M.envReel + M.epReel + M.libReel, reste = M.revReel - sorties, restePrevu = M.revPrevu - (M.fixPrevu + M.envPrevu + M.epPrevu);
   const der = M.fins[11];
@@ -2040,6 +2072,7 @@ function vueAccueil(M){
     <section class="card overview"><h2>Balance du mois ${(t=>t.charAt(0).toUpperCase()+t.slice(1))(MOIS_LONG[Number(M.A.slice(5,7))-1])} ${M.A.slice(0,4)}</h2>
       ${carteBalance(M, restePrevu, reste)}
       ${M.aClasser.filter(o=>o.r[1]>=M.A && o.r[1]<=M.B).length ? `<p class="hint">⚠️ ${M.aClasser.filter(o=>o.r[1]>=M.A && o.r[1]<=M.B).length} mouvement(s) non classé(s) ce mois-ci ne sont pas comptés : à classer dans l'onglet Soldes &amp; Mouvements (« Derniers mouvements »).</p>` : ''}</section>
+    ${carteEconomie(M, reste)}
     ${carteRichesse(M)}
     ${carteTendance(M)}
   </div>`;
@@ -2135,15 +2168,19 @@ function ajusterHauteurs(){
     if(t && v && v.getBoundingClientRect().width) GH_EXTRA.balH = Math.round(t.offsetHeight * 220 / v.getBoundingClientRect().width); }
   cartes.forEach(c=>{ const ids = c.classList.contains('tend') ? ['tend'] : ['rich-'+RICH_VUE, 'proj'];
     if(!memeLigne(c) || window.innerWidth < 1050){ ids.forEach(k=>delete GH_EXTRA[k]); c.classList.remove('hFix'); return; }
-    c.classList.add('hFix'); c.style.height = Math.max(240, Math.round(bal.getBoundingClientRect().bottom - c.getBoundingClientRect().top)) + 'px';
+    c.classList.add('hFix');
     const svgs = ids.map(k=>c.querySelector(k==='tend' ? 'svg.tendance' : k==='proj' ? '.projR svg' : '.gemba svg')).filter(Boolean); if(!svgs.length) return;
     // espace libre = hauteur de la carte − hauteur occupée par le contenu
     const css = getComputedStyle(c), occupe = [...c.children].reduce((s,e)=>s + e.getBoundingClientRect().height + parseFloat(getComputedStyle(e).marginTop||0) + parseFloat(getComputedStyle(e).marginBottom||0), 0) + parseFloat(css.paddingTop) + parseFloat(css.paddingBottom);
     const libre = c.clientHeight - occupe, parSvg = libre / svgs.length;
     svgs.forEach((svg,i)=>{ const k = ids.filter(k=>c.querySelector(k==='tend' ? 'svg.tendance' : k==='proj' ? '.projR svg' : '.gemba svg'))[i], ech = 660 / svg.getBoundingClientRect().width;
-      GH_EXTRA[k] = Math.max(-90, Math.round((GH_EXTRA[k]||0) + parSvg*ech)); }); });
+      GH_EXTRA[k] = Math.max(k==='proj' ? -80 : k==='tend' ? -80 : -100, Math.round((GH_EXTRA[k]||0) + parSvg*ech)); }); });
   if(JSON.stringify(GH_EXTRA)!==avant){ AJUST_EN_COURS = true; try{ const y = window.scrollY; render(); window.scrollTo(0, y); } finally { AJUST_EN_COURS = false; } }
 }
+document.addEventListener('click', e=>{ const b = e.target.closest && e.target.closest('[data-cleouv]'); if(!b || !estAdmin()) return; e.stopPropagation(); ouvrirFeuille('cle'); }, true);
+document.addEventListener('change', e=>{ const t = e.target; if(!t.dataset || t.dataset.clepct===undefined || !estAdmin()) return;
+  CFG.cleRepart ||= {}; const v = Number(t.value); if(t.value==='' || !v) delete CFG.cleRepart[t.dataset.clepct]; else CFG.cleRepart[t.dataset.clepct] = Math.max(0, Math.min(100, v));
+  enregistrer(); const y = $('sheetBody').scrollTop; render(); dessinerFeuille(); $('sheetBody').scrollTop = y; });
 document.addEventListener('toggle', e=>{ if(e.target.closest && e.target.closest('.hFix')) setTimeout(ajusterHauteurs, 0); }, true);
 let MINUT_HAUT = null, LARG_PREC = window.innerWidth;
 // redimensionnement (PC uniquement, largeur modifiée) : recalcul des hauteurs ; ignoré sur iPhone (la barre d'adresse change la hauteur en défilant)
@@ -2404,7 +2441,7 @@ function vueCategoriesPoches(){
           .map(([c,t])=>o(c+'-asc', t+(c==='montant'?' croissant':' (A → Z)'), CF.tri)+o(c+'-desc', t+(c==='montant'?' décroissant':' (Z → A)'), CF.tri)).join('')}</select></label>
       </div>
       <div class="fltRes" id="catRes"></div>
-      <div class="radd haut"><button class="pri" data-addcat="${CF.sens==='revenus'?'revenus':'depenses'}" data-haut="1">＋ Créer une catégorie</button>${estAdmin() ? '<button type="button" id="addPoche">＋ Ajouter un suivi</button>' : ''}${CF.gp.startsWith('p:') && CFG.poches.some(p=>'p:'+p.id===CF.gp) && estAdmin() ? `<button type="button" class="more" data-preg="${esc(CF.gp.slice(2))}">⚙️ Réglages de la provision</button>` : ''}</div>
+      <div class="radd haut"><button class="pri" data-addcat="${CF.sens==='revenus'?'revenus':'depenses'}" data-haut="1">＋ Créer une catégorie</button>${estAdmin() ? '<button type="button" id="addPoche">＋ Ajouter un suivi</button><button type="button" data-cleouv="1">⚖️ Clé de répartition</button>' : ''}${CF.gp.startsWith('p:') && CFG.poches.some(p=>'p:'+p.id===CF.gp) && estAdmin() ? `<button type="button" class="more" data-preg="${esc(CF.gp.slice(2))}">⚙️ Réglages de la provision</button>` : ''}</div>
       <div id="catList"></div>
       <p class="hint">Les montants de cet onglet forment le prévisionnel des mois à venir (à partir du mois suivant) ; le mois en cours et les mois passés sont figés et s'ajustent depuis la Synthèse (« Ajuster le prévisionnel »). Une sous-catégorie rangée dans une provision : son montant fait partie du budget du mois de la provision. Les lignes barrées sont terminées (date de fin passée).</p></section>
 `;
@@ -2724,6 +2761,12 @@ function dessinerFeuille(){
       + (x.comptes.length ? `<section class="card">${graphGemba({id:'solde-'+x.p.id, titre:'Solde du compte attitré', regles:false, nomSerie:'Solde en fin de mois',
         question:`Combien y a-t-il sur ${x.comptes.map(a=>a.name).join(', ')} ?`, points: soldeHisto(M, x.comptes),
         def:'Solde en fin de mois (mois en cours : solde à date) ; un solde est un stock, les règles d\'interprétation ne s\'appliquent pas', source: sourceWallet()})}</section>` : '');
+  } else if(FEUILLE.type==='cle'){
+    const cle = CFG.cleRepart || {}, tot = CFG.poches.reduce((s,p)=>s+(Number(cle[p.id])||0),0);
+    $('sheetTitle').textContent = 'Clé de répartition de l\'excédent';
+    $('sheetBody').innerHTML = `<section class="card"><p class="hint">Part de l'excédent réalisé du mois à transférer vers chaque suivi en fin de mois (carte « Économie en cours » de la Synthèse).</p>
+      <div class="cleL">${CFG.poches.map(p=>`<label><span>${esc(p.emo+' '+p.nom)}</span><input type="number" inputmode="decimal" min="0" max="100" step="any" data-clepct="${esc(p.id)}" value="${cle[p.id] ?? ''}" placeholder="0"><em>%</em></label>`).join('') || vide('Aucun suivi.')}</div>
+      <div class="cleT num ${tot>100?'neg':''}">Total : <b>${Math.round(tot*10)/10} %</b>${tot<100 ? ` · non réparti : ${Math.round((100-tot)*10)/10} %` : tot>100 ? ' · dépasse 100 %' : ''}</div></section>`;
   } else if(FEUILLE.type==='poche'){
     const i = CFG.poches.findIndex(p=>p.id===FEUILLE.arg); if(i<0 || !estAdmin()){ fermerFeuille(); return; }
     $('sheetTitle').textContent = 'Modifier la provision';
