@@ -963,6 +963,10 @@ body.moisProvs .top{display:none !important}
 .grid.two>.eco{display:flex;align-items:center;justify-content:center;gap:4px 16px;flex-wrap:wrap;padding:10px 16px !important}
 .grid.two>.card.eco>h2{display:flex;align-items:center !important;gap:8px;margin:0 !important;padding:0 !important;border:0 !important;line-height:1.2;font-size:14px}
 .grid.two>.card.eco .ecoL{display:flex;align-items:center;gap:8px 12px;line-height:1.2}.grid.two>.card.eco .ecoM{line-height:1}
+.grid.two>.card.eco{flex-direction:column;gap:4px !important;padding:8px 16px !important}
+.ecoG{display:grid;grid-template-columns:auto auto minmax(0,auto);align-items:center;justify-content:center;gap:4px 12px}
+.ecoLib{font-size:12.5px;color:var(--ink2);text-align:right;white-space:nowrap}.ecoG .ecoM{font-size:17px !important;text-align:right;white-space:nowrap}
+.ecoR{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.ecoG .ecoP{padding:2px 9px;font-size:12px}.ecoG .ecoAl{font-size:13px}
 .ecoC{flex-basis:100%;text-align:center;color:#8e8e93;font-size:11px}.ecoC b{color:var(--ink2);font-weight:600}
 .cleCpt,.cleAdd{display:grid;grid-template-columns:minmax(0,1fr) 220px;align-items:center;gap:8px;font-size:14px;margin:6px 0}.cleCpt select,.cleAdd select{min-height:0;height:32px;padding:2px 8px}
 .cleX{width:20px !important;height:20px !important;min-height:0 !important;padding:0 !important;font-size:13px !important;margin-left:6px;vertical-align:1px}.grid.two>.eco .ecoL{justify-content:center;align-items:center}.ecoP{align-items:center !important}.eco h2{align-items:center !important}.grid.two>.eco>h2{margin:0 !important;padding:0 !important;border:0 !important;font-size:14px}.grid.two>.eco .ecoM{font-size:20px}
@@ -1077,7 +1081,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '2.74';
+const VERSION = '2.75';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -2070,16 +2074,18 @@ const soldeTexte = v => { const r = Math.round(v); return r>0 ? 'Excédent de '+
 const libCle = k => { if(k.startsWith('g:')){ const g = k.slice(2); return {emo: EMO_GROUPE[g] || '📁', nom: g}; } const p = CFG.poches.find(x=>x.id===k); return p ? {emo:p.emo, nom:p.nom} : null; };
 const clesRepart = () => { const cle = CFG.cleRepart || {}; return [...CFG.poches.map(p=>p.id), ...Object.keys(cle).filter(k=>k.startsWith('g:'))].filter((k,i,a)=>a.indexOf(k)===i); };
 // « Économie en cours » : excédent réalisé du mois réparti entre les suivis / catégories selon la clé (Catégories & Prévisionnel)
-function carteEconomie(M, reste){
+function carteEconomie(M, reste, restePrevu){
   if(MOIS_SEL<0) return '';
-  const cle = CFG.cleRepart || {}, L = clesRepart().filter(k=>Number(cle[k])>0 && libCle(k)).map(k=>({...libCle(k), pct:Number(cle[k])})), tot = L.reduce((s,x)=>s+x.pct,0), v = Math.round(reste);
+  const cle = CFG.cleRepart || {}, L = clesRepart().filter(k=>Number(cle[k])>0 && libCle(k)).map(k=>({...libCle(k), pct:Number(cle[k])})), tot = L.reduce((s,x)=>s+x.pct,0);
   const cpt = (CACHE?.accounts||[]).find(a=>a.id===CFG.cleCompte);
   const pied = cpt ? `<div class="ecoC">Solde ${esc(cpt.name)} : <b class="${soldeActuel(cpt)<0?'neg':''}">${eur(soldeActuel(cpt))}</b></div>` : '';
-  const titre = `<h2><span>Économie en cours :)</span><span class="sub">Cagnotte à transférer en fin de mois</span></h2>`;
-  if(v<0) return `<section class="card eco">${titre}<div class="ecoL"><b class="ecoM neg">−${eur(-v)}</b><span class="neg ecoAl">Trop dépensé ! Montant à retirer des réserves !</span></div>${pied}</section>`;
-  const parts = L.map(x=>`<span class="ecoP"><i>${esc(x.emo)}</i>${esc(x.nom)} <small>${x.pct} %</small><b>${eur(Math.floor(v*x.pct/100))}</b></span>`).join('');
-  const nonR = tot < 100 && L.length ? `<span class="ecoP nr">Non réparti <small>${Math.round((100-tot)*10)/10} %</small><b>${eur(v - L.reduce((s,x)=>s+Math.floor(v*x.pct/100),0))}</b></span>` : '';
-  return `<section class="card eco">${titre}<div class="ecoL"><b class="ecoM pos">${eur(v)}</b>${L.length ? parts + nonR : `<span class="hint">Clé de répartition à définir dans Catégories &amp; Prévisionnel (⚖️ Clé de répartition).</span>`}</div>${pied}</section>`;
+  const ligne = (lib, val, alerte) => { const v = Math.round(val);
+    if(v<0) return `<span class="ecoLib">${lib}</span><b class="ecoM neg">−${eur(-v)}</b><span class="ecoR"><span class="neg ecoAl">${alerte}</span></span>`;
+    const parts = L.map(x=>`<span class="ecoP"><i>${esc(x.emo)}</i>${esc(x.nom)} <small>${x.pct} %</small><b>${eur(Math.floor(v*x.pct/100))}</b></span>`).join('');
+    const nonR = tot < 100 && L.length ? `<span class="ecoP nr">Non réparti <small>${Math.round((100-tot)*10)/10} %</small><b>${eur(v - L.reduce((s,x)=>s+Math.floor(v*x.pct/100),0))}</b></span>` : '';
+    return `<span class="ecoLib">${lib}</span><b class="ecoM pos">${eur(v)}</b><span class="ecoR">${L.length ? parts + nonR : `<span class="hint">Clé de répartition à définir dans Catégories &amp; Prévisionnel (⚖️ Clé de répartition).</span>`}</span>`; };
+  return `<section class="card eco"><h2><span>Économie en cours :)</span><span class="sub">Cagnotte à transférer en fin de mois</span></h2>
+    <div class="ecoG">${ligne('Cagnottage estimé', restePrevu, 'Prévisionnel en déficit : montant à prendre sur les réserves !')}${ligne('Cagnottage réalisé', reste, 'Trop dépensé ! Montant à retirer des réserves !')}</div>${pied}</section>`;
 }
 function vueAccueil(M){
   const sorties = M.fixReel + M.envReel + M.epReel + M.libReel, reste = M.revReel - sorties, restePrevu = M.revPrevu - (M.fixPrevu + M.envPrevu + M.epPrevu);
@@ -2089,7 +2095,7 @@ function vueAccueil(M){
     <section class="card overview"><h2>Balance du mois ${(t=>t.charAt(0).toUpperCase()+t.slice(1))(MOIS_LONG[Number(M.A.slice(5,7))-1])} ${M.A.slice(0,4)}</h2>
       ${carteBalance(M, restePrevu, reste)}
       ${M.aClasser.filter(o=>o.r[1]>=M.A && o.r[1]<=M.B).length ? `<p class="hint">⚠️ ${M.aClasser.filter(o=>o.r[1]>=M.A && o.r[1]<=M.B).length} mouvement(s) non classé(s) ce mois-ci ne sont pas comptés : à classer dans l'onglet Soldes &amp; Mouvements (« Derniers mouvements »).</p>` : ''}</section>
-    ${carteEconomie(M, reste)}
+    ${carteEconomie(M, reste, restePrevu)}
     ${carteRichesse(M)}
     ${carteTendance(M)}
   </div>`;
