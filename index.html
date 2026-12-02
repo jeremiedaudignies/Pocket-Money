@@ -1105,6 +1105,30 @@ div.env.card{cursor:pointer;text-align:left}
  html body .overview .pies .pie svg{width:150px !important;max-width:150px}
  html body .overview .pies .pieL{width:100% !important}
 }
+
+/* Menu latéral repliable (PC / iPad paysage) — repli et dépli uniquement au clic */
+#navPli{display:none}
+@media (min-width:1050px){
+ #navPli{display:grid;place-items:center;position:absolute;top:10px;right:8px;width:26px;height:26px;min-height:0;padding:0;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink2);font-size:15px;line-height:1;cursor:pointer;z-index:2}
+ #navPli:hover{color:var(--ink);border-color:var(--ink3)}
+ #navSettings .nset{display:none}
+ body.navPli{padding-left:72px !important}
+ body.navPli .tabbar{width:72px !important;padding:44px 10px 20px !important}
+ body.navPli #navPli{right:22px}
+ body.navPli .tabbar .brand{font-size:0 !important;justify-content:center;gap:0} body.navPli .tabbar .brand .nav-brand-mark{font-size:18px}
+ body.navPli .tabbar .nav-user{justify-content:center;padding:6px !important} body.navPli .tabbar .nav-user .nu{display:none !important}
+ body.navPli .tabbar #navTodo{font-size:0 !important;padding:8px 0 !important} body.navPli .tabbar #navTodo::before{content:'⚠️';font-size:15px}
+ body.navPli .tabbar [role="tab"]{font-size:0 !important;justify-content:center !important;padding:12px 0 !important;gap:0 !important}
+ body.navPli .tabbar [role="tab"] .nav-long{display:none !important}
+ body.navPli .tabbar [role="tab"] svg{margin:0 !important}
+ body.navPli .nav-foot small{display:none !important}
+ body.navPli .tabbar #monthBar{display:flex !important;flex-direction:column !important;align-items:center !important;gap:4px !important;padding:8px 2px !important;width:100% !important;min-width:0 !important}
+ body.navPli .tabbar #monthBar > *{width:auto !important;margin:0 !important;flex:none !important}
+ body.navPli .tabbar #mPrev{order:1} html body.navPli nav.tabbar #monthBar #mLabel{order:2;font-size:9.5px !important;min-width:0 !important;width:52px !important;padding:0 !important;line-height:1.2;text-align:center;white-space:normal !important;word-break:normal;overflow-wrap:normal;max-width:52px} body.navPli .tabbar #mNext{order:3}
+ html body.navPli nav.tabbar #monthBar #mRapport{order:4;font-size:0 !important;min-width:0 !important;padding:6px 0 !important;border-top:1px solid var(--line) !important;width:100% !important}
+ html body.navPli nav.tabbar #monthBar #mRapport::before{content:'📄';font-size:16px}
+ body.navPli #navSettings{padding:8px 0 !important;text-align:center;display:flex;justify-content:center} body.navPli #navSettings .nlab{display:none} body.navPli #navSettings .nset{display:inline;font-size:17px}
+}
 </style>
 </head>
 <body>
@@ -1124,11 +1148,11 @@ div.env.card{cursor:pointer;text-align:left}
 <main id="view" tabindex="-1"></main>
 </div>
 
-<nav class="tabbar" aria-label="Navigation principale"><div class="brand"><span class="nav-brand-mark">P</span>Pocket-Money</div><button type="button" class="nav-user" id="navUser" aria-label="Profil"></button><button type="button" id="navTodo" data-open="todo">Mouvements à classer</button><div role="tablist" aria-label="Rubriques">
+<nav class="tabbar" aria-label="Navigation principale"><button type="button" id="navPli" aria-label="Replier le menu" title="Replier le menu">«</button><div class="brand"><span class="nav-brand-mark">P</span>Pocket-Money</div><button type="button" class="nav-user" id="navUser" aria-label="Profil"></button><button type="button" id="navTodo" data-open="todo">Mouvements à classer</button><div role="tablist" aria-label="Rubriques">
   <button role="tab" data-tab="accueil" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Synthèse</button>
   <button role="tab" data-tab="epargne" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11a7 6 0 0 1 13.5-1.5H20v4h-1.6A7 6 0 0 1 16 17v3h-3v-2h-3v2H7v-3.3A6 6 0 0 1 5 11z"/><path d="M15 9h.01M10 6.5h3"/></svg><span class="nav-long">Soldes &amp; Mouvements</span></button>
   <button role="tab" data-tab="prev" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6M9 11h6M9 15h3"/></svg><span class="nav-long">Catégories &amp; Prévisionnel</span></button>
-</div><div class="nav-foot"><button id="navSettings">Réglages et connexion</button><small>Une vision claire.<br>Des décisions sereines.</small></div></nav>
+</div><div class="nav-foot"><button id="navSettings" title="Réglages et connexion"><span class="nset">⚙️</span><span class="nlab">Réglages et connexion</span></button><small>Une vision claire.<br>Des décisions sereines.</small></div></nav>
 
 <div class="sheetBg" id="sheetBg" hidden><div class="sheetBox" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" tabindex="-1"><div class="sheetHead"><h3 id="sheetTitle"></h3><button id="sheetClose">‹ Retour</button></div><div id="sheetBody"></div></div></div>
 
@@ -1181,7 +1205,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '3.03';
+const VERSION = '3.04';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -2346,6 +2370,11 @@ document.addEventListener('change', e=>{ const t = e.target; if(!t.dataset || t.
 // Type de KPI d'une provision : « Suivi d'une dépense » (budget du mois) ou « Suivi d'une cagnotte » (solde du compte attitré)
 const kpiDe = p => p.kpi || (/aliment|carbur/.test(sansAccent(p.nom||'')) ? 'depense' : 'cagnotte');
 let GH_EXTRA = {}, AJUST_EN_COURS = false;
+(function(){ let pli = false; try{ pli = localStorage.getItem('budget.navPli')==='1'; }catch(e){}
+  const appliquer = () => { document.body.classList.toggle('navPli', pli); const b = $('navPli'); if(b){ b.textContent = pli ? '»' : '«'; b.title = b.ariaLabel = pli ? 'Déplier le menu' : 'Replier le menu'; } };
+  appliquer();
+  $('navPli').addEventListener('click', ()=>{ pli = !pli; try{ localStorage.setItem('budget.navPli', pli?'1':'0'); }catch(e){} appliquer(); LARG_PREC = -1; if(typeof render==='function') render(); });
+})();
 function ajusterHauteurs(){
   if(AJUST_EN_COURS) return;
   const bal = document.querySelector('.grid.two>.overview'), cartes = [...document.querySelectorAll('.grid.two>.tend, .grid.two>.rich')];
