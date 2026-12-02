@@ -625,6 +625,9 @@ body.app-ready>#previewNotice{display:none}
 .ginfo{margin-top:4px}.ginfo summary{list-style:none;cursor:pointer;width:22px;height:22px;border-radius:50%;border:1.5px solid #8e8e93;color:#d1d1d6;font:italic 700 13px/19px Georgia,serif;text-align:center}.ginfo summary::-webkit-details-marker{display:none}
 .ginfo[open]{flex-basis:100%}.ginfo[open] summary{background:#3a3a3c;color:#fff}.ginfo .gnote{margin:6px 0 0}
 .projR{margin-top:18px;padding-top:12px;border-top:1px solid var(--line)} .projR .gseg{flex-wrap:wrap}
+.bmBtns{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:10px 0 0}.bmBtns button{min-height:0 !important;height:auto;padding:5px 14px !important;font-size:13px !important;line-height:1.3;border-radius:10px}
+.bmForm{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:8px}.bmForm input,.bmForm select,.bmForm button{min-height:0 !important;padding:4px 8px !important;font-size:13px !important;height:28px;border-radius:8px}.bmForm>*{width:auto !important;flex:0 1 auto;margin:0 !important}.bmForm #bmDepNom{flex:1 1 200px}.bmForm select{flex:0 1 190px}.bmForm #bmDepM{flex:0 0 150px}
+.lignesEd input,.cel input[data-bm]{padding:2px 8px !important;min-height:0 !important;height:26px;font-size:13px !important;border-radius:7px}
 .prat{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:2px 16px;max-height:46vh;overflow:auto;padding:4px 0}.prat label{display:flex;align-items:center;gap:8px;font-size:13px;padding:5px 0;border-bottom:1px solid #2c2c2e}.prat input{width:18px;height:18px;flex:none}
 .nav-user .ver{max-width:100%;white-space:nowrap;letter-spacing:0;font-size:10px !important;padding:1px 6px 1px 2px;overflow:hidden}
 .nav-user .nu{min-width:0;max-width:100%}
@@ -999,7 +1002,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '2.62';
+const VERSION = '2.63';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -2615,11 +2618,11 @@ function dessinerFeuille(){
           <div class="g2 tetes"><div>Prévisionnel</div><div>Consolidé</div></div>
           ${L.map(g=>`<div class="g2 ligne">${celluleP(g, P)}${celluleR(g, P)}</div>`).join('') || vide('Rien ce mois-ci.')}</section>`; };
       $('sheetBody').innerHTML = `<section class="card"><div class="g2 bals">
-          <div><h2>Prévisionnel <span class="sub num" style="margin-left:auto">${nomMois}</span></h2>${barreComparaison(M.revPrevu, totP, 'Revenus', 'Dépenses')}<div class="bstat num">${etatBalance(M.revPrevu, totP)}</div>
-            ${moisEditable() ? `<div class="acts" style="justify-content:center"><button data-bmedit="1" class="${edit?'pri':''}">${edit ? '✓ Terminer l\'ajustement' : '✏️ Ajuster le prévisionnel de '+nomMois}</button>
-</div>` : ''}</div>
+          <div><h2>Prévisionnel <span class="sub num" style="margin-left:auto">${nomMois}</span></h2>${barreComparaison(M.revPrevu, totP, 'Revenus', 'Dépenses')}<div class="bstat num">${etatBalance(M.revPrevu, totP)}</div></div>
           <div><h2>Consolidé <span class="sub num" style="margin-left:auto">${nomMois}</span></h2>${barreComparaison(M.revReel, totR, 'Revenus', 'Dépenses')}<div class="bstat num">${etatBalance(M.revReel, totR)}</div></div></div>
-          ${edit ? `<p class="hint">Les montants saisis ne valent que pour ${nomMois} ; les mois suivants repartent du prévisionnel de base. Les montants de base se règlent dans l'onglet Catégories &amp; Prévisionnel.</p>` : ''}</section>`
+          ${moisEditable() ? `<div class="acts bmBtns"><button data-bmedit="1" class="${edit?'pri':''}">${edit ? '✓ Terminer l\'ajustement' : '✏️ Ajuster le prévisionnel de '+nomMois}</button>${edit ? `<button data-bmnew="1">＋ Ajouter une catégorie</button>` : ''}</div>
+          ${edit && FEUILLE.ajoutDep ? `<div class="bmForm"><input type="text" id="bmDepNom" placeholder="Nom de la sous-catégorie"><select id="bmDepTm" aria-label="Type de mouvement">${Object.entries(TM_DEP).filter(([c])=>c!=='ep').sort((a,b)=>a[1][0].localeCompare(b[1][0],'fr')).map(([c,x])=>`<option value="${c}" ${c==='bi'?'selected':''}>${x[0]}</option>`).join('')}</select><select id="bmDepGp" aria-label="Catégorie">${optionsGP('depenses', 'g:Autres').replace(/<optgroup label="Créer">[\s\S]*?<\/optgroup>/,'')}</select><input type="number" inputmode="decimal" step="any" id="bmDepM" placeholder="Montant de ${nomMois}"><button class="pri" data-bmdepadd="1">Ajouter</button></div>` : ''}` : ''}
+          ${edit ? `<p class="hint">Les montants saisis ne valent que pour ${nomMois} ; les mois suivants repartent du prévisionnel de base. Les montants de base se règlent dans l'onglet Catégories &amp; Prévisionnel. Une catégorie ajoutée ici ne vaut que pour ${nomMois}.</p>` : ''}</section>`
         + parts.map(partie).join('');
       return;
     }
@@ -2628,7 +2631,7 @@ function dessinerFeuille(){
     const prev = Object.values(M.catById).filter(c=>c.type===T).map(c=>({c, v:prevuCat(c)})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v);
     const totPrev = prev.reduce((s,x)=>s+x.v,0), nomC = c => c.nom;
     const adm = estAdmin(), edit = rev && moisEditable() && FEUILLE.edit, ym = YM_BUDGET, nomM = MOIS_LONG[new Date(M.A).getUTCMonth()];
-    const boutonsRev = rev && moisEditable() ? `<div class="acts" style="justify-content:center;margin-top:10px"><button data-bmedit="1" class="${edit?'pri':''}">${edit ? '✓ Terminer l\'ajustement' : '✏️ Ajuster le prévisionnel de '+nomM}</button>
+    const boutonsRev = rev && moisEditable() ? `<div class="acts bmBtns"><button data-bmedit="1" class="${edit?'pri':''}">${edit ? '✓ Terminer l\'ajustement' : '✏️ Ajuster le prévisionnel de '+nomM}</button>
 </div>` : '';
     // Lignes alignées : une ligne par catégorie, prévisionnel à gauche, consolidé à droite
     const editables = edit ? Object.values(M.catById).filter(c=>c.type==='rev' && !finie(c.l) && (!c.l.ponctuel || c.l.ponctuel===ym) && (c.l.f!=='an' || !Number(c.l.mois) || prevuCat(c)>0)) : [];
@@ -2919,7 +2922,14 @@ $('sheetBody').addEventListener('click', e=>{
     const l = {id:nouvelId(), g:'Autres revenus', nom, m:0, f:'mois', ponctuel:YM_BUDGET}; budget().revenus.push(l);
     CFG.budgetMois ||= {}; CFG.budgetMois[YM_BUDGET] = {...(CFG.budgetMois[YM_BUDGET]||{}), [l.id]: m};
     enregistrer(); render(); dessinerFeuille(); return; }
-  if(e.target.closest('[data-bmedit]')){ FEUILLE.edit = !FEUILLE.edit; dessinerFeuille(); return; }
+  if(e.target.closest('[data-bmedit]')){ FEUILLE.edit = !FEUILLE.edit; FEUILLE.ajoutDep = false; dessinerFeuille(); return; }
+  if(e.target.closest('[data-bmnew]')){ FEUILLE.ajoutDep = !FEUILLE.ajoutDep; dessinerFeuille(); if(FEUILLE.ajoutDep) $('bmDepNom')?.focus(); return; }
+  if(e.target.closest('[data-bmdepadd]')){ if(!estAdmin()) return; const nom = $('bmDepNom').value.trim(), m = Number($('bmDepM').value)||0, tm = $('bmDepTm').value, gp = $('bmDepGp').value, X = TM_DEP[tm];
+    if(!nom){ $('bmDepNom').focus(); return; }
+    const l = {id:nouvelId(), nom, m:0, t:X[1], part:X[2], tm, ponctuel:YM_BUDGET, maj:Date.now()};
+    if(gp.startsWith('p:')){ l.poche = gp.slice(2); l.g = (CFG.poches.find(p=>p.id===l.poche)||{}).nom || 'Autres'; if(l.t!=='epargne') l.t = 'env'; } else l.g = gp.slice(2) || 'Autres';
+    budget().depenses.push(l); CFG.budgetMois ||= {}; CFG.budgetMois[YM_BUDGET] = {...(CFG.budgetMois[YM_BUDGET]||{}), [l.id]: m};
+    FEUILLE.ajoutDep = false; enregistrer(); const y = $('sheetBody').scrollTop; render(); dessinerFeuille(); $('sheetBody').scrollTop = y; return; }
   const mv = e.target.closest('[data-mvts]'); if(mv){ const k = mv.dataset.mvts, l = mv.nextElementSibling; const o = l.hidden; l.hidden = !o; if(o) OUVERTS.add(k); else OUVERTS.delete(k);
     mv.textContent = mv.textContent.replace(/[▸▾]$/, o?'▾':'▸'); return; }
   const pl = e.target.closest('[data-plan]'); if(pl){ const k = pl.dataset.plan, box = pl.closest('.cel').querySelector('.planL'); if(!box) return;
