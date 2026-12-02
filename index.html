@@ -1128,7 +1128,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '2.83';
+const VERSION = '2.84';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -3583,6 +3583,9 @@ prendreSnap(); ensureIds(); noterChangements();
 try{ if(!localStorage.getItem('budget.migCle') && estAdmin() && (CFG.cleRepart || CFG.cleCompte)){ ['cleRepart','cleCompte'].forEach(k=>{ if(CFG[k]!==undefined) DIRTY[k] = true; }); garderDirty(); } localStorage.setItem('budget.migCle','1'); }catch(e){}
 // v2.79 : commentaires permanents partagés (consultation sur iPhone) — poussés une première fois depuis le PC
 try{ if(!localStorage.getItem('budget.migNotes') && !LECTURE_SEULE && estAdmin()){ noteDe(''); if(CFG.notesPerm){ DIRTY.notesPerm = true; garderDirty(); } } localStorage.setItem('budget.migNotes','1'); }catch(e){}
+// v2.84 : ajoute « SG Compte CB » aux comptes de la clé de répartition (demande de Jérém), une fois, sur le PC
+try{ if(!localStorage.getItem('budget.migCleCB') && !LECTURE_SEULE && estAdmin() && CACHE && CACHE.accounts){ const cb = CACHE.accounts.find(a=>/^sg\s+compte\s+cb$/.test(sansAccent(a.name||'').trim()));
+  if(cb){ const L = new Set(comptesCagnotte()); if(!L.has(cb.id)){ L.add(cb.id); CFG.cleComptes = [...L]; delete CFG.cleCompte; } localStorage.setItem('budget.migCleCB','1'); } } }catch(e){}
 enregistrer(); if(Object.keys(DIRTY).length) setTimeout(planifierEnvoi, 2000);
 try{ const t = localStorage.getItem('budget.tab'); if(['accueil','revenus','fixes','enveloppes','equilibre','epargne','profil','prev'].includes(t)) ONGLET = ['fixes','revenus','enveloppes','equilibre'].includes(t) ? 'accueil' : t; }catch(e){}
 render();
