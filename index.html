@@ -1022,13 +1022,13 @@ div.env.card{cursor:pointer;text-align:left}
  .provs .env .envmv{font-size:11px !important;margin-top:2px !important} .provs .env .pb{margin-top:3px !important}
  .provs .env .pgr{width:24px !important;height:24px !important;font-size:11px !important}
  .grid.two>.card.eco{align-items:stretch !important;padding:10px 12px !important}
- .grid.two>.card.eco>h2{flex-wrap:wrap;justify-content:flex-start}
+ .grid.two>.card.eco>h2{flex-wrap:wrap;justify-content:flex-start} .grid.two>.card.eco>h2 .pgr{order:2;margin-left:auto} .grid.two>.card.eco>h2 .sub{order:3;flex-basis:100%;margin:2px 0 0 !important}
  .ecoG{display:grid !important;grid-template-columns:auto 1fr !important;justify-content:stretch !important;gap:4px 10px !important}
  .ecoG .ecoLib{text-align:left !important;white-space:normal !important}
  .ecoG .ecoM{text-align:right !important}
  .ecoG .ecoR{grid-column:1 / -1 !important;justify-content:flex-start;margin:0 0 8px}
  .ecoG .ecoAl{font-size:12.5px !important}
- .ecoC{text-align:left !important}
+ .ecoC{text-align:left !important;font-size:12px !important;line-height:1.4 !important;color:var(--ink2)} .ecoG .ecoAl{line-height:1.35 !important}
 }
 
 /* v2.78 : mouvements à classer, comptes de la clé (hors media query) */
@@ -1083,7 +1083,7 @@ div.env.card{cursor:pointer;text-align:left}
       <textarea id="cfgText" rows="3" style="margin-top:8px" placeholder="Colle ici les réglages copiés"></textarea>
       <div class="acts" style="margin-top:6px"><button id="importCfg">Importer</button></div>
     </div>
-    <div class="ed" id="blocFoyer" hidden><h4>Synchronisation du foyer</h4>
+    <div class="ed" id="blocFoyer"><h4>Synchronisation du foyer</h4>
       <p class="muted" style="margin-top:0">Partage automatique entre vos appareils (PC, iPhone, iPad) des comptes, catégories, cibles, codes, classements et poches. Tout est chiffré sur l'appareil avec le code foyer ; le jeton et le prénom ne sont jamais partagés.</p>
       <input type="password" id="foyerCode" autocomplete="off" placeholder="Code foyer : la même phrase sur chaque appareil">
       <div class="acts" style="margin-top:6px"><button class="pri" id="foyerOn">Activer</button><button id="foyerOff">Désactiver sur cet appareil</button></div>
@@ -1114,11 +1114,11 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '2.81';
+const VERSION = '2.82';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
-const SYNC_ACTIF = false;   // synchronisation entre appareils désactivée (PC seul) ; le code reste en place
+const SYNC_ACTIF = true;    // synchronisation en sens unique : le PC envoie au foyer, l'iPhone (consultation seule) reçoit et affiche l'état du PC
 const LOGO = document.querySelector('link[rel="icon"]').href;
 const sansAccent = t => String(t ?? '').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const setStatus = t => { document.getElementById('status').textContent = t || ''; };
@@ -2082,7 +2082,7 @@ function carteRichesse(M){
   const cptsV = M.accsTous.filter(a=>v.roles.includes(roleDe(a))), pts = soldeHisto(M, cptsV);
   const parEnf = RICH_VUE==='enf' && cptsV.length>1 ? cptsV.map((a,i)=>({nom:a.name.replace(/^LCL\s+(Compte\s+)?/i,''), c:[OI.rose, OI.jaune, OI.vert][i%3], v:soldeHisto(M, [a]).map(p=>p.v)})) : [];
   const total = det.reduce((s,x)=>s+x.v,0);
-  return `<section class="card rich"><h2>Richesse</h2>
+  return `<section class="card rich"><h2>💰 Richesse</h2>
       <div class="segR" role="tablist">${Object.entries(V).map(([k,x])=>`<button role="tab" aria-selected="${k===RICH_VUE}" data-richvue="${k}">${x.t}</button>`).join('')}</div>
       <div class="big num">${eur(total)}</div><div class="sub">${finTexte(M.fins[11])}${RICH_VUE==='cpt' || RICH_VUE==='tot' ? ' · débits différés CB déduits' : ''}</div>
       ${graphGemba({id:'rich-'+RICH_VUE, titre:v.t+' en fin de mois', regles:false, nomSerie:'Total', autres:parEnf, points:pts,
@@ -2131,7 +2131,7 @@ function carteEconomie(M, reste, restePrevu){
     const nonR = tot < 100 && L.length ? `<span class="ecoP nr">Non réparti <small>${Math.round((100-tot)*10)/10} %</small><b>${eur(v - L.reduce((s,x)=>s+Math.floor(v*x.pct/100),0))}</b></span>` : '';
     return `<span class="ecoLib">${lib}</span><b class="ecoM pos">${eur(v)}</b><span class="ecoR">${L.length ? parts + nonR : `<span class="hint">Clé de répartition à définir dans Catégories &amp; Prévisionnel (⚖️ Clé de répartition).</span>`}</span>`; };
   const l2 = MOIS_SEL===0 ? ligne('Cagnottage à réaliser', T ? T.total : null, 'Trop dépensé ! Montant à retirer des réserves !') : ligne('Cagnottage réalisé', reste, 'Trop dépensé ! Montant à retirer des réserves !');
-  return `<section class="card eco"><h2><span>Économie en cours :)</span><span class="sub">Cagnotte à transférer en fin de mois</span><span class="pgr" data-pgcag="1" role="button" title="Cagnottage mois par mois" aria-label="Cagnottage mois par mois">📈</span></h2>
+  return `<section class="card eco"><h2><span>🧦 Cagnotte</span><span class="sub">Cagnotte à transférer en fin de mois</span><span class="pgr" data-pgcag="1" role="button" title="Cagnottage mois par mois" aria-label="Cagnottage mois par mois">📈</span></h2>
     <div class="ecoG">${ligne(MOIS_SEL===0 ? 'Cagnottage estimé mois en cours' : 'Cagnottage estimé', restePrevu, 'Prévisionnel en déficit : montant à prendre sur les réserves !')}${l2}</div>${pied}</section>`;
 }
 function vueAccueil(M){
@@ -2139,7 +2139,7 @@ function vueAccueil(M){
   const der = M.fins[11];
   return `<div class="grid two">
     ${cartesProvisions(M)}
-    <section class="card overview"><h2>Balance du mois ${(t=>t.charAt(0).toUpperCase()+t.slice(1))(MOIS_LONG[Number(M.A.slice(5,7))-1])} ${M.A.slice(0,4)}</h2>
+    <section class="card overview"><h2>⚖️ Balance du mois ${(t=>t.charAt(0).toUpperCase()+t.slice(1))(MOIS_LONG[Number(M.A.slice(5,7))-1])} ${M.A.slice(0,4)}</h2>
       ${carteBalance(M, restePrevu, reste)}
       ${M.aClasser.filter(o=>o.r[1]>=M.A && o.r[1]<=M.B).length ? `<p class="hint">⚠️ ${M.aClasser.filter(o=>o.r[1]>=M.A && o.r[1]<=M.B).length} mouvement(s) non classé(s) ce mois-ci ne sont pas comptés : à classer dans l'onglet Soldes &amp; Mouvements (« Derniers mouvements »).</p>` : ''}</section>
     ${carteEconomie(M, reste, restePrevu)}
@@ -2156,7 +2156,7 @@ let TEND_VUE = 't';
 function carteTendance(M){
   const x = M.poches.find(z=>/aliment/.test(sansAccent(z.p.nom||''))); if(!x || !x.budget) return '';
   // mois à venir : même carte (pour garder la disposition), sans tendance tant que le mois n'a pas commencé
-  if(MOIS_SEL<0) return `<section class="card tend"><h2>Suivi dépense ${esc(x.p.nom.toLowerCase())} <span class="sub num" style="margin-left:auto">${eur(0)} / ${eur(x.budget)}</span></h2>${KPI_TEND}<p class="hint" style="text-align:center;margin-top:24px">Mois à venir : la tendance s'affichera dès le début du mois.</p>${blocNote('tend')}</section>`;
+  if(MOIS_SEL<0) return `<section class="card tend"><h2>🛒 Suivi dépense ${esc(x.p.nom.toLowerCase())} <span class="sub num" style="margin-left:auto">${eur(0)} / ${eur(x.budget)}</span></h2>${KPI_TEND}<p class="hint" style="text-align:center;margin-top:24px">Mois à venir : la tendance s'affichera dès le début du mois.</p>${blocNote('tend')}</section>`;
   const [y, m] = M.A.split('-').map(Number), N = new Date(y, m, 0).getDate(), auj = new Date(), enCours = MOIS_SEL===0;
   const jA = enCours ? auj.getDate() : N, ops = M.mvts.filter(o=>x.idsEnv.has(o.cat) && o.r[1]>=M.A && o.r[1]<=M.B);
   const cum = []; let c = 0; for(let d=1; d<=jA; d++){ const j = M.A.slice(0,8)+String(d).padStart(2,'0'); c += ops.filter(o=>o.r[1]===j).reduce((s,o)=>s-o.r[2],0); cum.push(Math.max(0,c)); }
@@ -2186,7 +2186,7 @@ function carteTendance(M){
     <div class="legI"><div class="leg"><span><i style="background:${OI.bleu}"></i>Dépensé (cumul du mois)</span>${enCours?`<span><i class="tiret bleu"></i>Projection au rythme actuel</span>`:''}<span><i class="tiret blanc"></i>Budget du mois</span></div>
     <details class="ginfo"><summary title="Informations sur ce graphique" aria-label="Informations sur ce graphique">i</summary><p class="gnote">Cumul quotidien des dépenses classées dans « ${esc(x.p.nom)} » ; projection = moyenne quotidienne × jours restants. Graphique opérationnel du mois (hors standard mensuel). Source : ${esc(sourceWallet())}.</p></details></div>`;
   const dep = x.ops.filter(o=>x.idsEnv.has(o.cat));
-  return `<section class="card tend"><h2>Suivi dépense ${esc(x.p.nom.toLowerCase())} <span class="sub num" style="margin-left:auto">${eur(c)} / ${eur(x.budget)}</span></h2>
+  return `<section class="card tend"><h2>🛒 Suivi dépense ${esc(x.p.nom.toLowerCase())} <span class="sub num" style="margin-left:auto">${eur(c)} / ${eur(x.budget)}</span></h2>
     ${KPI_TEND}<div class="segR" role="tablist"><button role="tab" aria-selected="${TEND_VUE!=='dep'}" data-tendvue="t">Tendance</button><button role="tab" aria-selected="${TEND_VUE==='dep'}" data-tendvue="dep">Dépenses (${dep.length})</button></div>
     ${TEND_VUE==='dep' ? `<div class="tendList">${dep.map(o=>ligneOp(M,o,false)).join('') || vide('Aucune dépense rattachée ce mois-ci.')}</div>`
       : `${svg}<div class="tendStats num"><div><b class="${enCours && moy>reco?'neg':''}">${eur2(moy)}</b><span>Moyenne quotidienne</span></div><div><b class="${reco<0?'neg':''}">${eur2(reco)}</b><span>${enCours ? 'Recommandé par jour (reste ÷ jours restants)' : 'Budget par jour'}</span></div></div>`}${blocNote('tend')}</section>`;
@@ -2974,7 +2974,7 @@ async function doSync(full){
   try{ await sync(full); setStatus(''); } catch(e){ setStatus(e.message); }
   render(); renderAccList(); dessinerFeuille();
 }
-const LIBRES_REGLAGES = ['closeSettings','settingsCloseTop','fullSync'];   // seules actions permises à un appareil non administrateur
+const LIBRES_REGLAGES = ['closeSettings','settingsCloseTop','fullSync','foyerCode','foyerOn','foyerOff'];   // seules actions permises à un appareil non administrateur
 function verrouillerReglages(){
   const ro = !estAdmin(), box = $('settings'); let b = $('roReglages');
   if(ro && !b){ b = document.createElement('p'); b.id = 'roReglages'; b.className = 'ro-banner card'; b.style.margin = '0 0 12px';
@@ -3489,6 +3489,8 @@ $('foyerOn').addEventListener('click', async ()=>{
   try{
     await prepFoyer();
     const o = await lireFoyer();
+    if(LECTURE_SEULE){ if(!o){ etatFoyer('Aucun foyer trouvé avec ce code : vérifie-le, et que la synchronisation est active sur le PC.'); return; }
+      DIRTY = {}; appliquerFoyer(o, true); return; }
     if(!o){ await envoyerFoyer(true); etatFoyer('Nouveau foyer créé avec ce code : les réglages de cet appareil servent de référence. (Si un autre appareil est déjà synchronisé, le code saisi est différent : vérifie-le.)'); return; }
     const pareil = JSON.stringify(PARTAGE.map(k=>o.d?.[k] ?? null)) === partage();
     if(pareil){ CFG.majFoyer = o.u; save(K_CFG,CFG); etatFoyer('Foyer rejoint : réglages déjà identiques.'); return; }
@@ -3571,7 +3573,8 @@ enregistrer(); if(Object.keys(DIRTY).length) setTimeout(planifierEnvoi, 2000);
 try{ const t = localStorage.getItem('budget.tab'); if(['accueil','revenus','fixes','enveloppes','equilibre','epargne','profil','prev'].includes(t)) ONGLET = ['fixes','revenus','enveloppes','equilibre'].includes(t) ? 'accueil' : t; }catch(e){}
 render();
 
-tirerFoyer();
+// v2.82 : réactivation de la synchro — le PC, source de vérité, pousse d'abord tout son état au foyer (une fois), avant toute lecture
+(async ()=>{ try{ if(!LECTURE_SEULE && (CFG.foyer||'').trim() && !localStorage.getItem('budget.migSync82')){ await envoyerFoyer(true); localStorage.setItem('budget.migSync82','1'); } }catch(e){ etatFoyer(e.message); } tirerFoyer(); })();
 doSync(false);
 setInterval(()=>doSync(false), 60*60*1000);
 // Retour sur l'app (iPhone : l'app est souvent reprise sans être rechargée) : mise à jour si les données ont plus de 15 min
