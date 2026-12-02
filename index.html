@@ -1114,7 +1114,7 @@ div.env.card{cursor:pointer;text-align:left}
     <div class="ed"><h4>Copier vers un autre appareil</h4>
       <p class="muted" style="margin-top:0">Copie les comptes, catégories, codes, poches et l'adresse du relais. Le jeton n'est ajouté que si tu coches la case.</p>
       <label style="display:flex;align-items:center;gap:8px;margin:6px 0 0;color:var(--ink)"><input type="checkbox" id="withToken" style="width:22px;height:22px"> Inclure le jeton d'API (à ne partager que par un canal sûr)</label>
-      <div class="acts" style="margin-top:6px"><button id="shareCfg">Partager (AirDrop…)</button><button id="copyCfg">Copier les réglages</button></div>
+      <div class="acts" style="margin-top:6px"><button id="shareCfg">Partager (AirDrop…)</button><button id="copyCfg">Copier les réglages</button><button id="copyCourt" title="Jeton, relais et code foyer uniquement : le reste arrive par la synchronisation">Copier le code court iPhone / iPad</button></div>
       <textarea id="cfgText" rows="3" style="margin-top:8px" placeholder="Colle ici les réglages copiés"></textarea>
       <div class="acts" style="margin-top:6px"><button id="importCfg">Importer</button></div>
     </div>
@@ -1151,7 +1151,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '2.98';
+const VERSION = '2.99';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -3400,6 +3400,12 @@ $('accList').addEventListener('change', e=>{
     catch(e){ if(e && e.name==='AbortError') return;
       try{ await navigator.clipboard.writeText(url); setStatus('Partage indisponible : lien copié, envoie-le par AirDrop ou message.'); }catch(_){ $('cfgText').value=url; } }
   });
+  $('copyCourt').addEventListener('click', async ()=>{
+    const o = {token:CFG.token||'', relais:CFG.relais||'', foyer:CFG.foyer||'', prenom:CFG.prenom||''};
+    const txt = 'PM1:' + btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+    try{ await navigator.clipboard.writeText(txt); setStatus(`Code court copié (${txt.length} caractères, jeton inclus) : colle-le sur l'iPhone / iPad.`); }
+    catch(e){ $('cfgText').value = txt; $('cfgText').select(); setStatus('Copie automatique refusée : le code est sélectionné dans le champ, copie-le à la main.'); }
+  });
   $('copyCfg').addEventListener('click', async ()=>{
     const txt = codeReglages();
     try{ await navigator.clipboard.writeText(txt); setStatus('Réglages copiés : colle-les dans les Réglages de l\'autre appareil.'); }
@@ -3409,12 +3415,13 @@ $('accList').addEventListener('change', e=>{
   const decodePM = saisi => {
     let t = String(saisi);
     for(let i=0;i<3 && /%[0-9A-Fa-f]{2}/.test(t);i++){ try{ t = decodeURIComponent(t); }catch(e){ break; } }
-    const m = t.match(/PM1:([A-Za-z0-9+/=_\- \r\n\t\u200B]+)/); if(!m) return null;
+    const m = t.match(/PM1:([\s\S]+)/); if(!m) return null;   // tout ce qui suit PM1: (les caractères parasites sont retirés ci-dessous)
     let b = m[1].replace(/[\r\n\t\u200B]/g,'').replace(/ /g,'+').replace(/-/g,'+').replace(/_/g,'/').replace(/[^A-Za-z0-9+/]/g,'');
     if(b.length % 4 === 1) b = b.slice(0,-1);            // caractère orphelin (troncature)
     while(b.length % 4) b += '=';                       // complète le remplissage base64
-    let texte = '';
-    try{ const bin = atob(b); texte = new TextDecoder().decode(Uint8Array.from(bin, c=>c.charCodeAt(0))); }catch(e){ return null; }
+    let texte = '', bin = '';
+    try{ bin = atob(b); }catch(e){ for(let i=0;i<b.length;i+=4){ try{ bin += atob(b.slice(i,i+4)); }catch(e2){} } }   // texte abîmé : on garde tous les blocs lisibles
+    try{ texte = new TextDecoder().decode(Uint8Array.from(bin, c=>c.charCodeAt(0))); }catch(e){ return null; }
     try{ const o = JSON.parse(texte); if(o && typeof o==='object' && !Array.isArray(o)) return o; }catch(e){}
     return {__partiel: texte};   // texte tronqué : on tentera d'en extraire le jeton et le relais
   };
@@ -3431,8 +3438,8 @@ $('accList').addEventListener('change', e=>{
     }
     // Dernier recours : récupérer au moins le jeton et l'adresse du relais
     if(!o){
-      const jeton = source.match(/eyJ[\w-]+\.[\w-]+\.[\w-]+/), relais = source.match(/https:\/\/[\w.-]+\.workers\.dev/);
-      if(jeton || relais) o = {...(jeton?{token:jeton[0]}:{}), ...(relais?{relais:relais[0]}:{})};
+      const jeton = source.match(/eyJ[\w-]+\.[\w-]+\.[\w-]+/), relais = source.match(/https:\/\/[\w.-]+\.workers\.dev/), foyer = source.match(/"foyer":"((?:[^"\\]|\\.)*)"/);
+      if(jeton || relais) o = {...(jeton?{token:jeton[0]}:{}), ...(relais?{relais:relais[0]}:{}), ...(foyer?{foyer:JSON.parse('"'+foyer[1]+'"')}:{})};
     }
     if(!o){ setStatus(`Texte non reconnu (${saisi.length} caractères reçus) : recopie les réglages depuis l'autre appareil.`); return; }
     ['accounts','budget','poches','affect','codesInternes','groupes','notes','notesPerm','pq','valide','adminHash','budgetMois','relais','prenom','foyer','cleRepart','cleComptes'].forEach(k=>{ if(o[k]!==undefined) CFG[k]=o[k]; });
