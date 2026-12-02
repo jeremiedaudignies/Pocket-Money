@@ -1125,7 +1125,9 @@ div.env.card{cursor:pointer;text-align:left}
     </div>
     <div class="ed"><h4>Sauvegardes</h4>
       <div class="acts" style="margin-top:4px"><select id="sauvListe" style="flex:1;min-width:0"></select><button id="sauvRest">Restaurer</button></div>
-      <p class="muted" style="margin:4px 0 0">Sauvegardes automatiques de cet appareil (📌 : avant une mise à jour des données).</p>
+      <p class="muted" style="margin:4px 0 0">Sauvegardes automatiques de cet appareil : une par jour et avant chaque opération sensible (📌 : avant une mise à jour des données).</p>
+      <div class="acts" style="margin-top:8px;flex-wrap:wrap"><button id="sauvDossier">📁 Dossier de sauvegarde automatique</button><button id="sauvExport">⬇️ Télécharger une sauvegarde</button><button id="sauvImport">⬆️ Importer une sauvegarde</button><input type="file" id="sauvFichier" accept=".json,application/json" hidden></div>
+      <p class="muted" id="sauvEtat" style="margin:4px 0 0"></p>
     </div>
     <div class="acts">
       <button id="closeSettings">Fermer</button>
@@ -1148,7 +1150,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '2.96';
+const VERSION = '2.97';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -1217,7 +1219,7 @@ function noterChangements(){
 let GEN = 0;
 const enregistrer = () => { if(LECTURE_SEULE) return; const s = partage(); GEN++;
   if(signature && s!==signature){ noterChangements(); planifierEnvoi(); } else if(!SNAP) prendreSnap();
-  signature = s; return save(K_CFG, CFG); };
+  signature = s; const r = save(K_CFG, CFG); try{ sauvAuto(); }catch(e){} return r; };
 
 /* ------------------------------------------------------------------
    API WALLET
@@ -3520,6 +3522,54 @@ function fusionner(R, dirty = DIRTY, sansUnion = false){
   if(Object.keys(tomb).length) out.pochesSuppr = tomb;
   return out;
 }
+/* ------------------------------------------------------------------
+   SAUVEGARDE : une copie locale par jour (navigateur) + un fichier par jour dans un dossier choisi (PC, Chrome/Edge),
+   export manuel et import de récupération. Le jeton Wallet n'est jamais écrit dans les fichiers.
+   ------------------------------------------------------------------ */
+const jourIso = () => new Date().toISOString().slice(0,10);
+const donneesSauv = () => { const c = JSON.parse(JSON.stringify(CFG)); delete c.token; return {app:'Pocket-Money', version:VERSION, date:new Date().toISOString(), cfg:c}; };
+const idb = (mode, fn) => new Promise((res, rej)=>{ const o = indexedDB.open('pocket-money', 1); o.onupgradeneeded = ()=>o.result.createObjectStore('kv');
+  o.onerror = ()=>rej(o.error); o.onsuccess = ()=>{ const tx = o.result.transaction('kv', mode), q = fn(tx.objectStore('kv')); tx.oncomplete = ()=>res(q && q.result); tx.onerror = ()=>rej(tx.error); }; });
+const etatSauv = t => { const e = $('sauvEtat'); if(e) e.textContent = t; };
+let SAUV_MINUT = null;
+function sauvAuto(){
+  if(LECTURE_SEULE) return;
+  if(localStorage.getItem('budget.sauvJour')!==jourIso()){ sauvegarder('automatique du jour'); localStorage.setItem('budget.sauvJour', jourIso()); }
+  clearTimeout(SAUV_MINUT); SAUV_MINUT = setTimeout(()=>ecrireFichierSauv(false).catch(()=>{}), 4000);
+}
+async function dossierSauv(){ try{ return await idb('readonly', st=>st.get('dossierSauv')); }catch(e){ return null; } }
+async function ecrireFichierSauv(interactif){
+  const h = await dossierSauv(); if(!h){ etatSauv(window.showDirectoryPicker ? 'Aucun dossier de sauvegarde automatique choisi.' : 'Dossier automatique non disponible sur ce navigateur : utilise « Télécharger une sauvegarde ».'); return false; }
+  let perm = await h.queryPermission({mode:'readwrite'});
+  if(perm!=='granted' && interactif) perm = await h.requestPermission({mode:'readwrite'});
+  if(perm!=='granted'){ etatSauv(`Dossier « ${h.name} » : accès à réautoriser (bouton 📁).`); return false; }
+  const f = await h.getFileHandle(`Pocket-Money_sauvegarde_${jourIso()}.json`, {create:true}), w = await f.createWritable();
+  await w.write(JSON.stringify(donneesSauv(), null, 1)); await w.close();
+  localStorage.setItem('budget.sauvFichier', new Date().toISOString());
+  etatSauv(`Sauvegarde automatique dans « ${h.name} » : ${new Date().toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})} (un fichier par jour).`); return true;
+}
+$('sauvDossier').addEventListener('click', async ()=>{
+  try{ const h = await dossierSauv();
+    if(h && (await h.queryPermission({mode:'readwrite'}))!=='granted'){ if((await h.requestPermission({mode:'readwrite'}))==='granted'){ await ecrireFichierSauv(true); return; } }
+    if(!window.showDirectoryPicker){ etatSauv('Ce navigateur ne permet pas de choisir un dossier : utilise « Télécharger une sauvegarde ».'); return; }
+    const n = await window.showDirectoryPicker({id:'pocket-money-sauv', mode:'readwrite'}); await idb('readwrite', st=>st.put(n, 'dossierSauv')); await ecrireFichierSauv(true);
+  }catch(e){ if(e && e.name!=='AbortError') etatSauv('Dossier de sauvegarde : ' + e.message); } });
+$('sauvExport').addEventListener('click', ()=>{
+  const url = URL.createObjectURL(new Blob([JSON.stringify(donneesSauv(), null, 1)], {type:'application/json'})), a = document.createElement('a');
+  a.href = url; a.download = `Pocket-Money_sauvegarde_${jourIso()}.json`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url), 30000);
+  etatSauv('Sauvegarde téléchargée (sans le jeton Wallet).'); });
+$('sauvImport').addEventListener('click', ()=>$('sauvFichier').click());
+$('sauvFichier').addEventListener('change', async e=>{
+  const f = e.target.files && e.target.files[0]; e.target.value = ''; if(!f) return;
+  try{ const d = JSON.parse(await f.text()), c = d && d.cfg;
+    if(!d || d.app!=='Pocket-Money' || !c || !c.budget) throw new Error('ce fichier n\'est pas une sauvegarde Pocket-Money');
+    sauvegarder('avant import de ' + f.name, true);
+    const jeton = CFG.token; CFG = {...c, token: jeton || c.token}; save(K_CFG, CFG);
+    try{ ensureIds(); }catch(err){} signature = partage(); prendreSnap(); save(K_CFG, CFG); renderAccList(); render();
+    etatSauv(`Sauvegarde du ${new Date(d.date).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})} importée. L'état précédent est conservé (📌 « avant import ») dans la liste ci-dessus.`);
+  }catch(err){ etatSauv('Import impossible : ' + err.message); } });
+setTimeout(()=>{ try{ sauvAuto(); }catch(e){} }, 2500);
+
 // Sauvegardes locales des réglages partagés (avant chaque changement venu du foyer)
 const K_SAUV = 'budget.sauvegardes';
 const sauvegardes = () => { try{ return JSON.parse(localStorage.getItem(K_SAUV)||'[]'); }catch(e){ return []; } };
@@ -3528,7 +3578,7 @@ function sauvegarder(raison, epingle){
   if(!epingle && l.length && JSON.stringify(l[0].d)===j) return;
   l.unshift({t:Date.now(), raison, d, ...(epingle ? {pin:1} : {})});
   const retirer = () => { for(let i=l.length-1; i>=0; i--) if(!l[i].pin){ l.splice(i,1); return true; } return false; };
-  while(l.filter(x=>!x.pin).length>8) retirer();
+  while(l.filter(x=>!x.pin).length>14) retirer();
   while(l.filter(x=>x.pin).length>3){ const i = l.map(x=>!!x.pin).lastIndexOf(true); l.splice(i,1); }
   for(;;){ try{ localStorage.setItem(K_SAUV, JSON.stringify(l)); break; }catch(e){ if(l.length<=1 || !retirer()) break; } }
   majListeSauvegardes();
