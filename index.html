@@ -1086,6 +1086,16 @@ div.env.card{cursor:pointer;text-align:left}
 .overview .pieL>div{grid-template-columns:10px minmax(0,1fr) 84px 70px !important;column-gap:0 !important}.overview .pieL>div>i{width:10px !important;height:10px !important;margin-right:8px}
 .overview .pieL>div>span{padding-left:8px}.overview .pieL>div>b,.overview .pieL>div>small{text-align:right}
 .overview .balT tr.sousl td,.overview .pieL{font-size:12.5px !important}.overview .balT tr.sousl td:first-child,.overview .pieL span{color:var(--ink2)}
+
+/* v3.02 — iPhone uniquement : Balance et camemberts en une colonne pour ne plus tronquer les intitulés (PC inchangé) */
+@media (max-width:699px){
+ html body .overview .balN{grid-template-columns:1fr !important;justify-items:center}
+ html body .overview .balN .balV{width:170px !important;margin:0 auto 6px !important}
+ html body .overview .balN .balT{width:100% !important}
+ html body .overview .pies .pie{grid-template-columns:1fr !important;justify-items:center;row-gap:8px}
+ html body .overview .pies .pie svg{width:150px !important;max-width:150px}
+ html body .overview .pies .pieL{width:100% !important}
+}
 </style>
 </head>
 <body>
@@ -1162,7 +1172,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '3.01';
+const VERSION = '3.02';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
