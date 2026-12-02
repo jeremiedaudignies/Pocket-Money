@@ -1056,6 +1056,9 @@ div.env.card{cursor:pointer;text-align:left}
 }
 @media (max-width:699px){ .provs .env .kpiM{font-size:15px !important} .tend .env.envIn .kpiM{font-size:18px !important} }
 .card.eco>h2{align-self:stretch;justify-content:flex-start !important;text-align:left}
+.ecoG{justify-content:start !important;align-self:stretch}.ecoLib{text-align:left !important}
+.ecoR{display:grid !important;grid-auto-flow:column;grid-auto-columns:195px;gap:6px !important}.ecoR .ecoP{justify-content:space-between;width:100%;box-sizing:border-box;white-space:nowrap}.ecoR:has(.ecoAl){display:flex !important}
+.ecoC{text-align:left !important;align-self:stretch}
 </style>
 </head>
 <body>
@@ -1130,7 +1133,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '2.85';
+const VERSION = '2.86';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -1674,8 +1677,15 @@ function modele(){
   const mvts = recsSuivis.map(([id,r])=>({id, r, cat: classer(id, r)}));
   // Compte courant qui règle les cartes à débit différé : celui qui porte le plus de « prélèvements des cartes » (sinon un compte courant nommé « CB »)
   const nbPC = {}; mvts.forEach(o=>{ if(o.cat===PRELCARTE && roleDuCompte[o.r[0]]==='courant') nbPC[o.r[0]] = (nbPC[o.r[0]]||0) + 1; });
-  const encoursCB = accs.filter(a=>roleDe(a)==='carte').reduce((s,a)=>s+soldeActuel(a),0);
   const payeurCB = Object.keys(nbPC).sort((a,b)=>nbPC[b]-nbPC[a])[0] || (accs.find(a=>roleDe(a)==='courant' && /\bCB\b/i.test(a.name))||{}).id || null;
+  // Cartes à débit différé : si le prélèvement du mois est déjà passé sur le compte payeur alors que Wallet affiche encore
+  // l'ancien encours de la carte (montant identique), l'encours réel = dépenses de la carte postérieures à ce prélèvement
+  const debMoisCourant = today.slice(0,8)+'01', cartes = accs.filter(a=>roleDe(a)==='carte' && !a.archived);
+  const totCartes = cartes.reduce((s,a)=>s+soldeActuel(a),0), debitsPayeur = (parCompte[payeurCB]||[]).filter(r=>r[1]>=debMoisCourant && r[2]<0);
+  const proche = (x, y) => Math.abs(x - y) <= Math.max(1, Math.abs(y)*0.005);
+  const datePrelev = a => { const b = soldeActuel(a); if(b >= 0) return null; const r = debitsPayeur.find(r=>proche(-r[2], -b)) || debitsPayeur.find(r=>proche(-r[2], -totCartes)); return r ? r[1] : null; };
+  const soldeCourant = a => { if(roleDe(a)!=='carte') return soldeActuel(a); const d = datePrelev(a); return d ? (parCompte[a.id]||[]).filter(r=>r[1]>d).reduce((s,r)=>s+r[2],0) : soldeActuel(a); };
+  const encoursCB = cartes.reduce((s,a)=>s+soldeCourant(a),0);
   const debut = k => iso(y, m-k, 1), fin = k => k ? iso(y, m-k+1, 0) : today;
   const A = debut(MOIS_SEL), B = fin(MOIS_SEL);
   const duMois = o => o.r[1]>=A && o.r[1]<=B;
@@ -1732,7 +1742,7 @@ function modele(){
   // Épargne versée : tous les mouvements de type Épargne du mois (versements vers une poche, PER, assurance vie…)
   const catsEp = cats.filter(c=>c.type==='epargne');
   const epReel = somme(new Set(catsEp.map(c=>c.id))), epPrevu = catsEp.reduce((s,c)=>s+parMois(c.l),0);
-  return {fins, A, B, balAt, accsTous: accs, payeurCB, mob: serie(MOBILISABLE), secu: serie(['securite']), ldd: serie(['ldd']),
+  return {fins, A, B, balAt, accsTous: accs, payeurCB, soldeCourant, encoursCB, mob: serie(MOBILISABLE), secu: serie(['securite']), ldd: serie(['ldd']),
     plafSecu: compte('securite').length*PLAFOND.securite, plafLdd: compte('ldd').length*PLAFOND.ldd,
     encours: compte('carte').reduce((s,a)=>s+balAt(a, fins[11].date),0),
     comptesMob: accs.filter(a=>MOBILISABLE.includes(roleDe(a))).map(a=>a.name),
@@ -1740,7 +1750,7 @@ function modele(){
     nonmob: serie(['nonmob']), comptesNonmob: compte('nonmob').map(a=>a.name),
     enfants: serie(['enfants']), comptesEnfants: compte('enfants').map(a=>a.name),
     parEnfant: compte('enfants').map(a=>({nom:a.name, v:fins.map(f=>balAt(a,f.date))})),
-    detailTous: accs.filter(a=>roleDe(a)!=='ignore').map(a=>({id:a.id, nom:a.name, role:roleDe(a), v:balAt(a, fins[11].date), manuel:!!soldeManuel(a)})),
+    detailTous: accs.filter(a=>roleDe(a)!=='ignore' && !(MOIS_SEL===0 && a.archived)).map(a=>({id:a.id, nom:a.name, role:roleDe(a), v: MOIS_SEL===0 ? soldeCourant(a) : balAt(a, fins[11].date), manuel:!!soldeManuel(a)})),
     revenus, opsRevenus, fixes, poches, libres, libReel, aClasser, mvts, debut3: debut(2), catById, nomCompte: Object.fromEntries(accs.map(a=>[a.id, a.name])),
     revReel, revPrevu, fixReel, fixPrevu, varReel, provReel, recReel, recPrevu, credReel, credPrevu, envReel, envPrevu, epReel, epPrevu};
 }
@@ -1819,7 +1829,7 @@ function graphGemba(o){
   const seg = regles ? `<span class="gseg" role="group" aria-label="Type de graphique"><button type="button" data-gmode="${esc(o.id)}|run" aria-pressed="${mode==='run'}">Run chart</button><button type="button" data-gmode="${esc(o.id)}|control" aria-pressed="${mode==='control'}" ${peutControle?'':`disabled title="Carte de contrôle disponible à partir de 20 mois complets (${vc.length} pour l'instant)"`}>Control chart</button></span>` : '';
   const leg = `<div class="leg"><span><i style="background:${OI.bleu}"></i>${esc(o.nomSerie || 'Montant du mois')}</span>${P.some(p=>p.courant)?'<span><i class="creux"></i>Mois en cours</span>':''}${P.some(p=>p.prevu)?'<span><i class="tiret blanc"></i>Prévu</span>':''}${centre!=null?`<span><i class="tiret"></i>${mode==='control'?'Moyenne et limites':'Médiane'}</span>`:''}${actif?`<span><i style="background:${OI.orange}"></i>Signal</span>`:''}${autres.map(a=>`<span><i style="background:${a.c}"></i>${esc(a.nom)}</span>`).join('')}</div>`;
   const note = `<details class="ginfo"><summary title="Informations sur ce graphique" aria-label="Informations sur ce graphique">i</summary><p class="gnote">${o.def ? esc(o.def)+' · ' : ''}Période : ${nomMoisLong(P[0].ym)} → ${nomMoisLong(P[n-1].ym)}${P.some(p=>p.courant)?' (mois en cours en point creux, exclu des calculs)':''}.${regles ? (actif ? ' Signaux en orange : règle nommée au survol.' : ` Règles d'interprétation à partir de 6 mois complets (${vc.length} pour l'instant).`) : ''}${o.source ? ' Source : '+esc(o.source)+'.' : ''}</p></details>`;
-  return `<div class="gemba"><div class="gh"><h3>${esc(o.titre)}</h3>${o.statique ? '' : seg}</div>${o.question ? `<p class="gq">${esc(o.question)}</p>` : ''}
+  return `<div class="gemba">${o.titre || (!o.statique && seg) ? `<div class="gh"><h3>${esc(o.titre)}</h3>${o.statique ? '' : seg}</div>` : ''}${o.question ? `<p class="gq">${esc(o.question)}</p>` : ''}
     <svg class="gsvg" viewBox="0 0 ${W} ${H}" data-y0="${gt}" data-y1="${H-gb}" role="img" aria-label="${esc(o.titre)}">${g}</svg><div class="legI">${leg}${note}</div></div>`;
 }
 document.addEventListener('click', e=>{ const b = e.target.closest && e.target.closest('[data-gmode]'); if(!b) return;
@@ -1830,7 +1840,7 @@ const sourceWallet = () => 'Wallet' + (CACHE && CACHE.lastSync ? ', synchro du '
 const serieCats = (M, ids, val, prevuYm) => moisHisto().map(ym=>({ym, courant: ym===ymCourant(),
   v: Math.round(M.mvts.filter(o=>ids.has(o.cat) && o.r[1].slice(0,7)===ym).reduce((s,o)=>s+val(o),0)*100)/100, prevu: prevuYm ? prevuYm(ym) : 0}));
 const soldeHisto = (M, comptes) => moisHisto().map(ym=>{ const courant = ym===ymCourant(), d = courant ? new Date().toISOString().slice(0,10) : finMoisYm(ym);
-  return {ym, courant, v: Math.round(comptes.reduce((s,a)=>s+M.balAt(a, d),0))}; });
+  return {ym, courant, v: Math.round(comptes.reduce((s,a)=>s+(courant && M.soldeCourant ? M.soldeCourant(a) : M.balAt(a, d)),0))}; });
 // Anneau : part consommée / total, texte central
 // Diagramme circulaire du reste à vivre : parts de dépenses + reste (si positif), sur la base de max(revenus, dépenses)
 const PARTS_RAV = [['Besoins fixes','#ffd60a'],['Épargne','#30d158'],['Envies ajustables','#ff9f0a'],['Envies bloquées','#ff453a'],['Imprévus','#bf5af2'],['Reste à vivre','#3b82f6']];
@@ -2100,9 +2110,9 @@ function carteRichesse(M){
   const total = det.reduce((s,x)=>s+x.v,0);
   return `<section class="card rich"><h2>💰 Richesse</h2>
       <div class="segR" role="tablist">${Object.entries(V).map(([k,x])=>`<button role="tab" aria-selected="${k===RICH_VUE}" data-richvue="${k}">${x.t}</button>`).join('')}</div>
-      <div class="big num">${eur(total)}</div><div class="sub">${finTexte(M.fins[11])}${RICH_VUE==='cpt' || RICH_VUE==='tot' ? ' · débits différés CB déduits' : ''}</div>
-      ${graphGemba({id:'rich-'+RICH_VUE, titre:v.t+' en fin de mois', regles:false, nomSerie:'Total', autres:parEnf, points:pts,
-        question:'Combien possédons-nous à la fin de chaque mois ?',
+      <div class="big num">${eur(total)}</div>${RICH_VUE==='cpt' || RICH_VUE==='tot' ? '<div class="sub">débits différés CB déduits</div>' : ''}
+      ${graphGemba({id:'rich-'+RICH_VUE, titre:'', regles:false, nomSerie:'Total', autres:parEnf, points:pts,
+        question:'',
         def:'Somme des soldes des comptes « '+v.t+' » en fin de mois (mois en cours : solde à date)'+(RICH_VUE==='cpt'||RICH_VUE==='tot'?', débits différés CB déduits':'')+' ; un stock, sans règles d\'interprétation', source:sourceWallet()})}
       <details class="soldesD" ${RICH_OUVERT?'open':''}><summary><span>Comptes (${det.length})</span><b class="num">${eur(total)}</b></summary><div class="soldesR num">${soldesOrdonnes(M, det).map(x=>`<div><span>${esc(x.nom)}${x.manuel?' <small title="solde réel saisi">✎</small>':''} <small>· ${esc((ROLES[x.role]||x.role).replace(/ \(.*\)/,''))}</small></span><span>${montantSolde(x)}</span></div>`).join('') || vide('Aucun compte.')}
         <div class="totR"><span>Total</span><b>${eur(total)}</b></div></div></details>
@@ -2128,8 +2138,8 @@ const comptesCagnotte = () => CFG.cleComptes || (CFG.cleCompte ? [CFG.cleCompte]
 // Trésorerie à répartir = soldes des comptes choisis − encours des CB − reste à dépenser du mois
 // (reste à dépenser = Σ par catégorie de max(0, prévu − réalisé) : la part déjà dépensée est déjà sortie des soldes ou de l'encours CB)
 function tresorerieCagnotte(M){
-  const accs = (CACHE?.accounts||[]), ids = comptesCagnotte(), cpts = accs.filter(a=>ids.includes(a.id) && roleDe(a)!=='carte'); if(!cpts.length) return null;
-  const soldes = cpts.map(a=>({nom:a.name, v:soldeActuel(a)})), encours = accs.filter(a=>roleDe(a)==='carte').reduce((s,a)=>s+soldeActuel(a),0);
+  const accs = (CACHE?.accounts||[]).filter(a=>!a.archived), ids = comptesCagnotte(), cpts = accs.filter(a=>ids.includes(a.id) && roleDe(a)!=='carte'); if(!cpts.length) return null;
+  const soldes = cpts.map(a=>({nom:a.name, v:M.soldeCourant(a)})), encours = M.encoursCB;
   let reste = 0; partiesDepenses(M).forEach(P=>P.groupes.forEach(g=>{ const ids = [...g.ids].filter(id=>!estCagnottage(M.catById[id])); if(!ids.length) return;
     const pv = g.plan.filter(x=>!estCagnottage(x.c)).reduce((s,x)=>s+x.pv,0), re = g.ops.filter(o=>!estCagnottage(M.catById[o.cat])).reduce((s,o)=>s-o.r[2],0);
     reste += Math.max(0, pv - Math.max(0, re)); }));
@@ -2873,7 +2883,7 @@ function dessinerFeuille(){
     const dispo = groupesDe('depenses').filter(g=>!ks.includes('g:'+g)).sort(triFR), comptes = (CACHE?.accounts||[]).filter(a=>!a.archived && roleDe(a)!=='ignore');
     $('sheetTitle').textContent = 'Clé de répartition de l\'excédent';
     $('sheetBody').innerHTML = `<section class="card"><p class="hint">Part de l'excédent réalisé du mois à transférer vers chaque suivi ou catégorie en fin de mois (ligne « Économie en cours » de la Synthèse).</p>
-      <div class="cleCpts"><span>Comptes pris en compte (soldes)</span><div>${comptes.filter(a=>roleDe(a)==='courant' || (comptesCagnotte().includes(a.id) && roleDe(a)!=='carte')).map(a=>`<label><input type="checkbox" data-clecpt="${esc(a.id)}" ${comptesCagnotte().includes(a.id)?'checked':''}> ${esc(a.name)}</label>`).join('')}</div></div>
+      <div class="cleCpts"><span>Comptes pris en compte (soldes)</span><div>${comptes.filter(a=>!a.archived && (roleDe(a)==='courant' || (comptesCagnotte().includes(a.id) && roleDe(a)!=='carte'))).map(a=>`<label><input type="checkbox" data-clecpt="${esc(a.id)}" ${comptesCagnotte().includes(a.id)?'checked':''}> ${esc(a.name)}</label>`).join('')}</div></div>
       <p class="hint">Cagnottage à réaliser = soldes de ces comptes − encours des CB − reste à dépenser du mois (prévu − réalisé, par catégorie). Les mouvements classés dans une catégorie « Cagnottage » sont exclus du calcul.</p>
       <div class="cleL">${ks.map(k=>{ const x = libCle(k); return x ? `<label><span>${esc(x.emo+' '+x.nom)}${k.startsWith('g:') ? ` <button type="button" class="x cleX" data-clesuppr="${esc(k)}" title="Retirer de la clé" aria-label="Retirer de la clé">×</button>` : ''}</span><input type="number" inputmode="decimal" min="0" max="100" step="any" data-clepct="${esc(k)}" value="${cle[k] ?? ''}" placeholder="0"><em>%</em></label>` : ''; }).join('') || vide('Aucun suivi.')}</div>
       <label class="cleAdd">＋ Ajouter une catégorie<select data-cleadd="1"><option value="">— choisir</option>${dispo.map(g=>`<option value="${esc(g)}">${esc((EMO_GROUPE[g]||'📁')+' '+g)}</option>`).join('')}</select></label>
