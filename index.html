@@ -1109,12 +1109,20 @@ div.env.card{cursor:pointer;text-align:left}
 /* Menu latéral repliable (PC / iPad paysage) — repli et dépli uniquement au clic */
 #navPli{display:none}
 @media (min-width:1050px){
- #navPli{display:grid;place-items:center;position:absolute;top:10px;right:8px;width:26px;height:26px;min-height:0;padding:0;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink2);font-size:15px;line-height:1;cursor:pointer;z-index:2}
+ #navPli{display:flex;align-items:center;justify-content:center;position:absolute;top:50%;right:-13px;transform:translateY(-50%);width:26px;height:44px;min-height:0;padding:0;border-radius:13px;border:1px solid var(--line);background:var(--card);color:var(--ink2);cursor:pointer;z-index:6}
+ #navPli svg{width:14px;height:14px;display:block;transition:transform .2s} body.navPli #navPli svg{transform:rotate(180deg)}
+ .tabbar{overflow:visible}
  #navPli:hover{color:var(--ink);border-color:var(--ink3)}
  #navSettings .nset{display:none}
  body.navPli{padding-left:72px !important}
  body.navPli .tabbar{width:72px !important;padding:44px 10px 20px !important}
- body.navPli #navPli{right:22px}
+ body.navPli .tabbar{align-items:center !important}
+ body.navPli .tabbar > *:not(#navPli){width:52px !important;max-width:52px !important;margin-left:auto !important;margin-right:auto !important;box-sizing:border-box}
+ body.navPli .tabbar [role="tablist"]{display:flex !important;flex-direction:column !important;align-items:center !important;width:52px !important}
+ body.navPli .tabbar [role="tablist"] [role="tab"]{width:52px !important;display:flex !important;align-items:center !important;justify-content:center !important}
+ body.navPli .tabbar .brand,body.navPli .tabbar .nav-user,body.navPli .tabbar #navTodo{display:flex !important;align-items:center !important;justify-content:center !important}
+ body.navPli .tabbar .nav-foot{display:flex !important;flex-direction:column;align-items:center}
+ body.navPli .tabbar .nav-foot #navSettings{width:52px !important}
  body.navPli .tabbar .brand{font-size:0 !important;justify-content:center;gap:0} body.navPli .tabbar .brand .nav-brand-mark{font-size:18px}
  body.navPli .tabbar .nav-user{justify-content:center;padding:6px !important} body.navPli .tabbar .nav-user .nu{display:none !important}
  body.navPli .tabbar #navTodo{font-size:0 !important;padding:8px 0 !important} body.navPli .tabbar #navTodo::before{content:'⚠️';font-size:15px}
@@ -1148,7 +1156,7 @@ div.env.card{cursor:pointer;text-align:left}
 <main id="view" tabindex="-1"></main>
 </div>
 
-<nav class="tabbar" aria-label="Navigation principale"><button type="button" id="navPli" aria-label="Replier le menu" title="Replier le menu">«</button><div class="brand"><span class="nav-brand-mark">P</span>Pocket-Money</div><button type="button" class="nav-user" id="navUser" aria-label="Profil"></button><button type="button" id="navTodo" data-open="todo">Mouvements à classer</button><div role="tablist" aria-label="Rubriques">
+<nav class="tabbar" aria-label="Navigation principale"><button type="button" id="navPli" aria-label="Replier le menu" title="Replier le menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button><div class="brand"><span class="nav-brand-mark">P</span>Pocket-Money</div><button type="button" class="nav-user" id="navUser" aria-label="Profil"></button><button type="button" id="navTodo" data-open="todo">Mouvements à classer</button><div role="tablist" aria-label="Rubriques">
   <button role="tab" data-tab="accueil" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Synthèse</button>
   <button role="tab" data-tab="epargne" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11a7 6 0 0 1 13.5-1.5H20v4h-1.6A7 6 0 0 1 16 17v3h-3v-2h-3v2H7v-3.3A6 6 0 0 1 5 11z"/><path d="M15 9h.01M10 6.5h3"/></svg><span class="nav-long">Soldes &amp; Mouvements</span></button>
   <button role="tab" data-tab="prev" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6M9 11h6M9 15h3"/></svg><span class="nav-long">Catégories &amp; Prévisionnel</span></button>
@@ -1205,7 +1213,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '3.04';
+const VERSION = '3.05';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -2371,7 +2379,7 @@ document.addEventListener('change', e=>{ const t = e.target; if(!t.dataset || t.
 const kpiDe = p => p.kpi || (/aliment|carbur/.test(sansAccent(p.nom||'')) ? 'depense' : 'cagnotte');
 let GH_EXTRA = {}, AJUST_EN_COURS = false;
 (function(){ let pli = false; try{ pli = localStorage.getItem('budget.navPli')==='1'; }catch(e){}
-  const appliquer = () => { document.body.classList.toggle('navPli', pli); const b = $('navPli'); if(b){ b.textContent = pli ? '»' : '«'; b.title = b.ariaLabel = pli ? 'Déplier le menu' : 'Replier le menu'; } };
+  const appliquer = () => { document.body.classList.toggle('navPli', pli); const b = $('navPli'); if(b){ b.title = pli ? 'Déplier le menu' : 'Replier le menu'; b.setAttribute('aria-label', b.title); } };
   appliquer();
   $('navPli').addEventListener('click', ()=>{ pli = !pli; try{ localStorage.setItem('budget.navPli', pli?'1':'0'); }catch(e){} appliquer(); LARG_PREC = -1; if(typeof render==='function') render(); });
 })();
