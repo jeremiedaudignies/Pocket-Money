@@ -984,7 +984,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '2.56';
+const VERSION = '2.57';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -1687,7 +1687,7 @@ const soldeHisto = (M, comptes) => moisHisto().map(ym=>{ const courant = ym===ym
   return {ym, courant, v: Math.round(comptes.reduce((s,a)=>s+M.balAt(a, d),0))}; });
 // Anneau : part consommée / total, texte central
 // Diagramme circulaire du reste à vivre : parts de dépenses + reste (si positif), sur la base de max(revenus, dépenses)
-const PARTS_RAV = [['Besoins fixes','#30d158'],['Épargne','#ffd60a'],['Envies bloquées','#ff453a'],['Envies ajustables','#ff9f0a'],['Imprévus','#bf5af2'],['Reste à vivre','#3b82f6']];
+const PARTS_RAV = [['Besoins fixes','#ffd60a'],['Épargne','#30d158'],['Envies ajustables','#ff9f0a'],['Envies bloquées','#ff453a'],['Imprévus','#bf5af2'],['Reste à vivre','#3b82f6']];
 // Deux barres empilées sur la même échelle : parts de dépenses + reste à vivre, repère « Revenus »
 function barresBalance(revP, depP, revR, depR, futur){
   const tot = Math.max(revP, revR, depP.reduce((a,b)=>a+b,0), depR.reduce((a,b)=>a+b,0), 1), W = 660, x0 = 96, L = W - x0 - 12;
@@ -2427,7 +2427,7 @@ function partiesDepenses(M){
     if(!G.has(k)){ const po = k.startsWith('p:') ? CFG.poches.find(x=>'p:'+x.id===k) : null;
       G.set(k, {k, part:pt, emo: po ? (po.emo||'💰') : (EMO_GROUPE[k.slice(2)] || '📁'), nom: po ? po.nom : k.slice(2), p:0, r:0, ops:[], ids:new Set(), lignes:[], plan:[]}); }
     const g = G.get(k); g.p += pv; g.r += r; g.ops.push(...ops); g.ids.add(c.id); if(['fixe','credit','env','epargne'].includes(c.type)) g.lignes.push(c); if(pv) g.plan.push({c, pv}); });
-  return ['fixes','epar','ajust','impr','impv'].map(k=>{ const x = P[k], groupes = [...x.groupes.values()]; groupes.forEach(g=>g.ops.sort((a,b)=>b.r[1].localeCompare(a.r[1])));
+  return ['fixes','epar','impr','ajust','impv'].map(k=>{ const x = P[k], groupes = [...x.groupes.values()]; groupes.forEach(g=>g.ops.sort((a,b)=>b.r[1].localeCompare(a.r[1])));
     return {k, titre:x.titre, groupes, prevu: groupes.reduce((s,g)=>s+g.p,0), reel: groupes.reduce((s,g)=>s+g.r,0)}; });
 }
 // « n mouvement(s) » : bouton qui déplie la liste des mouvements
