@@ -1135,8 +1135,14 @@ div.env.card{cursor:pointer;text-align:left}
  body.navPli .tabbar #mPrev{order:1} html body.navPli nav.tabbar #monthBar #mLabel{order:2;font-size:9.5px !important;min-width:0 !important;width:52px !important;padding:0 !important;line-height:1.2;text-align:center;white-space:normal !important;word-break:normal;overflow-wrap:normal;max-width:52px} body.navPli .tabbar #mNext{order:3}
  html body.navPli nav.tabbar #monthBar #mRapport{order:4;font-size:0 !important;min-width:0 !important;padding:6px 0 !important;border-top:1px solid var(--line) !important;width:100% !important}
  html body.navPli nav.tabbar #monthBar #mRapport::before{content:'📄';font-size:16px}
+ html body.navPli nav.tabbar #monthBar #mRapport{display:flex !important;justify-content:center !important;align-items:center !important;text-align:center !important;justify-self:center !important;margin:0 auto !important}
+ html body.navPli nav.tabbar #navTodo{display:flex !important;justify-content:center !important;align-items:center !important;text-align:center !important;padding:8px 0 !important}
+ html body.navPli nav.tabbar #navTodo::before{display:block;line-height:1}
  body.navPli #navSettings{padding:8px 0 !important;text-align:center;display:flex;justify-content:center} body.navPli #navSettings .nlab{display:none} body.navPli #navSettings .nset{display:inline;font-size:17px}
 }
+
+/* v3.06 — PC : colonne Balance resserrée (moins d'espace entre intitulés et montants), plus de largeur pour les cartes de droite */
+@media (min-width:1050px){ html body .grid.two:has(>.overview){grid-template-columns:minmax(440px,500px) minmax(0,1fr) minmax(0,1fr) !important} html body .provs .env.card{flex:1 0 calc((100% - 60px)/6) !important;min-width:185px !important} }
 </style>
 </head>
 <body>
@@ -1213,7 +1219,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '3.05';
+const VERSION = '3.06';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
