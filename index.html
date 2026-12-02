@@ -1104,7 +1104,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '2.78';
+const VERSION = '2.79';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -1125,7 +1125,7 @@ const save=(k,v)=>{ try{ localStorage.setItem(k, JSON.stringify(v)); return true
 let CFG = load(K_CFG, {token:'', accounts:{}});
 let CACHE = load(K_CACHE, null);
 // Toute modification des réglages partagés est datée puis envoyée au foyer (si activé)
-const PARTAGE = ['accounts','budget','poches','pochesSuppr','affect','codesInternes','groupes','notes','pq','valide','adminHash','budgetMois','prevFige','transferts','cleRepart','cleCompte'];
+const PARTAGE = ['accounts','budget','poches','pochesSuppr','affect','codesInternes','groupes','notes','pq','valide','adminHash','budgetMois','prevFige','transferts','cleRepart','cleCompte','notesPerm'];
 const partage = () => JSON.stringify(PARTAGE.map(k=>CFG[k] ?? null));
 let signature = '';
 // Suivi des modifications faites SUR CET APPAREIL depuis la dernière synchronisation (clé entière, ou entrées des tables)
@@ -2198,7 +2198,7 @@ document.addEventListener('click', e=>{ const c = e.target.closest && e.target.c
   e.stopPropagation(); e.preventDefault(); couvrirDepassement(c.dataset.couvrir); }, true);
 // Commentaire replié d'une carte, permanent (le même quel que soit le mois affiché) ; en consultation seule, affiché seulement s'il existe
 // Commentaires permanents (CFG.notesPerm) ; reprise des éventuels commentaires mensuels saisis avant (le plus récent)
-const noteDe = k => { if(!CFG.notesPerm && CFG.notes){ CFG.notesPerm = {}; Object.keys(CFG.notes).sort().forEach(ym=>Object.assign(CFG.notesPerm, CFG.notes[ym])); } return (CFG.notesPerm||{})[k] || ''; };
+const noteDe = k => { if(!CFG.notesPerm && CFG.notes && !LECTURE_SEULE){ CFG.notesPerm = {}; Object.keys(CFG.notes).sort().forEach(ym=>Object.assign(CFG.notesPerm, CFG.notes[ym])); } return (CFG.notesPerm||{})[k] || ''; };
 function blocNote(k){ const t = noteDe(k); if(LECTURE_SEULE && !t) return '';
   return `<details class="cmt" data-cmtd="${esc(k)}"><summary>💬 Commentaire${t ? ' <i class="cmtPt"></i>' : ''}</summary>${LECTURE_SEULE ? `<p>${esc(t).replace(/\n/g,'<br>')}</p>` : `<textarea data-cmt="${esc(k)}" rows="3" placeholder="Commentaire…">${esc(t)}</textarea>`}</details>`; }
 document.addEventListener('change', e=>{ const t = e.target; if(!t.dataset || t.dataset.cmt===undefined || LECTURE_SEULE) return;
@@ -3522,6 +3522,8 @@ new MutationObserver(uxFilters).observe($('sheetBody'),{childList:true});
 prendreSnap(); ensureIds(); noterChangements();
 // v2.77 : clé de répartition désormais partagée par le foyer — l'appareil admin la pousse une première fois
 try{ if(!localStorage.getItem('budget.migCle') && estAdmin() && (CFG.cleRepart || CFG.cleCompte)){ ['cleRepart','cleCompte'].forEach(k=>{ if(CFG[k]!==undefined) DIRTY[k] = true; }); garderDirty(); } localStorage.setItem('budget.migCle','1'); }catch(e){}
+// v2.79 : commentaires permanents partagés (consultation sur iPhone) — poussés une première fois depuis le PC
+try{ if(!localStorage.getItem('budget.migNotes') && !LECTURE_SEULE && estAdmin()){ noteDe(''); if(CFG.notesPerm){ DIRTY.notesPerm = true; garderDirty(); } } localStorage.setItem('budget.migNotes','1'); }catch(e){}
 enregistrer(); if(Object.keys(DIRTY).length) setTimeout(planifierEnvoi, 2000);
 try{ const t = localStorage.getItem('budget.tab'); if(['accueil','revenus','fixes','enveloppes','equilibre','epargne','profil','prev'].includes(t)) ONGLET = ['fixes','revenus','enveloppes','equilibre'].includes(t) ? 'accueil' : t; }catch(e){}
 render();
