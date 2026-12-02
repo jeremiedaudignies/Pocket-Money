@@ -621,6 +621,7 @@ body.app-ready>#previewNotice{display:none}
 .nav-user .nu small{display:block;font-weight:400;font-size:10.5px;color:var(--ink3);margin-top:3px}
 .nav-user .ver{display:flex !important;margin-left:0 !important;width:fit-content;align-items:center;gap:4px;font-size:10.5px;font-weight:600;color:var(--pri);margin-top:3px}
 .nav-user .ver img{width:13px;height:13px;border-radius:3px}
+.prat{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:2px 16px;max-height:46vh;overflow:auto;padding:4px 0}.prat label{display:flex;align-items:center;gap:8px;font-size:13px;padding:5px 0;border-bottom:1px solid #2c2c2e}.prat input{width:18px;height:18px;flex:none}
 .nav-user .ver{max-width:100%;white-space:nowrap;letter-spacing:0;font-size:10px !important;padding:1px 6px 1px 2px;overflow:hidden}
 .nav-user .nu{min-width:0;max-width:100%}
 }
@@ -983,7 +984,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '2.54';
+const VERSION = '2.55';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -2218,14 +2219,17 @@ function vueCategoriesPoches(){
       <p class="hint">Les montants de cet onglet forment le prévisionnel des mois à venir (à partir du mois suivant) ; le mois en cours et les mois passés sont figés et s'ajustent depuis la Synthèse (« Ajuster le prévisionnel »). Une sous-catégorie rangée dans une provision : son montant fait partie du budget du mois de la provision. Les lignes barrées sont terminées (date de fin passée).</p></section>
 `;
 }
-const editeurProvision = i => { const p = CFG.poches[i]; return `<div class="pr"><input class="emo" value="${esc(p.emo)}" maxlength="4" data-pk="${i}" data-f="emo" aria-label="Émoji">
-            <input value="${esc(p.nom)}" data-pk="${i}" data-f="nom" aria-label="Nom"><input type="number" inputmode="decimal" value="${p.objectif ?? ''}" placeholder="Objectif €" data-pk="${i}" data-f="objectif" aria-label="Objectif">
+const editeurProvision = i => { const p = CFG.poches[i];
+  const lignes = budget().depenses.filter(l=>l.t!=='epargne' || l.poche===p.id || !l.poche).map(l=>({l, nom: (l.g ? l.g+' › ' : '')+(l.nom||'(sans nom)')})).sort((a,b)=>triFR(a.nom, b.nom));
+  const autre = l => { const q = l.poche && l.poche!==p.id && CFG.poches.find(x=>x.id===l.poche); return q ? ` <small>· actuellement dans ${esc(q.emo+' '+q.nom)}</small>` : ''; };
+  return `<div class="pr"><input class="emo" value="${esc(p.emo)}" maxlength="4" data-pk="${i}" data-f="emo" aria-label="Émoji">
+            <input value="${esc(p.nom)}" data-pk="${i}" data-f="nom" aria-label="Nom">
             <button class="x" data-pdel="${i}" aria-label="Supprimer la provision" title="Supprimer la provision" style="width:38px;height:38px;padding:0">🗑</button>
             <div class="l2"><div><label>Montant initial</label><input type="number" inputmode="decimal" value="${p.initial ?? 0}" data-pk="${i}" data-f="initial"></div>
-              <div><label>À la date du</label><input type="date" value="${esc(p.depuis||'')}" data-pk="${i}" data-f="depuis"></div><div></div></div>
-            <div class="sw">${COULEURS.map(c=>`<button style="background:${c}" class="${c===p.coul?'on':''}" data-pcoul="${i}" data-c="${c}" aria-label="Couleur"></button>`).join('')}</div></div>
+              <div><label>À la date du</label><input type="date" value="${esc(p.depuis||'')}" data-pk="${i}" data-f="depuis"></div><div></div></div></div>
+          <h3 style="margin:16px 0 6px">Sous-catégories de dépenses rattachées</h3>
+          <div class="prat">${lignes.map(({l,nom})=>`<label><input type="checkbox" data-prat="${esc(l.id)}" data-pi="${i}" ${l.poche===p.id?'checked':''}><span>${esc(nom)}${autre(l)}</span></label>`).join('') || vide('Aucune sous-catégorie de dépenses.')}</div>
           <p class="hint">Le budget du mois de la provision est la somme des montants de ses sous-catégories (onglet Catégories &amp; Prévisionnel). Le restant est à cagnotter en fin de mois vers son compte attitré (onglet Soldes &amp; Mouvements).</p>`; };
-
 /* ------------------------------------------------------------------
    RENDU GÉNÉRAL
    ------------------------------------------------------------------ */
@@ -2724,13 +2728,20 @@ document.addEventListener('click', e=>{ const pe = e.target.closest && e.target.
   CAT_EDIT = cible ? 'depenses|'+cible.id : null; allerA('prev'); }, true);
 document.addEventListener('click', e=>{ const pr = e.target.closest && e.target.closest('[data-preg]'); if(!pr || !estAdmin()) return;
   e.stopPropagation(); e.preventDefault(); ouvrirFeuille('poche', pr.dataset.preg); }, true);
+$('sheetBody').addEventListener('change', e=>{ const t = e.target; if(t.dataset.prat===undefined || !estAdmin()) return;
+  const p = CFG.poches[+t.dataset.pi], l = budget().depenses.find(x=>x.id===t.dataset.prat); if(!p || !l) return;
+  if(t.checked){ l.poche = p.id; if(l.t!=='epargne'){ if(l.t==='libre') l.m = 0; l.t = 'env'; } }
+  else if(l.poche===p.id){ delete l.poche; if(!l.g || sansAccent(l.g).trim()===sansAccent(p.nom).trim()) l.g = 'Autres'; if(l.t==='env') l.t = 'fixe'; }
+  l.maj = Date.now(); enregistrer(); render(); dessinerFeuille(); });
 $('sheetBody').addEventListener('change', e=>{ const t = e.target; if(t.dataset.pk===undefined || !estAdmin()) return;
   const p = CFG.poches[+t.dataset.pk]; p[t.dataset.f] = ['initial','objectif'].includes(t.dataset.f) ? (t.value===''?'':Number(t.value)||0) : t.value; enregistrer(); render(); });
 $('sheetBody').addEventListener('click', e=>{ const t = e.target.closest('button'); if(!t || !estAdmin()) return;
-  if(t.dataset.pcoul!==undefined){ CFG.poches[+t.dataset.pcoul].coul = t.dataset.c; enregistrer(); render(); dessinerFeuille(); }
-  else if(t.dataset.pdel!==undefined){ const p = CFG.poches[+t.dataset.pdel];
-    if(!confirm(`Supprimer la provision « ${p.nom} » ? Les catégories qui y sont rangées n'auront plus de provision.`)) return;
-    (CFG.pochesSuppr ||= {})[p.id] = Date.now(); CFG.poches.splice(+t.dataset.pdel, 1); enregistrer(); fermerFeuille(); render(); } });
+  if(t.dataset.pdel!==undefined){ const i = +t.dataset.pdel, p = CFG.poches[i]; if(!p) return;
+    if(!t.dataset.arme){ t.dataset.arme = '1'; t.textContent = 'Confirmer la suppression'; t.style.width = 'auto'; t.style.padding = '0 12px'; t.style.background = '#D55E00'; t.style.color = '#fff'; t.title = 'Les sous-catégories rangées dans cette provision n\'auront plus de provision';
+      setTimeout(()=>{ if(t.isConnected && t.dataset.arme){ delete t.dataset.arme; t.textContent = '🗑'; t.removeAttribute('style'); t.style.cssText = 'width:38px;height:38px;padding:0'; } }, 5000); return; }
+    budget().depenses.forEach(l=>{ if(l.poche===p.id){ delete l.poche; if(!l.g || sansAccent(l.g).trim()===sansAccent(p.nom).trim()) l.g = 'Autres'; if(l.t==='env') l.t = 'fixe'; l.maj = Date.now(); } });
+    Object.values(CFG.accounts).forEach(a=>{ if(a && a.poche===p.id) delete a.poche; });
+    (CFG.pochesSuppr ||= {})[p.id] = Date.now(); CFG.poches.splice(i, 1); if(CF.gp==='p:'+p.id) CF.gp = ''; enregistrer(); fermerFeuille(); render(); } });
 // Clic sur un en-tête de colonne : tri croissant puis décroissant
 $('view').addEventListener('click', async e=>{
   const id = e.target.id, msg = t => { const el = $('admMsg'); if(el) el.textContent = t; };
