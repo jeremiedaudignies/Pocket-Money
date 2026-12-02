@@ -767,6 +767,14 @@ body.lecture [data-edit], body.lecture [data-pedit], body.lecture [data-couvrir]
 .env .pgr.couv{display:inline-flex !important;width:auto !important;height:auto !important;padding:2px 8px;margin-left:6px;font-size:11px !important;color:var(--amb);white-space:nowrap;vertical-align:1px}
 @media (max-width:699px){
 
+}
+/* PC : toutes les cartes provisions sur une ligne, ascenseur horizontal au-delà de 6 */
+@media (min-width:700px){
+.provs .envs{display:flex !important;flex-wrap:nowrap;overflow-x:auto;gap:16px !important;padding-bottom:10px;scroll-snap-type:x proximity;scrollbar-width:thin;scrollbar-color:#636366 transparent}
+.provs .envs::-webkit-scrollbar{height:10px}.provs .envs::-webkit-scrollbar-thumb{background:#636366;border-radius:5px}.provs .envs::-webkit-scrollbar-track{background:#1c1c1e;border-radius:5px}
+.provs .env.card{flex:0 0 calc((100% - 80px)/6);min-width:230px;scroll-snap-align:start}
+}
+@media (max-width:699px){
 /* iPhone : une carte provision en pleine largeur à la fois (défilement horizontal) */
 .provs .envs{display:flex !important;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 .provs .envs::-webkit-scrollbar{display:none}
@@ -991,7 +999,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '2.61';
+const VERSION = '2.62';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
