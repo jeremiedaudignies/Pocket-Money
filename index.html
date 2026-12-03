@@ -1331,7 +1331,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '3.17';
+const VERSION = '3.18';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -1773,6 +1773,8 @@ function migrerLoisirs(B){
   anciennes.filter(p=>!Number(p.initial)).forEach(p=>{ (CFG.pochesSuppr ||= {})[p.id] = Date.now(); });
   CFG.poches = CFG.poches.filter(p=>!anciennes.includes(p) || Number(p.initial));
 }
+// Mouvements à classer : non classés, à partir du 1er novembre 2026
+const DEBUT_CLASSER = '2026-11-01', aClasserOp = o => !o.cat && o.r[1] >= DEBUT_CLASSER;
 const INTERNE = '_int', PRELCARTE = '_carte', DOUBLON = '_doublon';
 const categories = () => [
   ...budget().revenus.map(l=>({id:l.id, nom:l.nom||l.g, g:l.g, type:'rev', l})),
@@ -1953,7 +1955,7 @@ function modele(){
       hist: [2,1,0].map(k=>{ const kk = k+MOIS_SEL; return {mois: new Date(y, m-kk, 1).getMonth(), x: somme(new Set([c.id]), debut(kk), fin(kk))}; })};
   });
   const libReel = libres.reduce((s,x)=>s+x.reel,0);
-  const aClasser = mvts.filter(o=>!o.cat).sort((a,b)=>b.r[1].localeCompare(a.r[1]));
+  const aClasser = mvts.filter(o=>aClasserOp(o)).sort((a,b)=>b.r[1].localeCompare(a.r[1]));
   const revReel = revenus.reduce((s,x)=>s+x.reel,0), revPrevu = revenus.reduce((s,x)=>s+x.prevu,0);
   const fixReel = fixes.reduce((s,x)=>s+x.reel,0), fixPrevu = fixes.reduce((s,x)=>s+x.prevu,0);
   const estCredit = x => x.c.type==='credit', rec = fixes.filter(x=>!estCredit(x)), cred = fixes.filter(estCredit);
@@ -2163,7 +2165,7 @@ function ligneOp(M, o, todo, etat){
   return `<div class="op num" data-id="${esc(o.id)}">
     <span class="d">${r[1].slice(8,10)}/${r[1].slice(5,7)}${r[1].slice(0,4)!==String(new Date().getFullYear())?'/'+r[1].slice(2,4):''}</span>
     <span class="t">${todo ? titreOp(M, o.id, r) : esc(noteOp(o.id) || r[6] || 'Opération')}</span>
-    <span class="m ${r[2]>0?'pos':''}">${r[2]>0?'+':''}${eur2(r[2])}${o.cat===DOUBLON ? '<span class="etc dbl" title="Déjà compté sur la carte">Doublon</span>' : etat ? (o.cat ? '<span class="etc ok" title="Classé" aria-label="Classé">✓</span>' : '<span class="etc nc">À classer</span>') : ''}</span>
+    <span class="m ${r[2]>0?'pos':''}">${r[2]>0?'+':''}${eur2(r[2])}${o.cat===DOUBLON ? '<span class="etc dbl" title="Déjà compté sur la carte">Doublon</span>' : etat ? (o.cat ? '<span class="etc ok" title="Classé" aria-label="Classé">✓</span>' : aClasserOp(o) ? '<span class="etc nc">À classer</span>' : '') : ''}</span>
     ${todo ? '' : `<span class="ic"><button type="button" class="ibtn" data-iop title="Détail du mouvement">ℹ️</button>${estAdmin() ? `<button type="button" class="ibtn" data-edit="${esc(o.id)}" title="Éditer le classement">✏️</button>` : ''}</span>`}
     ${!estAdmin() ? (todo ? `<div class="vue"><span class="tagc">À classer</span></div>` : resumeClassement(M, o)) : todo ? `<div class="act">${selecteurCat('selCat', '', o.qui || undefined)}
         <input class="code" value="${esc(suggestionCode(r))}" aria-label="Code NOM" placeholder="Code NOM" disabled style="opacity:.4"><button class="okCat pri">OK</button>
@@ -2614,7 +2616,7 @@ const PAL_CPT = ['#0e7c66','#3d7dd8','#e0569a','#e09f3e','#7a5ea8','#2aa198','#d
 function listeCpt(M, id){
   const suivis = new Map(M.mvts.map(o=>[o.id,o])), mots = sansAccent(CPTF.q).trim().split(/\s+/).filter(Boolean);
   let recs = Object.entries(CACHE.records).filter(([,r])=>!id || r[0]===id).sort((x,y)=>y[1][1].localeCompare(x[1][1]));
-  if(CPTF.statut==='non') recs = recs.filter(([rid])=>{ const o = suivis.get(rid); return o && !o.cat; });
+  if(CPTF.statut==='non') recs = recs.filter(([rid])=>{ const o = suivis.get(rid); return o && aClasserOp(o); });
   if(CPTF.statut==='oui') recs = recs.filter(([rid])=>suivis.get(rid)?.cat);
   if(CPTF.cat) recs = recs.filter(([rid])=>{ const c = suivis.get(rid)?.cat; return c && gpDeCat(M, c)===CPTF.cat; });
   if(CPTF.qui==='_aucun') recs = recs.filter(([rid])=>!suivis.get(rid)?.qui);
@@ -3389,7 +3391,7 @@ function mouvementsFiltres(M){
   const q = sansAccent(FILTRE.q).trim(), mots = q ? q.split(/\s+/) : [];
   const liste = M.mvts.filter(o=>{
     const r = o.r;
-    if(FILTRE.statut==='non' && o.cat) return false;
+    if(FILTRE.statut==='non' && !aClasserOp(o)) return false;
     if(FILTRE.statut==='oui' && !o.cat) return false;
     if(FILTRE.cat && (!o.cat || gpDeCat(M, o.cat)!==FILTRE.cat)) return false;
     if(FILTRE.qui==='_aucun' && o.qui) return false;
