@@ -1264,6 +1264,8 @@ html body .cptRow{font-size:12.5px !important}html body .cptRow .ctag{font-size:
 .ghR .ginfo{position:relative;margin:0}.ghR .ginfo[open]{flex-basis:auto}.ghR .ginfo .gnote{position:absolute;right:0;top:30px;width:min(340px,75vw);z-index:6;background:#2c2c2e;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:12px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
 .detH{padding:2px 16px !important;margin-bottom:6px !important}.detH .detT{justify-content:flex-start;line-height:19.4px}
 @media (min-width:700px){html body .sheetHead{padding:4px 0 !important;margin-bottom:6px !important}html body .sheetHead h3{font-size:15px !important;line-height:21px !important}html body .sheetHead #sheetClose{min-height:0 !important;height:24px;padding:0 10px !important;font-size:12.5px !important;line-height:24px !important;border-radius:8px !important}}
+html body:not(.navPli) nav.tabbar #monthBar #mLabel{min-width:0 !important;max-width:100% !important;width:100% !important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html body nav.tabbar #monthBar #mPrev,html body nav.tabbar #monthBar #mNext{position:relative;z-index:2}
 </style>
 </head>
 <body>
@@ -1341,7 +1343,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '3.21';
+const VERSION = '3.22';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
