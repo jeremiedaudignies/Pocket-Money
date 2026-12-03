@@ -1325,7 +1325,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '3.14';
+const VERSION = '3.15';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -2604,7 +2604,7 @@ const PAL_CPT = ['#0e7c66','#3d7dd8','#e0569a','#e09f3e','#7a5ea8','#2aa198','#d
 function listeCpt(M, id){
   const suivis = new Map(M.mvts.map(o=>[o.id,o])), mots = sansAccent(CPTF.q).trim().split(/\s+/).filter(Boolean);
   let recs = Object.entries(CACHE.records).filter(([,r])=>!id || r[0]===id).sort((x,y)=>y[1][1].localeCompare(x[1][1]));
-  if(CPTF.statut==='non'){ const nc = new Set(M.aClasser.map(o=>o.id)); recs = recs.filter(([rid])=>nc.has(rid)); }
+  if(CPTF.statut==='non') recs = recs.filter(([rid])=>{ const o = suivis.get(rid); return o && !o.cat; });
   if(CPTF.statut==='oui') recs = recs.filter(([rid])=>suivis.get(rid)?.cat);
   if(CPTF.cat) recs = recs.filter(([rid])=>{ const c = suivis.get(rid)?.cat; return c && gpDeCat(M, c)===CPTF.cat; });
   if(CPTF.qui==='_aucun') recs = recs.filter(([rid])=>!suivis.get(rid)?.qui);
