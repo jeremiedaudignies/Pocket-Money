@@ -1324,7 +1324,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '3.12';
+const VERSION = '3.13';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -1792,11 +1792,15 @@ const libelleBase = r => sansAccent(r[6]||'').replace(/\s+comptabilis.*$/,'').re
 const cleDoublon = r => Math.round(r[2]*100) + '|' + libelleBase(r).replace(/\s+comptab\S*(\s.*)?$/, '').slice(0, 40);
 function detecterAuto(recs, roleDuCompte){
   const auto = {}, cartes = {};
-  recs.forEach(([id,r])=>{ if(roleDuCompte[r[0]]==='carte'){ (cartes[cleDoublon(r)] ||= []).push({id, d:r[1]}); } });
+  // Date de débit sur le compte, lue dans « comptabilisé le JJ/MM/AAAA » (texte complet r[5], non tronqué) : apparie chaque achat carte au bon débit mensuel
+  const dateCompta = r => { const m = /comptabilis\S*\s+le\s+(\d{2})\/(\d{2})\/(\d{4})/.exec(r[5]||''); return m ? m[3]+'-'+m[2]+'-'+m[1] : ''; };
+  const ecart = (a, b) => Math.abs(Date.parse(a)-Date.parse(b))/864e5;
+  recs.forEach(([id,r])=>{ if(roleDuCompte[r[0]]==='carte'){ (cartes[cleDoublon(r)] ||= []).push({id, d:r[1], dc:dateCompta(r)}); } });
   Object.values(cartes).forEach(l=>l.sort((a,b)=>a.d.localeCompare(b.d)));
   recs.filter(([,r])=>roleDuCompte[r[0]]==='courant').sort((a,b)=>a[1][1].localeCompare(b[1][1])).forEach(([id,r])=>{
     const l = cartes[cleDoublon(r)]; if(!l) return;
-    const j = l.findIndex(c=>c.d<=r[1] && (Date.parse(r[1])-Date.parse(c.d))/864e5<=45);
+    let j = l.findIndex(c=>c.dc && ecart(c.dc, r[1])<=3);
+    if(j<0) j = l.findIndex(c=>!c.dc && c.d<=r[1] && (Date.parse(r[1])-Date.parse(c.d))/864e5<=45);
     if(j>=0){ auto[id] = DOUBLON; l.splice(j,1); }
   });
   const vir = recs.filter(([id,r])=>!auto[id] && /\bvir/.test(sansAccent(r[6]||'')+' '+(r[5]||'')) && Math.abs(r[2])>=1);
