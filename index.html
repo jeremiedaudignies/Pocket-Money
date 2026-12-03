@@ -1248,6 +1248,12 @@ html body :is(.envDet,.mvtsL,.tendList,#sheetBody) .op:not(:has(.act)) .ibtn{min
  .pjAct button{flex:1 1 auto}
  .pjDl{grid-template-columns:1fr 1fr}
 }
+.tabbar>.brand{justify-content:center}
+.detS{padding:12px 18px !important;margin-bottom:10px !important}.detS h2{font-size:19px !important;padding-bottom:8px;border-bottom:1px solid var(--line);margin-bottom:2px !important}.detS h2 .sub{font-size:16px !important;font-weight:400 !important;color:var(--ink2) !important}
+.detS .detP{margin:0}.detS .detP>div{font-size:16px;padding:8px 0}.detS .detP>div:last-child{border-bottom:0}.detS .detP small{font-size:14px}.detS .detT{font-size:17px}.detS .detT b{font-size:21px}
+.pgG .leg{font-size:14px}.pgG{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:14px}.pgG>.card{margin:0}
+.ghH{align-items:flex-start;flex-wrap:nowrap}.ghH h3{font-size:19px !important}.gst{font-size:14px;color:var(--ink2);margin-top:2px}.ghR{margin-left:auto;display:flex;align-items:center;gap:12px;min-height:30px}
+.ghR .ginfo{position:relative;margin:0}.ghR .ginfo[open]{flex-basis:auto}.ghR .ginfo .gnote{position:absolute;right:0;top:30px;width:min(340px,75vw);z-index:6;background:#2c2c2e;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:12px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
 </style>
 </head>
 <body>
@@ -1325,7 +1331,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '3.16';
+const VERSION = '3.17';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -2044,8 +2050,10 @@ function graphGemba(o){
     if(!o.statique || o.hits) g += `<circle class="hit" cx="${X(i)}" cy="${Y(p.v)}" r="${16*f}" fill="transparent" data-c="${c}" data-tip="${esc(nomMoisLong(p.ym)+' : '+eur2(p.v)+(p.prevu?' (prévu '+eur(p.prevu)+(dep?', dépassé':'')+')':'')+(p.courant?' · mois en cours, exclu des calculs':'')+(sg.length?' · Signal : '+sg.join(' ; '):''))}"/>`;
   });
   const seg = regles ? `<span class="gseg" role="group" aria-label="Type de graphique"><button type="button" data-gmode="${esc(o.id)}|run" aria-pressed="${mode==='run'}">Run chart</button><button type="button" data-gmode="${esc(o.id)}|control" aria-pressed="${mode==='control'}" ${peutControle?'':`disabled title="Carte de contrôle disponible à partir de 20 mois complets (${vc.length} pour l'instant)"`}>Control chart</button></span>` : '';
-  const leg = `<div class="leg"><span><i style="background:${OI.bleu}"></i>${esc(o.nomSerie || 'Montant du mois')}</span>${P.some(p=>p.courant)?'<span><i class="creux"></i>Mois en cours</span>':''}${P.some(p=>p.prevu)?'<span><i class="tiret blanc"></i>Prévu</span>':''}${centre!=null?`<span><i class="tiret"></i>${mode==='control'?'Moyenne et limites':'Médiane'}</span>`:''}${actif?`<span><i style="background:${OI.orange}"></i>Signal</span>`:''}${autres.map(a=>`<span><i style="background:${a.c}"></i>${esc(a.nom)}</span>`).join('')}</div>`;
+  const leg = `<div class="leg">${o.legMin ? '' : `<span><i style="background:${OI.bleu}"></i>${esc(o.nomSerie || 'Montant du mois')}</span>${P.some(p=>p.courant)?'<span><i class="creux"></i>Mois en cours</span>':''}`}${P.some(p=>p.prevu)?'<span><i class="tiret blanc"></i>Prévu</span>':''}${centre!=null?`<span><i class="tiret"></i>${mode==='control'?'Moyenne et limites':'Médiane'}</span>`:''}${actif?`<span><i style="background:${OI.orange}"></i>Signal</span>`:''}${autres.map(a=>`<span><i style="background:${a.c}"></i>${esc(a.nom)}</span>`).join('')}</div>`;
   const note = `<details class="ginfo"><summary title="Informations sur ce graphique" aria-label="Informations sur ce graphique">i</summary><p class="gnote">${o.def ? esc(o.def)+' · ' : ''}Période : ${nomMoisLong(P[0].ym)} → ${nomMoisLong(P[n-1].ym)}${P.some(p=>p.courant)?' (mois en cours en point creux, exclu des calculs)':''}.${regles ? (actif ? ' Signaux en orange : règle nommée au survol.' : ` Règles d'interprétation à partir de 6 mois complets (${vc.length} pour l'instant).`) : ''}${o.source ? ' Source : '+esc(o.source)+'.' : ''}</p></details>`;
+  if(o.infoHaut) return `<div class="gemba"><div class="gh ghH"><div><h3>${esc(o.titre)}</h3>${o.sousTitre ? `<div class="gst">${esc(o.sousTitre)}</div>` : ''}</div><span class="ghR">${o.statique ? '' : seg}${note}</span></div>
+    <svg class="gsvg" ${o.zoom ? `data-zoom="${o.zoom}"` : ''} viewBox="0 0 ${W} ${H}" data-y0="${gt}" data-y1="${H-gb}" role="img" aria-label="${esc(o.titre)}">${g}</svg><div class="legI">${leg}</div></div>`;
   return `<div class="gemba">${o.titre || (!o.statique && seg) ? `<div class="gh"><h3>${esc(o.titre)}</h3>${o.statique ? '' : seg}</div>` : ''}${o.question ? `<p class="gq">${esc(o.question)}</p>` : ''}
     <svg class="gsvg" ${o.zoom ? `data-zoom="${o.zoom}"` : ''} viewBox="0 0 ${W} ${H}" data-y0="${gt}" data-y1="${H-gb}" role="img" aria-label="${esc(o.titre)}">${g}</svg><div class="legI">${leg}${note}</div></div>`;
 }
@@ -2075,7 +2083,7 @@ function carteBalance(M, restePrevu, reste){
     <tr class="tot"><td>Total</td><td class="${restePrevu<0?'neg':'pos'}">${restePrevu>=0?'Excédent ':'Déficit '}${restePrevu>=0?'+':''}${eur(restePrevu)}</td><td class="${reste<0?'neg':'pos'}"><b>${fut ? '—' : (reste>=0?'Excédent +':'Déficit ')+eur(reste)}</b></td></tr></tbody></table>`;
   return `<div class="balN">${colonnesBalance(M.revPrevu, dP, M.revReel, dR, fut)}${table}</div>
     <div class="pies">${camembertsBalance(M, P, dP)}</div>
-    <div class="legI"><div></div><details class="ginfo"><summary title="Informations sur ce graphique" aria-label="Informations sur ce graphique">i</summary><p class="gnote">Colonnes : répartition des revenus du mois entre les parts de dépenses et le reste à vivre (trait pointillé : revenus du mois). Camemberts : montants prévus du mois. Clic sur une catégorie du troisième camembert : détail de ses sous-catégories. Source : prévisionnel et ${esc(sourceWallet())}.</p></details></div>${blocNote('bal')}`;
+${blocNote('bal')}`;
 }
 function colonnesBalance(revP, dP, revR, dR, futur){
   const som = a => a.reduce((s,v)=>s+v,0), tot = Math.max(revP, revR, som(dP), som(dR), 1), W = 220, H = Math.max(200, GH_EXTRA.balH || 300), b = 40, h = H - b - 10, l = 62;
@@ -2315,7 +2323,7 @@ function graphProjection(M){
   g += `<line x1="${gl}" x2="${W-gr}" y1="${Y(0)}" y2="${Y(0)}" stroke="#8e8e93"/>`;
   const pas = Math.max(1, Math.ceil(n/(etroit?5:8)));
   P.forEach((p,i)=>{ if((i%pas===0 && n-1-i >= pas) || i===n-1) g += `<text x="${X(i)}" y="${H-8*f}" font-size="${fs}" fill="#aeaeb2" text-anchor="middle">${MOIS[Number(p.ym.slice(5,7))-1].replace('.','')} ${p.ym.slice(2,4)}</text>`; });
-  g += `<line x1="${X(ir)}" x2="${X(ir)}" y1="${gt}" y2="${H-gb}" stroke="#aeaeb2" stroke-dasharray="3 4"/><text x="${X(ir)+4}" y="${gt-6}" font-size="${11*f}" fill="#aeaeb2">${nomMoisLong(depart.ym).replace(/ \d+$/,'')} : dernier solde connu</text>`;
+  g += `<line x1="${X(ir)}" x2="${X(ir)}" y1="${gt}" y2="${H-gb}" stroke="#aeaeb2" stroke-dasharray="3 4"/>`;
   const lig = (a, b) => P.slice(a, b).map((p,k)=>(k?'L':'M')+X(a+k).toFixed(1)+' '+Y(p.v).toFixed(1)).join(' ');
   if(ir>0) g += `<path d="${lig(0, ir+1)}" fill="none" stroke="${OI.bleu}" stroke-width="3" stroke-linejoin="round"/>`;
   g += `<path d="${lig(ir, n)}" fill="none" stroke="${OI.bleu}" stroke-width="2.5" stroke-dasharray="7 6"/>`;
@@ -2328,7 +2336,7 @@ function graphProjection(M){
   return `<div class="gemba"><div class="gh"><h3>Projection de la richesse totale</h3><span class="gseg" role="group" aria-label="Horizon">${HORIZONS.map(([m,t])=>`<button type="button" data-projh="${m}" aria-pressed="${m===PROJ_H}">${t}</button>`).join('')}</span></div>
     <p class="gq">Combien posséderons-nous si le prévisionnel est tenu ?</p>
     <svg data-zoom="proj" class="gsvg" viewBox="0 0 ${W} ${H}" data-y0="${gt}" data-y1="${H-gb}" role="img" aria-label="Projection de la richesse totale sur ${HORIZONS.find(h=>h[0]===PROJ_H)[1]}">${g}</svg>
-    <div class="legI"><div class="leg"><span><i style="background:${OI.bleu}"></i>Richesse réelle (fin de mois)</span><span><i class="tiret bleu"></i>Projection</span>${R ? `<span><i class="tiret" style="border-top-color:${OI.orange};border-top-style:dotted"></i>Tendance réelle</span>` : ''}</div>
+    <div class="legI"><div class="leg"><span><i class="tiret bleu"></i>Projection</span>${R ? `<span><i class="tiret" style="border-top-color:${OI.orange};border-top-style:dotted"></i>Tendance réelle</span>` : ''}</div>
     <details class="ginfo"><summary title="Informations sur ce graphique" aria-label="Informations sur ce graphique">i</summary><p class="gnote">Chaque mois ajoute les revenus prévus moins les dépenses prévues hors épargne (épargne + excédent), selon le prévisionnel de base : la fin des crédits et des lignes datées est prise en compte, le montant libéré devenant de l'excédent ; provisions et imprévus sont comptés comme entièrement dépensés. Hors intérêts, inflation et évolution des revenus. Moyenne : ${moy>=0?'+':''}${eur(moy)} par mois. Tendance réelle (pointillés orange) : variation médiane de la richesse d'un mois complet à l'autre${medR!=null ? ` (${medR>=0?'+':''}${eur(medR)} par mois, sur ${vars.length} mois)` : ` — affichée à partir de 3 variations mensuelles (${vars.length} pour l'instant)`}.</p></details></div></div>`;
 }
 document.addEventListener('click', e=>{ const b = e.target.closest && e.target.closest('[data-projh]'); if(!b) return;
@@ -2343,7 +2351,7 @@ function carteRichesse(M){
   return `<section class="card rich"><h2>💰 Richesse</h2>
       <div class="segR" role="tablist">${Object.entries(V).map(([k,x])=>`<button role="tab" aria-selected="${k===RICH_VUE}" data-richvue="${k}">${x.t}</button>`).join('')}</div>
       <div class="big num">${eur(total)}</div>${RICH_VUE==='cpt' || RICH_VUE==='tot' ? '<div class="sub">débits différés CB déduits</div>' : ''}
-      ${graphGemba({id:'rich-'+RICH_VUE, zoom:'rich', titre:'', regles:false, nomSerie:'Total', autres:parEnf, points:pts,
+      ${graphGemba({id:'rich-'+RICH_VUE, zoom:'rich', titre:'', regles:false, nomSerie:'Total', autres:parEnf, points:pts, legMin:true,
         question:'',
         def:'Somme des soldes des comptes « '+v.t+' » en fin de mois (mois en cours : solde à date)'+(RICH_VUE==='cpt'||RICH_VUE==='tot'?', débits différés CB déduits':'')+' ; un stock, sans règles d\'interprétation', source:sourceWallet()})}
       <details class="soldesD" ${RICH_OUVERT?'open':''}><summary><span>Comptes (${det.length})</span><b class="num">${eur(total)}</b></summary><div class="soldesR num">${soldesOrdonnes(M, det).map(x=>`<div><span>${esc(x.nom)}${x.manuel?' <small title="solde réel saisi">✎</small>':''} <small>· ${esc((ROLES[x.role]||x.role).replace(/ \(.*\)/,''))}</small></span><span>${montantSolde(x)}</span></div>`).join('') || vide('Aucun compte.')}
@@ -2388,17 +2396,17 @@ function carteEconomie(M, reste, restePrevu){
     const parts = L.map(x=>`<span class="ecoP" title="${esc(x.nom)}"><i>${esc(x.emo)}</i><span class="n">${esc(x.nom)}</span><small>${x.pct} %</small><b>${eur(Math.floor(v*x.pct/100))}</b></span>`).join('');
     const nonR = tot < 100 && L.length ? `<span class="ecoP nr"><span class="n">Non réparti</span><small>${Math.round((100-tot)*10)/10} %</small><b>${eur(v - L.reduce((s,x)=>s+Math.floor(v*x.pct/100),0))}</b></span>` : '';
     return `<span class="ecoLib">${lib}</span><b class="ecoM pos">${eur(v)}</b><span class="ecoR">${L.length ? parts + nonR : `<span class="hint">Clé de répartition à définir dans Budget prévisionnel &amp; Catégories (⚖️ Clé de répartition).</span>`}</span>`; };
-  const l2 = MOIS_SEL===0 ? ligne('Cagnottage à réaliser', T ? T.total : null, 'Trop dépensé ! Montant à retirer des réserves !') : ligne('Cagnottage réalisé', reste, 'Trop dépensé ! Montant à retirer des réserves !');
+  const l2 = MOIS_SEL===0 ? ligne('Selon excédent réel à réaliser le 5 du mois', T ? T.total : null, 'Trop dépensé ! Montant à retirer des réserves !') : ligne('Cagnottage réalisé', reste, 'Trop dépensé ! Montant à retirer des réserves !');
   return `<section class="card eco"><h2><span>🧦 Cagnotte</span><span class="sub">À transférer à la fin du mois</span><span class="pgr" data-pgcag="1" role="button" title="Cagnottage mois par mois" aria-label="Cagnottage mois par mois">📈</span></h2>
     ${MOIS_SEL===0 && M.alertesCB && M.alertesCB.length ? `<div class="alCB">${M.alertesCB.map(t=>`<div>⚠️ ${esc(t)}</div>`).join('')}</div>` : ''}
-    <div class="ecoG">${ligne(MOIS_SEL===0 ? 'Cagnottage estimé mois en cours' : 'Cagnottage estimé', restePrevu, 'Prévisionnel en déficit : montant à prendre sur les réserves !')}${l2}</div>${pied}</section>`;
+    <div class="ecoG">${ligne(MOIS_SEL===0 ? 'Selon excédent estimé du mois en cours' : 'Cagnottage estimé', restePrevu, 'Prévisionnel en déficit : montant à prendre sur les réserves !')}${l2}</div>${pied}</section>`;
 }
 function vueAccueil(M){
   const sorties = M.fixReel + M.envReel + M.epReel + M.libReel, reste = M.revReel - sorties, restePrevu = M.revPrevu - (M.fixPrevu + M.envPrevu + M.epPrevu);
   const der = M.fins[11];
   return `<div class="grid two">
     ${cartesProvisions(M)}
-    <section class="card overview"><h2>⚖️ Balance du mois ${(t=>t.charAt(0).toUpperCase()+t.slice(1))(MOIS_LONG[Number(M.A.slice(5,7))-1])} ${M.A.slice(0,4)}</h2>
+    <section class="card overview"><h2>⚖️ Equilibre des Revenus & Dépenses</h2>
       ${carteBalance(M, restePrevu, reste)}
       ${M.aClasser.filter(o=>o.r[1]>=M.A && o.r[1]<=M.B).length ? `<p class="hint">⚠️ ${M.aClasser.filter(o=>o.r[1]>=M.A && o.r[1]<=M.B).length} mouvement(s) non classé(s) ce mois-ci ne sont pas comptés : à classer dans l'onglet État des comptes et transactions (« Derniers mouvements »).</p>` : ''}</section>
     ${carteEconomie(M, reste, restePrevu)}
@@ -3262,7 +3270,7 @@ function render(){
   const now = new Date(), dm = new Date(now.getFullYear(), now.getMonth()-MOIS_SEL, 1);
   $('mLabel').textContent = MOIS_LONG[dm.getMonth()] + ' ' + dm.getFullYear();
   $('mNext').disabled = MOIS_SEL<=-1;
-  $('hello').innerHTML = `Bonjour${CFG.prenom ? ' '+esc(CFG.prenom) : ''},<span class="ver"><img src="${LOGO}" alt="">Pocket-Money v${VERSION}</span><small>${CACHE && CACHE.lastSync ? 'mis à jour le '+new Date(CACHE.lastSync).toLocaleDateString('fr-FR')+' à '+new Date(CACHE.lastSync).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}) : 'pas encore synchronisé'}${LECTURE_SEULE ? ' · consultation seule (modifications sur le PC)' : ''}</small>`;
+  $('hello').innerHTML = `Bonjour${CFG.prenom ? ' '+esc(CFG.prenom) : ''},<span class="ver"><img src="${LOGO}" alt="">v${VERSION}</span><small>${CACHE && CACHE.lastSync ? 'mis à jour le '+new Date(CACHE.lastSync).toLocaleDateString('fr-FR')+' à '+new Date(CACHE.lastSync).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}) : 'pas encore synchronisé'}${LECTURE_SEULE ? ' · consultation seule (modifications sur le PC)' : ''}</small>`;
   { const av = $('goProfil').innerHTML; $('navUser').innerHTML = `<span class="avatar">${av}</span><span class="nu">${$('hello').innerHTML}</span>`; }
   document.querySelectorAll('.tabbar button').forEach(b=>b.setAttribute('aria-selected', b.dataset.tab===ONGLET));
   $('monthBar').hidden = ONGLET==='profil' || ONGLET==='prev' || ONGLET==='projets';
@@ -3412,7 +3420,7 @@ function dessinerFeuille(){
   if(!FEUILLE || !DERNIER_M) return;
   const M = DERNIER_M;
   if(['projet','projreal','projtx'].includes(FEUILLE.type)){ $('sheetBg').querySelector('.sheetBox').classList.remove('large'); feuilleProjet(M); return; }
-  $('sheetBg').querySelector('.sheetBox').classList.toggle('large', ['todo','type','cat','libre','env','op','gzoom','det'].includes(FEUILLE.type));
+  $('sheetBg').querySelector('.sheetBox').classList.toggle('large', ['todo','type','cat','libre','env','op','gzoom','det','pgraph'].includes(FEUILLE.type));
   if(FEUILLE.type==='todo'){
     $('sheetTitle').textContent = `À classer (${M.aClasser.length})`;
     if(!$('opsList')) $('sheetBody').innerHTML = (estAdmin() ? '' : `<p class="ro-banner card" style="margin:0 0 10px">🔒 <b>Lecture seule</b> — le classement est réservé à l'appareil administrateur (Profil → Administrateur).</p>`) + barreFiltres(M) + `<div class="fltRes" id="opsRes"></div><section class="card" id="opsList"></section>`;
@@ -3422,14 +3430,13 @@ function dessinerFeuille(){
     $('sheetTitle').textContent = x.p.emo + ' ' + x.p.nom + ' · évolution';
     const ep = !x.env.length && x.ep.length, ids = ep ? new Set(x.ep.map(c=>c.id)) : x.idsEnv, lignes = ep ? x.ep : x.env;
     const pts = serieCats(M, ids, ep ? (o=>Math.abs(o.r[2])) : (o=>-o.r[2]), ym=>lignes.reduce((s,c)=>s+prevu(c.l, ym),0));
-    $('sheetBody').innerHTML = `<section class="card">${graphGemba({id:'prov-'+x.p.id, titre: ep ? 'Versements mensuels vers la provision' : 'Dépense mensuelle de la provision',
-        question: ep ? `Combien verse-t-on chaque mois vers « ${x.p.nom} » ?` : `Combien la provision « ${x.p.nom} » dépense-t-elle chaque mois, par rapport au prévu ?`,
+    $('sheetBody').innerHTML = `<div class="pgG"><section class="card">${graphGemba({id:'prov-'+x.p.id, titre: ep ? 'Versements mensuels' : 'Dépenses mensuelles', infoHaut:true, etroit:true,
         points: pts, sens: ep ? 'recette' : 'depense', nomSerie: ep ? 'Versé dans le mois' : 'Dépensé dans le mois',
         def: (ep ? 'Somme des versements' : 'Somme des dépenses') + ' classées dans les sous-catégories de la provision, par mois civil ; prévu = somme des montants prévisionnels du mois',
         source: sourceWallet()})}</section>`
-      + (x.comptes.length ? `<section class="card">${graphGemba({id:'solde-'+x.p.id, titre:'Solde du compte attitré', regles:false, nomSerie:'Solde en fin de mois',
-        question:`Combien y a-t-il sur ${x.comptes.map(a=>a.name).join(', ')} ?`, points: soldeHisto(M, x.comptes),
-        def:'Solde en fin de mois (mois en cours : solde à date) ; un solde est un stock, les règles d\'interprétation ne s\'appliquent pas', source: sourceWallet()})}</section>` : '');
+      + (x.comptes.length ? `<section class="card">${graphGemba({id:'solde-'+x.p.id, titre:'Solde du compte', regles:false, nomSerie:'Solde en fin de mois', infoHaut:true, etroit:true,
+        sousTitre: x.comptes.map(a=>a.name.replace(/\s+-\s+/g,' · ')).join(', '), points: soldeHisto(M, x.comptes),
+        def:'Solde en fin de mois (mois en cours : solde à date) ; un solde est un stock, les règles d\'interprétation ne s\'appliquent pas', source: sourceWallet()})}</section>` : '') + '</div>';
   } else if(FEUILLE.type==='det'){
     const a = FEUILLE.arg, P = partiesDepenses(M), dans = o => o.r[1]>=M.A && o.r[1]<=M.B, mois = nomMoisLong(M.A.slice(0,7));
     let titre = '', G = [];   // G : [{nom, emo, plan:[{c,pv}], ops, sens}]
@@ -3446,11 +3453,11 @@ function dessinerFeuille(){
         <tr class="tot"><td>Reste à vivre</td><td class="${M.revPrevu-sp<0?'neg':''}">${eur(M.revPrevu-sp)}</td><td class="${M.revReel-sr<0?'neg':''}">${eur(M.revReel-sr)}</td></tr></tbody></table></section>`;
     } else {
       const tot = G.reduce((s,g)=>s+g.plan.reduce((t,y)=>t+y.pv,0),0), totR = G.reduce((s,g)=>s+g.ops.reduce((t,o)=>t+(g.rev ? o.r[2] : -o.r[2]),0),0);
-      $('sheetBody').innerHTML = `<section class="card"><div class="detT num"><span>Prévu <b>${eur(tot)}</b></span><span>Réalisé <b>${eur(totR)}</b></span><span>Écart <b class="${(G[0]&&G[0].rev ? totR-tot : tot-totR)<0?'neg':'pos'}">${eur(G[0]&&G[0].rev ? totR-tot : tot-totR)}</b></span></div></section>`
+      $('sheetBody').innerHTML = `<section class="card detS"><div class="detT num"><span>Prévu <b>${eur(tot)}</b></span><span>Réalisé <b>${eur(totR)}</b></span><span>Écart <b class="${(G[0]&&G[0].rev ? totR-tot : tot-totR)<0?'neg':'pos'}">${eur(G[0]&&G[0].rev ? totR-tot : tot-totR)}</b></span></div></section>`
         + (G.map(g=>{ const p = g.plan.reduce((t,y)=>t+y.pv,0), r = g.ops.reduce((t,o)=>t+(g.rev ? o.r[2] : -o.r[2]),0);
-          return `<section class="card"><h2>${esc((g.emo||'')+' '+g.nom)} <span class="sub num" style="margin-left:auto">${eur(r)} / ${eur(p)} prévus</span></h2>
+          return `<section class="card detS"><h2>${esc((g.emo||'')+' '+g.nom)} <span class="sub num" style="margin-left:auto">${eur(r)} / ${eur(p)} prévus</span></h2>
             ${g.plan.length ? `<div class="detP">${g.plan.map(y=>`<div><span>${esc(y.c.nom||'')}${(y.c.l&&y.c.l.sg) ? ` <small>· ${esc(y.c.l.sg)}</small>` : ''}</span><b class="num">${eur(y.pv)}</b></div>`).join('')}</div>` : '<p class="hint">Rien de prévu ce mois-ci.</p>'}
-            ${blocMouvements(M, g.ops, 'det|'+a+'|'+g.nom) || '<p class="hint">Aucun mouvement ce mois-ci.</p>'}</section>`; }).join('') || vide('Rien ce mois-ci.'));
+            ${blocMouvements(M, g.ops, 'det|'+a+'|'+g.nom)}</section>`; }).join('') || vide('Rien ce mois-ci.'));
     }
   } else if(FEUILLE.type==='gzoom'){
     const k = FEUILLE.arg, sv = {...GH_EXTRA}, tv = typeof TEND_VUE!=='undefined' ? TEND_VUE : null, d = document.createElement('div');
