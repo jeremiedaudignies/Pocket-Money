@@ -1266,6 +1266,12 @@ html body .cptRow{font-size:12.5px !important}html body .cptRow .ctag{font-size:
 @media (min-width:700px){html body .sheetHead{padding:4px 0 !important;margin-bottom:6px !important}html body .sheetHead h3{font-size:15px !important;line-height:21px !important}html body .sheetHead #sheetClose{min-height:0 !important;height:24px;padding:0 10px !important;font-size:12.5px !important;line-height:24px !important;border-radius:8px !important}}
 html body:not(.navPli) nav.tabbar #monthBar #mLabel{min-width:0 !important;max-width:100% !important;width:100% !important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 html body nav.tabbar #monthBar #mPrev,html body nav.tabbar #monthBar #mNext{position:relative;z-index:2}
+.tendN .tnH{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:6px;border-bottom:1px solid var(--line);margin-bottom:6px}.tendN .tnH h2{margin:0 !important}.tendN .tnBig{font-size:22px;font-weight:800}
+.tendN .tnL{display:flex;align-items:center;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;line-height:19.4px;color:var(--ink2)}.tendN .tnL b{color:var(--ink)}.tendN .tnL small{color:var(--ink3)}.tendN .tnL .tnPr{font-weight:800;color:var(--ink)}.tendN .tnL .pact{margin-left:auto;display:flex;gap:6px}
+.tendN .tendStats{display:flex;justify-content:space-between;margin:10px 0 6px !important}.tendN .tendStats>div{display:flex;flex-direction:column}.tendN .tendStats>div:last-child{text-align:right}
+.tendN .tnM{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:6px;padding-bottom:8px;margin-bottom:8px;border-bottom:1px solid var(--line)}.tendN .tnM .cmt{margin:0 !important}.tendN .tnM .cmt[open]{flex-basis:100%}.tendN .tnM .envmv{font-size:12.5px;font-weight:600;color:var(--pri);cursor:pointer}
+.tendN .tnH h2{border:0 !important;padding:0 !important}.tendN .pgr{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:7px;background:#2c2c2e;font-size:12px;cursor:pointer}
+html body .tendN .tendStats b{font-size:17px !important}html body .tendN .tendStats span{font-size:11px !important;line-height:1.35 !important}html body .tendN .tnM .envmv{font-size:12.5px !important}
 </style>
 </head>
 <body>
@@ -1343,7 +1349,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '3.22';
+const VERSION = '3.23';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -2440,10 +2446,20 @@ function vueAccueil(M){
 let ENV_OUVERT = '';
 // Tendance du mois pour la provision Alimentaire : cumul réel (vert), projection au rythme actuel (bleu, rouge au-delà du budget), budget en pointillés
 let TEND_VUE = 't';
+// En-tête de la carte Suivi dépense : titre + montant dépensé, prévu / reste, solde du compte
+function teteTend(M, x){
+  const reste = x.prevuMois - x.depense, cpt = x.comptes.length, tr = transfertsVers(x, M), clos = MOIS_SEL > 0, adm = estAdmin();
+  const icones = `<span class="pact"><span class="pgr" data-pgraph="${esc(x.p.id)}" role="button" title="Évolution mois par mois" aria-label="Évolution mois par mois">📈</span>${adm && CFG.poches.some(p=>p.id===x.p.id) ? `<span class="pgr" data-pedit="${esc(x.p.id)}" role="button" title="Modifier la provision" aria-label="Modifier la provision">✏️</span>` : ''}</span>`;
+  return `<div class="tnH"><h2>🛒 Suivi dépense ${esc(x.p.nom.toLowerCase())}</h2><b class="tnBig num ${reste<0?'neg':''}">${eur(x.depense)}</b></div>
+    <div class="tnL num"><b class="tnPr">dépensés sur ${eur(x.prevuMois)} prévus</b>${reste<0 ? `<span>Dépassement : <b class="neg">${eur(-reste)}</b>${moisEditable() ? ` <span class="pgr couv" data-couvrir="${esc(x.p.id)}" role="button" title="Transfert interne comptabilisé depuis les imprévus">↪ Imprévus</span>` : ''}</span>` : `<span>${clos ? 'À cagnotter' : 'Reste à dépenser'} : <b>${eur(reste)}</b></span>`}${icones}</div>
+    ${tr ? `<div class="tnL num"><small>dont transfert interne comptabilisé : +${eur(tr)}</small></div>` : ''}
+    ${cpt ? `<div class="tnL num">Solde du compte${x.deduitCB ? ' (déduction faite des CB)' : ''} : <b class="${x.soldeCompte<0?'neg':''}">${eur(x.soldeCompte)}</b> <small>· ${esc(x.comptes.map(a=>a.name).join(', '))}</small></div>` : ''}`;
+}
+const piedTend = (x, k) => { const n = x.ops.length; return `<div class="tnM"><span class="envmv" data-envmv="${esc(x.p.id)}" role="button">${n} mouvement${n>1?'s':''} ${ENV_OUVERT===x.p.id?'▾':'▸'}</span>${blocNote(k)}</div>`; };
 function carteTendance(M){
   const x = M.poches.find(z=>/aliment/.test(sansAccent(z.p.nom||''))); if(!x || !x.budget) return '';
   // mois à venir : même carte (pour garder la disposition), sans tendance tant que le mois n'a pas commencé
-  if(MOIS_SEL<0) return `<section class="card tend"><h2>🛒 Suivi dépense ${esc(x.p.nom.toLowerCase())}</h2>${KPI_TEND}<p class="hint" style="text-align:center;margin-top:24px">Mois à venir : la tendance s'affichera dès le début du mois.</p>${blocNote('tend')}</section>`;
+  if(MOIS_SEL<0) return `<section class="card tend tendN">${teteTend(M, x)}${piedTend(x, 'tend')}<p class="hint" style="text-align:center;margin-top:24px">Mois à venir : la tendance s'affichera dès le début du mois.</p></section>`;
   const [y, m] = M.A.split('-').map(Number), N = new Date(y, m, 0).getDate(), auj = new Date(), enCours = MOIS_SEL===0;
   const jA = enCours ? auj.getDate() : N, ops = M.mvts.filter(o=>x.idsEnv.has(o.cat) && o.r[1]>=M.A && o.r[1]<=M.B);
   const cum = []; let c = 0; for(let d=1; d<=jA; d++){ const j = M.A.slice(0,8)+String(d).padStart(2,'0'); c += ops.filter(o=>o.r[1]===j).reduce((s,o)=>s-o.r[2],0); cum.push(Math.max(0,c)); }
@@ -2469,14 +2485,16 @@ function carteTendance(M){
     ${enCours && pP.length>1 ? `<path d="${lig(pP)}" fill="none" stroke="${depasse ? OI.vermillon : OI.bleu}" stroke-width="2.5" stroke-dasharray="7 6"/><text x="${W-pr+6}" y="${Y(fin)+4*f}" font-size="${11*f}" fill="${depasse ? '#ff8a65' : OI.bleu}">Projection</text>` : ''}
     ${enCours ? `<line x1="${X(jA)}" x2="${X(jA)}" y1="${pt}" y2="${H-pb}" stroke="#aeaeb2" stroke-dasharray="3 4"/><text x="${X(jA)}" y="${pt-4}" font-size="${11*f}" fill="#aeaeb2" text-anchor="middle">Aujourd'hui</text>` : ''}
     ${cx!==null ? `<g transform="translate(${X(cx).toFixed(1)} ${yb})"><path d="M0 -15 L14 9 H-14 Z" fill="${OI.jaune}"/><rect x="-1.8" y="-7" width="3.6" height="9" rx="1.5" fill="#1c1c1e"/><circle cx="0" cy="5.5" r="2" fill="#1c1c1e"/><title>Budget dépassé${cx>jA?' (projection)':''} vers le ${Math.ceil(cx)}</title></g>` : ''}
+    ${(()=>{ const r = x.prevuMois - x.depense, t = (r<0 ? 'Dépassement : ' : 'Reste à dépenser : ') + eur(Math.abs(r)), cxm = pl + (W-pl-pr)/2, cym = pt + (H-pt-pb)*0.32, lw = t.length*7.2*f + 24*f;
+      return `<rect x="${(cxm-lw/2).toFixed(1)}" y="${(cym-14*f).toFixed(1)}" width="${lw.toFixed(1)}" height="${22*f}" fill="#2c2c2e" pointer-events="none"/><text x="${cxm.toFixed(1)}" y="${(cym+1*f).toFixed(1)}" font-size="${13*f}" fill="${r<0?'#ff8a65':'#e5e5ea'}" text-anchor="middle" pointer-events="none">${r<0?'Dépassement':'Reste à dépenser'} : <tspan font-weight="700">${eur(Math.abs(r))}</tspan></text>`; })()}
     ${hits}</svg>
     <div class="legI"><div class="leg"><span><i style="background:${OI.bleu}"></i>Dépensé (cumul du mois)</span>${enCours?`<span><i class="tiret bleu"></i>Projection au rythme actuel</span>`:''}<span><i class="tiret blanc"></i>Budget du mois</span></div>
     <details class="ginfo"><summary title="Informations sur ce graphique" aria-label="Informations sur ce graphique">i</summary><p class="gnote">Cumul quotidien des dépenses classées dans « ${esc(x.p.nom)} » ; projection = moyenne quotidienne × jours restants. Graphique opérationnel du mois (hors standard mensuel). Source : ${esc(sourceWallet())}.</p></details></div>`;
   const dep = x.ops.filter(o=>x.idsEnv.has(o.cat));
-  return `<section class="card tend"><h2>🛒 Suivi dépense ${esc(x.p.nom.toLowerCase())}</h2>
-    ${KPI_TEND}<div class="segR" role="tablist"><button role="tab" aria-selected="${TEND_VUE!=='dep'}" data-tendvue="t">Tendance</button><button role="tab" aria-selected="${TEND_VUE==='dep'}" data-tendvue="dep">Dépenses (${dep.length})</button></div>
-    ${TEND_VUE==='dep' ? `<div class="tendList">${dep.map(o=>ligneOp(M,o,false)).join('') || vide('Aucune dépense rattachée ce mois-ci.')}</div>`
-      : `${svg}<div class="tendStats num"><div><b class="${enCours && moy>reco?'neg':''}">${eur2(moy)}</b><span>Moyenne quotidienne</span></div><div><b class="${reco<0?'neg':''}">${eur2(reco)}</b><span>${enCours ? 'Recommandé par jour (reste ÷ jours restants)' : 'Budget par jour'}</span></div></div>`}${blocNote('tend')}</section>`;
+  const stats = `<div class="tendStats num"><div><b class="${enCours && moy>reco?'neg':''}">${eur2(moy)}</b><span>Moyenne quotidienne</span></div><div><b class="${reco<0?'neg':''}">${eur2(reco)}</b><span>${enCours ? 'Recommandé par jour (reste ÷ jours restants)' : 'Budget par jour'}</span></div></div>`;
+  return `<section class="card tend tendN">${teteTend(M, x)}${stats}${piedTend(x, 'tend')}
+    <div class="segR" role="tablist"><button role="tab" aria-selected="${TEND_VUE!=='dep'}" data-tendvue="t">Tendance</button><button role="tab" aria-selected="${TEND_VUE==='dep'}" data-tendvue="dep">Dépenses (${dep.length})</button></div>
+    ${TEND_VUE==='dep' ? `<div class="tendList">${dep.map(o=>ligneOp(M,o,false)).join('') || vide('Aucune dépense rattachée ce mois-ci.')}</div>` : svg}</section>`;
 }
 // Petit graphique 12 mois dans la largeur d'une carte (même style que Richesse), valeur au clic sur un point
 function miniCourbe(pts, nom, c){
