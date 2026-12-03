@@ -1325,7 +1325,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '3.15';
+const VERSION = '3.16';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -1895,12 +1895,14 @@ function modele(){
       regleManuel[cible.id] = (regleManuel[cible.id]||0) - r[2]; }); }
   const soldeCourant = a => { if(roleDe(a)!=='carte') return soldeActuel(a); if(soldeManuel(a)) return soldeActuel(a) + (regleManuel[a.id]||0); const d = datePrelev(a); return d ? (parCompte[a.id]||[]).filter(r=>r[1]>d).reduce((s,r)=>s+r[2],0) : soldeActuel(a); };
   const encoursCB = cartes.reduce((s,a)=>s+soldeCourant(a),0);
-  // Contrôle des encours (à partir du 3 du mois) : carte non remise à zéro par Wallet, ou prélèvement des cartes introuvable
-  const alertesCB = []; if(Number(today.slice(8,10)) >= 3 && payeurCB && cartes.length){
+  // Contrôle des encours (à partir du 6 du mois : le débit différé passe entre le 1er et le 5) : carte non remise à zéro par Wallet, ou prélèvement des cartes introuvable
+  // Le débit différé peut être global (« PAIEMENTS CB ») ou détaillé ligne par ligne sur le compte payeur (copies des achats carte, classées Doublon)
+  const debitDetaille = Object.keys(AUTO).some(id=>AUTO[id]===DOUBLON && CACHE.records[id] && CACHE.records[id][0]===payeurCB && CACHE.records[id][1]>=debMoisCourant);
+  const alertesCB = []; if(Number(today.slice(8,10)) >= 6 && payeurCB && cartes.length){
     const prelevMois = (parCompte[payeurCB]||[]).filter(r=>r[1]>=debMoisCourant && r[2]<0 && (PAIE_CB.test((r[5]||'')+' '+(r[6]||'')) || cartes.some(a=>proche(-r[2], -soldeActuel(a))) || proche(-r[2], -totCartes)));
     cartes.forEach(a=>{ if(soldeManuel(a)) return; const b = soldeActuel(a);
       if(b < -1 && prelevMois.some(r=>proche(-r[2], -b))) alertesCB.push(`Encours ${a.name} à vérifier : Wallet n'a pas remis la carte à zéro après le prélèvement (${eur(-b)} déjà payés, compensé automatiquement).`); });
-    if(!prelevMois.length && totCartes < -1) alertesCB.push(`Prélèvement des cartes du mois introuvable dans Wallet : encours CB (${eur(-totCartes)}) à vérifier sur le site de la banque.`); }
+    if(!prelevMois.length && !debitDetaille && totCartes < -1) alertesCB.push(`Prélèvement des cartes du mois introuvable dans Wallet : encours CB (${eur(-totCartes)}) à vérifier sur le site de la banque.`); }
   const debut = k => iso(y, m-k, 1), fin = k => k ? iso(y, m-k+1, 0) : today;
   const A = debut(MOIS_SEL), B = fin(MOIS_SEL);
   const duMois = o => o.r[1]>=A && o.r[1]<=B;
@@ -1945,7 +1947,7 @@ function modele(){
       hist: [2,1,0].map(k=>{ const kk = k+MOIS_SEL; return {mois: new Date(y, m-kk, 1).getMonth(), x: somme(new Set([c.id]), debut(kk), fin(kk))}; })};
   });
   const libReel = libres.reduce((s,x)=>s+x.reel,0);
-  const aClasser = mvts.filter(o=>!o.cat && o.r[1]>=debut(2)).sort((a,b)=>b.r[1].localeCompare(a.r[1]));
+  const aClasser = mvts.filter(o=>!o.cat).sort((a,b)=>b.r[1].localeCompare(a.r[1]));
   const revReel = revenus.reduce((s,x)=>s+x.reel,0), revPrevu = revenus.reduce((s,x)=>s+x.prevu,0);
   const fixReel = fixes.reduce((s,x)=>s+x.reel,0), fixPrevu = fixes.reduce((s,x)=>s+x.prevu,0);
   const estCredit = x => x.c.type==='credit', rec = fixes.filter(x=>!estCredit(x)), cred = fixes.filter(estCredit);
@@ -3355,7 +3357,7 @@ let PILE = [];
 function ouvrirFeuille(type, arg){ if(FEUILLE && !$('sheetBg').hidden && type!=='todo') PILE.push(FEUILLE); else PILE = []; FEUILLE = {type, arg}; $('sheetBody').innerHTML = ''; $('sheetBg').hidden = false; dessinerFeuille(); }
 
 /* Liste des mouvements : recherche, filtres et tri */
-const FILTRE = {q:'', statut:'non', cat:'', qui:'', mois:'3m', du:'', au:'', tri:'date-desc'};
+const FILTRE = {q:'', statut:'non', cat:'', qui:'', mois:'', du:'', au:'', tri:'date-desc'};
 let LIMITE = 200;
 function barreFiltres(M){
   const moisDispo = [...new Set(M.mvts.map(o=>o.r[1].slice(0,7)))].sort().reverse();
@@ -3369,7 +3371,7 @@ function barreFiltres(M){
     <label>Statut<select id="fStatut">${o('non','Non classés',FILTRE.statut)}${o('oui','Classés',FILTRE.statut)}${o('tous','Tous',FILTRE.statut)}</select></label>
     <label>Catégorie<select id="fCat">${optCat}</select></label>
     <label>Pour qui ?<select id="fQui">${o('','Tous',FILTRE.qui)}${o('_aucun','(non précisé)',FILTRE.qui)}${personnes().map(x=>o(x,x,FILTRE.qui)).join('')}</select></label>
-    <label>Mois<select id="fMois">${o('3m','3 derniers mois',FILTRE.mois)}${o('','Tous les mois',FILTRE.mois)}${moisDispo.map(k=>o(k, nomMois(k), FILTRE.mois)).join('')}</select></label>
+    <label>Mois<select id="fMois">${o('','Tous les mois',FILTRE.mois)}${o('3m','3 derniers mois',FILTRE.mois)}${moisDispo.map(k=>o(k, nomMois(k), FILTRE.mois)).join('')}</select></label>
     <label>Du<input type="date" id="fDu" value="${esc(FILTRE.du)}"></label>
     <label>Au<input type="date" id="fAu" value="${esc(FILTRE.au)}"></label>
     <label>Trier par<select id="fTri">${o('date-desc','Date : plus récent',FILTRE.tri)}${o('date-asc','Date : plus ancien',FILTRE.tri)}${o('montant-asc','Montant croissant',FILTRE.tri)}${o('montant-desc','Montant décroissant',FILTRE.tri)}${o('nom-asc','Par nom',FILTRE.tri)}</select></label>
@@ -4234,7 +4236,7 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){e.preventDefault();if($('settings').classList.contains('open'))$('closeSettings').click();else $('sheetClose').click();return;}
   if(e.key==='Tab'){const list=[...uxModal.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),summary,[tabindex="0"]')].filter(el=>el.getClientRects().length);const first=list[0],last=list.at(-1);if(!first){e.preventDefault();uxModal.focus();return;}if(e.shiftKey&&(document.activeElement===first||document.activeElement===uxModal)){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}
 });
-const filterDefaults={q:'',statut:'non',cat:'',qui:'',mois:'3m',du:'',au:'',tri:'date-desc'};
+const filterDefaults={q:'',statut:'non',cat:'',qui:'',mois:'',du:'',au:'',tri:'date-desc'};
 function uxFilters(){
  const search=$('fQ'),root=$('sheetBody');if(!search||root.querySelector('.filter-details'))return;
  const grid=search.closest('.fltr');if(!grid)return;
