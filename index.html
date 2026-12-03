@@ -1390,7 +1390,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '3.26';
+const VERSION = '3.27';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -1527,12 +1527,17 @@ async function sync(forceFull){
       String(r.payee || r.counterParty || r.note || r.category?.name || 'Opération').trim().slice(0,80),
       String(r.category?.name || 'Non classé')];
   });
+  // Compte clôturé (archivé dans Wallet) : son rôle est figé pour garder ses mouvements passés dans l'historique
+  const avant = new Map((CACHE?.accounts||[]).map(a=>[a.id,a])); let fige = false;
+  if(!LECTURE_SEULE) accounts.forEach(a=>{ const p = avant.get(a.id);
+    if(a.archived && p && !p.archived && !(CFG.accounts[a.id]||{}).role){ const r = roleDefaut({...p, archived:false}); if(r!=='ignore'){ CFG.accounts[a.id] = {...(CFG.accounts[a.id]||{}), role:r}; fige = true; } } });
   CACHE = {v:4, accounts: accounts.map(a=>({id:a.id, name:a.name, type:a.accountType, archived:a.archived,
             exclude:a.excludeFromStats, initial: montant(a.balance?.initial) ?? montant(a.initialBalance) ?? 0,
             balance: montant(a.balance?.currentBalance) ?? montant(a.balance?.rawCurrentBalance) ?? null})),
            records, lastSync: now.toISOString(), lastFull: full ? today : CACHE.lastFull,
            fullAt: full ? Date.now() : CACHE.fullAt, idsComptes};
   if(!save(K_CACHE, CACHE)) setStatus("Mémoire de l'appareil pleine : les données ne sont pas conservées entre deux ouvertures.");
+  if(fige) enregistrer();
   return true;
 }
 
@@ -2001,9 +2006,9 @@ function modele(){
     const depuis = p.depuis || '1990-01-01';
     const solde = (Number(p.initial)||0) + somme(idsEp, depuis, B, o=>Math.abs(o.r[2])) - somme(idsEnv, depuis, B);
     const hist = [2,1,0].map(k=>{ const kk = k+MOIS_SEL; return {mois: new Date(y, m-kk, 1).getMonth(), x: somme(idsEnv, debut(kk), fin(kk)), v: somme(idsEp, debut(kk), fin(kk), o=>Math.abs(o.r[2]))}; });
-    const comptes = (CACHE?.accounts||[]).filter(ac=>!ac.archived && (CFG.accounts[ac.id]||{}).poche===p.id);
+    const comptesTous = (CACHE?.accounts||[]).filter(ac=>(CFG.accounts[ac.id]||{}).poche===p.id), comptes = comptesTous.filter(ac=>!ac.archived);
     const dSel = new Date(y, m-MOIS_SEL, 1), prevuMois = env.filter(c=>c.type==='env').reduce((s,c)=>s+prevuLigneMois(c.l, dSel.getMonth()+1, dSel.getFullYear()),0);
-    return {p, env, ep, idsEnv, comptes, prevuMois, soldeCompte: comptes.reduce((s,ac)=>s+soldeActuel(ac),0) + (comptes.some(ac=>ac.id===payeurCB) ? encoursCB : 0), deduitCB: comptes.some(ac=>ac.id===payeurCB) && encoursCB!==0, budget: env.reduce((s,c)=>s+parMois(c.l),0), depense: somme(idsEnv),
+    return {p, env, ep, idsEnv, comptes, comptesTous, prevuMois, soldeCompte: comptes.reduce((s,ac)=>s+soldeActuel(ac),0) + (comptes.some(ac=>ac.id===payeurCB) ? encoursCB : 0), deduitCB: comptes.some(ac=>ac.id===payeurCB) && encoursCB!==0, budget: env.reduce((s,c)=>s+parMois(c.l),0), depense: somme(idsEnv),
       versCible: ep.reduce((s,c)=>s+parMois(c.l),0), verse: somme(idsEp, A, B, o=>Math.abs(o.r[2])), solde, hist,
       ops: mvts.filter(o=>(idsEnv.has(o.cat)||idsEp.has(o.cat)) && duMois(o)).sort((a,b)=>b.r[1].localeCompare(a.r[1]))};
   });
@@ -3512,8 +3517,8 @@ function dessinerFeuille(){
         points: pts, sens: ep ? 'recette' : 'depense', nomSerie: ep ? 'Versé dans le mois' : 'Dépensé dans le mois',
         def: (ep ? 'Somme des versements' : 'Somme des dépenses') + ' classées dans les sous-catégories de la provision, par mois civil ; prévu = somme des montants prévisionnels du mois',
         source: sourceWallet()})}</section>`
-      + (x.comptes.length ? `<section class="card">${graphGemba({id:'solde-'+x.p.id, titre:'Solde du compte', regles:false, nomSerie:'Solde en fin de mois', infoHaut:true, etroit:true,
-        sousTitre: x.comptes.map(a=>a.name.replace(/\s+-\s+/g,' · ')).join(', '), points: soldeHisto(M, x.comptes),
+      + (x.comptesTous.length ? `<section class="card">${graphGemba({id:'solde-'+x.p.id, titre:'Solde du compte', regles:false, nomSerie:'Solde en fin de mois', infoHaut:true, etroit:true,
+        sousTitre: (x.comptes.length ? x.comptes : x.comptesTous).map(a=>a.name.replace(/\s+-\s+/g,' · ')).join(', '), points: soldeHisto(M, x.comptesTous),
         def:'Solde en fin de mois (mois en cours : solde à date) ; un solde est un stock, les règles d\'interprétation ne s\'appliquent pas', source: sourceWallet()})}</section>` : '') + '</div>';
   } else if(FEUILLE.type==='det'){
     const a = FEUILLE.arg, P = partiesDepenses(M), dans = o => o.r[1]>=M.A && o.r[1]<=M.B, mois = nomMoisLong(M.A.slice(0,7));
