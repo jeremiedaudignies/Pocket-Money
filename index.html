@@ -1262,6 +1262,7 @@ html body .cptRow{font-size:12.5px !important}html body .cptRow .ctag{font-size:
 .pgG .leg{font-size:14px}.pgG{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:14px}.pgG>.card{margin:0}
 .ghH{align-items:flex-start;flex-wrap:nowrap}.ghH h3{font-size:19px !important}.gst{font-size:14px;color:var(--ink2);margin-top:2px}.ghR{margin-left:auto;display:flex;align-items:center;gap:12px;min-height:30px}
 .ghR .ginfo{position:relative;margin:0}.ghR .ginfo[open]{flex-basis:auto}.ghR .ginfo .gnote{position:absolute;right:0;top:30px;width:min(340px,75vw);z-index:6;background:#2c2c2e;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:12px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.detH{padding:2px 16px !important;margin-bottom:6px !important}.detH .detT{justify-content:flex-start;line-height:19.4px}
 </style>
 </head>
 <body>
@@ -1339,7 +1340,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '3.19';
+const VERSION = '3.20';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -3469,7 +3470,7 @@ function dessinerFeuille(){
         <tr class="tot"><td>Reste à vivre</td><td class="${M.revPrevu-sp<0?'neg':''}">${eur(M.revPrevu-sp)}</td><td class="${M.revReel-sr<0?'neg':''}">${eur(M.revReel-sr)}</td></tr></tbody></table></section>`;
     } else {
       const tot = G.reduce((s,g)=>s+g.plan.reduce((t,y)=>t+y.pv,0),0), totR = G.reduce((s,g)=>s+g.ops.reduce((t,o)=>t+(g.rev ? o.r[2] : -o.r[2]),0),0);
-      $('sheetBody').innerHTML = `<section class="card detS"><div class="detT num"><span>Prévu <b>${eur(tot)}</b></span><span>Réalisé <b>${eur(totR)}</b></span><span>Écart <b class="${(G[0]&&G[0].rev ? totR-tot : tot-totR)<0?'neg':'pos'}">${eur(G[0]&&G[0].rev ? totR-tot : tot-totR)}</b></span></div></section>`
+      $('sheetBody').innerHTML = `<section class="card detS detH"><div class="detT num"><span>Prévu <b>${eur(tot)}</b></span><span>Réalisé <b>${eur(totR)}</b></span><span>Écart <b class="${(G[0]&&G[0].rev ? totR-tot : tot-totR)<0?'neg':'pos'}">${eur(G[0]&&G[0].rev ? totR-tot : tot-totR)}</b></span></div></section>`
         + (G.map(g=>{ const p = g.plan.reduce((t,y)=>t+y.pv,0), r = g.ops.reduce((t,o)=>t+(g.rev ? o.r[2] : -o.r[2]),0);
           return `<section class="card detS"><h2>${esc((g.emo||'')+' '+g.nom)} <span class="sub num" style="margin-left:auto">${eur(r)} / ${eur(p)} prévus</span></h2>
             ${g.plan.length ? `<div class="detP">${g.plan.map(y=>`<div><span>${esc(y.c.nom||'')}${(y.c.l&&y.c.l.sg) ? ` <small>· ${esc(y.c.l.sg)}</small>` : ''}</span><b class="num">${eur(y.pv)}</b></div>`).join('')}</div>` : '<p class="hint">Rien de prévu ce mois-ci.</p>'}
