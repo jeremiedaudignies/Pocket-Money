@@ -1324,7 +1324,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '3.11';
+const VERSION = '3.12';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -1788,12 +1788,14 @@ const reglesCodes = () => REGLES ||= [
 //  - transfert interne : virement d'un compte suivi vers un autre compte suivi (montants opposés, à 3 jours près).
 let AUTO = {};
 const libelleBase = r => sansAccent(r[6]||'').replace(/\s+comptabilis.*$/,'').replace(/\s+/g,' ').trim();
+// Clé de rapprochement carte ↔ compte : libellé sans la mention « comptabilisé le … » (même tronquée à 80 caractères : « comptab »), limité aux 40 premiers caractères
+const cleDoublon = r => Math.round(r[2]*100) + '|' + libelleBase(r).replace(/\s+comptab\S*(\s.*)?$/, '').slice(0, 40);
 function detecterAuto(recs, roleDuCompte){
   const auto = {}, cartes = {};
-  recs.forEach(([id,r])=>{ if(roleDuCompte[r[0]]==='carte'){ (cartes[Math.round(r[2]*100)+'|'+libelleBase(r)] ||= []).push({id, d:r[1]}); } });
+  recs.forEach(([id,r])=>{ if(roleDuCompte[r[0]]==='carte'){ (cartes[cleDoublon(r)] ||= []).push({id, d:r[1]}); } });
   Object.values(cartes).forEach(l=>l.sort((a,b)=>a.d.localeCompare(b.d)));
   recs.filter(([,r])=>roleDuCompte[r[0]]==='courant').sort((a,b)=>a[1][1].localeCompare(b[1][1])).forEach(([id,r])=>{
-    const l = cartes[Math.round(r[2]*100)+'|'+libelleBase(r)]; if(!l) return;
+    const l = cartes[cleDoublon(r)]; if(!l) return;
     const j = l.findIndex(c=>c.d<=r[1] && (Date.parse(r[1])-Date.parse(c.d))/864e5<=45);
     if(j>=0){ auto[id] = DOUBLON; l.splice(j,1); }
   });
