@@ -1277,6 +1277,13 @@ html body .richN .segR{display:flex !important;flex-wrap:nowrap !important}html 
 .richN .rnSub{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:12.5px;color:var(--ink2);margin:4px 0}.richN .rnSub .cmt{margin:0 !important}.richN .rnSub .cmt[open]{flex-basis:100%}
 html body .richN .ghP{flex-wrap:nowrap !important;align-items:center}html body .richN .ghP h3{font-size:13px !important;margin:0 !important}html body .richN .ghP .gseg{flex:1;display:flex}html body .richN .ghP .gseg button{flex:1 1 auto;white-space:nowrap;padding:4px 5px !important;font-size:12.5px !important}.richN .rnSub .cmt,.tendN .tnM .cmt{border:0 !important;padding:0 !important}
 @media (max-width:600px){html body .richN .segR button{padding:4px 3px !important;font-size:11px !important}}
+/* En-têtes homogènes : même hauteur que « Equilibre des Revenus & Dépenses » (29 px) */
+html body .tendN .tnH,html body .richN .tnH{height:29px;box-sizing:border-box;padding:0 0 6px !important;margin:0 0 6px !important;align-items:center}
+html body .tendN .tnBig,html body .richN .tnBig{font-size:18px !important;line-height:21.7px !important}
+html body .tendN .pgr{width:20px;height:19px;font-size:11px}html body .tendN .tnL{min-height:19.4px}
+html body .grid.two>.card.eco>h2,html body .card.eco>h2{height:29px;box-sizing:border-box;border-bottom:1px solid var(--line) !important;padding:0 0 6px !important;margin:0 0 6px !important;line-height:21.7px !important;font-size:14px !important}
+html body .tendN .tnM{align-items:center}
+@media (min-width:700px){html body .grid.two>.card.eco{padding-top:12px !important}html body .provs .env.card{padding-top:12px !important}html body .provs .env .eh .n{line-height:21.7px !important}}
 </style>
 </head>
 <body>
@@ -1354,7 +1361,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '3.24';
+const VERSION = '3.25';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
