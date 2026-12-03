@@ -1272,6 +1272,11 @@ html body nav.tabbar #monthBar #mPrev,html body nav.tabbar #monthBar #mNext{posi
 .tendN .tnM{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:6px;padding-bottom:8px;margin-bottom:8px;border-bottom:1px solid var(--line)}.tendN .tnM .cmt{margin:0 !important}.tendN .tnM .cmt[open]{flex-basis:100%}.tendN .tnM .envmv{font-size:12.5px;font-weight:600;color:var(--pri);cursor:pointer}
 .tendN .tnH h2{border:0 !important;padding:0 !important}.tendN .pgr{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:7px;background:#2c2c2e;font-size:12px;cursor:pointer}
 html body .tendN .tendStats b{font-size:17px !important}html body .tendN .tendStats span{font-size:11px !important;line-height:1.35 !important}html body .tendN .tnM .envmv{font-size:12.5px !important}
+.richN .tnH{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:6px;border-bottom:1px solid var(--line);margin-bottom:8px}.richN .tnH h2{margin:0 !important;border:0 !important;padding:0 !important}.richN .tnBig{font-size:26px;font-weight:800}
+html body .richN .segR{display:flex !important;flex-wrap:nowrap !important}html body .richN .segR button{flex:1 1 auto !important;white-space:nowrap;min-width:auto !important;padding:4px 6px !important;font-size:12.5px !important}
+.richN .rnSub{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:12.5px;color:var(--ink2);margin:4px 0}.richN .rnSub .cmt{margin:0 !important}.richN .rnSub .cmt[open]{flex-basis:100%}
+html body .richN .ghP{flex-wrap:nowrap !important;align-items:center}html body .richN .ghP h3{font-size:13px !important;margin:0 !important}html body .richN .ghP .gseg{flex:1;display:flex}html body .richN .ghP .gseg button{flex:1 1 auto;white-space:nowrap;padding:4px 5px !important;font-size:12.5px !important}.richN .rnSub .cmt,.tendN .tnM .cmt{border:0 !important;padding:0 !important}
+@media (max-width:600px){html body .richN .segR button{padding:4px 3px !important;font-size:11px !important}}
 </style>
 </head>
 <body>
@@ -1349,7 +1354,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '3.23';
+const VERSION = '3.24';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -2081,7 +2086,7 @@ function graphGemba(o){
   if(o.infoHaut) return `<div class="gemba"><div class="gh ghH"><div><h3>${esc(o.titre)}</h3>${o.sousTitre ? `<div class="gst">${esc(o.sousTitre)}</div>` : ''}</div><span class="ghR">${o.statique ? '' : seg}${note}</span></div>
     <svg class="gsvg" ${o.zoom ? `data-zoom="${o.zoom}"` : ''} viewBox="0 0 ${W} ${H}" data-y0="${gt}" data-y1="${H-gb}" role="img" aria-label="${esc(o.titre)}">${g}</svg><div class="legI">${leg}</div></div>`;
   return `<div class="gemba">${o.titre || (!o.statique && seg) ? `<div class="gh"><h3>${esc(o.titre)}</h3>${o.statique ? '' : seg}</div>` : ''}${o.question ? `<p class="gq">${esc(o.question)}</p>` : ''}
-    <svg class="gsvg" ${o.zoom ? `data-zoom="${o.zoom}"` : ''} viewBox="0 0 ${W} ${H}" data-y0="${gt}" data-y1="${H-gb}" role="img" aria-label="${esc(o.titre)}">${g}</svg><div class="legI">${leg}${note}</div></div>`;
+    <svg class="gsvg" ${o.zoom ? `data-zoom="${o.zoom}"` : ''} viewBox="0 0 ${W} ${H}" data-y0="${gt}" data-y1="${H-gb}" role="img" aria-label="${esc(o.titre)}">${g}</svg>${o.sansLegI ? '' : `<div class="legI">${leg}${note}</div>`}</div>`;
 }
 document.addEventListener('click', e=>{ const b = e.target.closest && e.target.closest('[data-gmode]'); if(!b) return;
   e.stopPropagation(); const [id, m] = b.dataset.gmode.split('|'); GMODE[id] = m; try{ localStorage.setItem('budget.gmode', JSON.stringify(GMODE)); }catch(err){}
@@ -2359,7 +2364,7 @@ function graphProjection(M){
   [ir, n-1].forEach(i=>{ g += `<text x="${Math.min(W-gr-4, Math.max(gl+30, X(i)))}" y="${Y(P[i].v)-10*f}" font-size="${fs}" font-weight="700" fill="#f5f5f7" text-anchor="${i===n-1?'end':'middle'}">${court(P[i].v)}</text>`; });
   P.forEach((p,i)=>{ g += `<circle class="hit" cx="${X(i)}" cy="${Y(p.v)}" r="${Math.max(6, Math.min(16, (W-gl-gr)/n/1.2))*f}" fill="transparent" data-c="${OI.bleu}" data-tip="${esc(nomMoisLong(p.ym)+' : '+eur(p.v)+(p.reel ? ' (solde réel)' : ' (projection'+(p.g!=null ? ', '+(p.g>=0?'+':'')+eur(p.g)+' sur le mois' : '')+')') + (R && R[i]!=null && !p.reel ? ' · tendance réelle : '+eur(R[i]) : ''))}"/>`; });
   const fin = P[n-1].v, moy = (fin - depart.v)/PROJ_H;
-  return `<div class="gemba"><div class="gh"><h3>Projection de la richesse totale</h3><span class="gseg" role="group" aria-label="Horizon">${HORIZONS.map(([m,t])=>`<button type="button" data-projh="${m}" aria-pressed="${m===PROJ_H}">${t}</button>`).join('')}</span></div>
+  return `<div class="gemba"><div class="gh ghP"><h3>Projection</h3><span class="gseg" role="group" aria-label="Horizon">${HORIZONS.map(([m,t])=>`<button type="button" data-projh="${m}" aria-pressed="${m===PROJ_H}">${t}</button>`).join('')}</span></div>
     <p class="gq">Combien posséderons-nous si le prévisionnel est tenu ?</p>
     <svg data-zoom="proj" class="gsvg" viewBox="0 0 ${W} ${H}" data-y0="${gt}" data-y1="${H-gb}" role="img" aria-label="Projection de la richesse totale sur ${HORIZONS.find(h=>h[0]===PROJ_H)[1]}">${g}</svg>
     <div class="legI"><div class="leg"><span><i class="tiret bleu"></i>Projection</span>${R ? `<span><i class="tiret" style="border-top-color:${OI.orange};border-top-style:dotted"></i>Tendance réelle</span>` : ''}</div>
@@ -2374,15 +2379,15 @@ function carteRichesse(M){
   const cptsV = M.accsTous.filter(a=>v.roles.includes(roleDe(a))), pts = soldeHisto(M, cptsV);
   const parEnf = RICH_VUE==='enf' && cptsV.length>1 ? cptsV.map((a,i)=>({nom:a.name.replace(/^LCL\s+(Compte\s+)?/i,''), c:[OI.rose, OI.jaune, OI.vert][i%3], v:soldeHisto(M, [a]).map(p=>p.v)})) : [];
   const total = det.reduce((s,x)=>s+x.v,0);
-  return `<section class="card rich"><h2>💰 Richesse</h2>
+  return `<section class="card rich richN"><div class="tnH"><h2>💰 Richesse</h2><b class="tnBig num">${eur(total)}</b></div>
       <div class="segR" role="tablist">${Object.entries(V).map(([k,x])=>`<button role="tab" aria-selected="${k===RICH_VUE}" data-richvue="${k}">${x.t}</button>`).join('')}</div>
-      <div class="big num">${eur(total)}</div>${RICH_VUE==='cpt' || RICH_VUE==='tot' ? '<div class="sub">débits différés CB déduits</div>' : ''}
-      ${graphGemba({id:'rich-'+RICH_VUE, zoom:'rich', titre:'', regles:false, nomSerie:'Total', autres:parEnf, points:pts, legMin:true,
+      <div class="rnSub"><span>${RICH_VUE==='cpt' || RICH_VUE==='tot' ? 'débits différés CB déduits' : ''}</span>${blocNote('rich')}</div>
+      ${graphGemba({id:'rich-'+RICH_VUE, zoom:'rich', titre:'', regles:false, nomSerie:'Total', autres:parEnf, points:pts, legMin:true, sansLegI:!parEnf.length,
         question:'',
         def:'Somme des soldes des comptes « '+v.t+' » en fin de mois (mois en cours : solde à date)'+(RICH_VUE==='cpt'||RICH_VUE==='tot'?', débits différés CB déduits':'')+' ; un stock, sans règles d\'interprétation', source:sourceWallet()})}
-      <details class="soldesD" ${RICH_OUVERT?'open':''}><summary><span>Comptes (${det.length})</span><b class="num">${eur(total)}</b></summary><div class="soldesR num">${soldesOrdonnes(M, det).map(x=>`<div><span>${esc(x.nom)}${x.manuel?' <small title="solde réel saisi">✎</small>':''} <small>· ${esc((ROLES[x.role]||x.role).replace(/ \(.*\)/,''))}</small></span><span>${montantSolde(x)}</span></div>`).join('') || vide('Aucun compte.')}
+      <details class="soldesD" ${RICH_OUVERT?'open':''}><summary><span>Comptes (${det.length})</span></summary><div class="soldesR num">${soldesOrdonnes(M, det).map(x=>`<div><span>${esc(x.nom)}${x.manuel?' <small title="solde réel saisi">✎</small>':''} <small>· ${esc((ROLES[x.role]||x.role).replace(/ \(.*\)/,''))}</small></span><span>${montantSolde(x)}</span></div>`).join('') || vide('Aucun compte.')}
         <div class="totR"><span>Total</span><b>${eur(total)}</b></div></div></details>
-      <div class="projR">${graphProjection(M)}</div>${blocNote('rich')}</section>`;
+      <div class="projR">${graphProjection(M)}</div></section>`;
 }
 // Liste des soldes : le compte qui règle les CB juste au-dessus des cartes, avec entre parenthèses son solde une fois les CB déduites
 function soldesOrdonnes(M, det){
@@ -2451,9 +2456,9 @@ function teteTend(M, x){
   const reste = x.prevuMois - x.depense, cpt = x.comptes.length, tr = transfertsVers(x, M), clos = MOIS_SEL > 0, adm = estAdmin();
   const icones = `<span class="pact"><span class="pgr" data-pgraph="${esc(x.p.id)}" role="button" title="Évolution mois par mois" aria-label="Évolution mois par mois">📈</span>${adm && CFG.poches.some(p=>p.id===x.p.id) ? `<span class="pgr" data-pedit="${esc(x.p.id)}" role="button" title="Modifier la provision" aria-label="Modifier la provision">✏️</span>` : ''}</span>`;
   return `<div class="tnH"><h2>🛒 Suivi dépense ${esc(x.p.nom.toLowerCase())}</h2><b class="tnBig num ${reste<0?'neg':''}">${eur(x.depense)}</b></div>
-    <div class="tnL num"><b class="tnPr">dépensés sur ${eur(x.prevuMois)} prévus</b>${reste<0 ? `<span>Dépassement : <b class="neg">${eur(-reste)}</b>${moisEditable() ? ` <span class="pgr couv" data-couvrir="${esc(x.p.id)}" role="button" title="Transfert interne comptabilisé depuis les imprévus">↪ Imprévus</span>` : ''}</span>` : `<span>${clos ? 'À cagnotter' : 'Reste à dépenser'} : <b>${eur(reste)}</b></span>`}${icones}</div>
+    <div class="tnL num"><span><b class="tnPr">Dépensés sur ${eur(x.prevuMois)} prévus</b> (${reste<0 ? `Dépassement = <b class="neg">${eur(-reste)}</b>` : `${clos ? 'À cagnotter' : 'Reste'} = <b>${eur(reste)}</b>`})${reste<0 && moisEditable() ? ` <span class="pgr couv" data-couvrir="${esc(x.p.id)}" role="button" title="Transfert interne comptabilisé depuis les imprévus">↪ Imprévus</span>` : ''}</span>${icones}</div>
     ${tr ? `<div class="tnL num"><small>dont transfert interne comptabilisé : +${eur(tr)}</small></div>` : ''}
-    ${cpt ? `<div class="tnL num">Solde du compte${x.deduitCB ? ' (déduction faite des CB)' : ''} : <b class="${x.soldeCompte<0?'neg':''}">${eur(x.soldeCompte)}</b> <small>· ${esc(x.comptes.map(a=>a.name).join(', '))}</small></div>` : ''}`;
+    ${cpt ? `<div class="tnL num"><span>Solde du compte${x.deduitCB ? ' (déduction faite des CB)' : ''} = <b class="${x.soldeCompte<0?'neg':''}">${eur(x.soldeCompte)}</b> (${esc(x.comptes.map(a=>a.name).join(', '))})</span></div>` : ''}`;
 }
 const piedTend = (x, k) => { const n = x.ops.length; return `<div class="tnM"><span class="envmv" data-envmv="${esc(x.p.id)}" role="button">${n} mouvement${n>1?'s':''} ${ENV_OUVERT===x.p.id?'▾':'▸'}</span>${blocNote(k)}</div>`; };
 function carteTendance(M){
