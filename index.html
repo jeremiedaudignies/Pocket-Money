@@ -1249,8 +1249,16 @@ html body :is(.envDet,.mvtsL,.tendList,#sheetBody) .op:not(:has(.act)) .ibtn{min
  .pjDl{grid-template-columns:1fr 1fr}
 }
 .tabbar>.brand{justify-content:center}
-.detS{padding:12px 18px !important;margin-bottom:10px !important}.detS h2{font-size:19px !important;padding-bottom:8px;border-bottom:1px solid var(--line);margin-bottom:2px !important}.detS h2 .sub{font-size:16px !important;font-weight:400 !important;color:var(--ink2) !important}
-.detS .detP{margin:0}.detS .detP>div{font-size:16px;padding:8px 0}.detS .detP>div:last-child{border-bottom:0}.detS .detP small{font-size:14px}.detS .detT{font-size:17px}.detS .detT b{font-size:21px}
+.detS{padding:10px 16px !important;margin-bottom:8px !important}.detS h2{font-size:14px !important;line-height:1.55 !important;padding-bottom:4px;border-bottom:1px solid var(--line);margin-bottom:0 !important}.detS h2 .sub{font-size:12.5px !important;font-weight:400 !important;color:var(--ink2) !important}
+.detS .detP{margin:0}.detS .detP>div{font-size:12.5px;line-height:19.4px;padding:2px 0}.detS .detP>div:last-child{border-bottom:0}.detS .detP small{font-size:12.5px}.detS .detT{font-size:12.5px}.detS .detT b{font-size:14px}
+/* Même taille de police et hauteur de ligne que la Synthèse (12,5 px, lignes de 23 px) dans toutes les listes de mouvements */
+@media (min-width:700px){
+html body .op,html body .cptRow .op,html body .sheetBox .op{font-size:12.5px !important;line-height:19.4px !important;padding-top:2px !important;padding-bottom:2px !important;align-items:center !important}
+html body .op .t,html body .op .m,html body .op .d{font-size:12.5px !important;line-height:19.4px !important}
+html body .op .m .etc{margin-top:0 !important;margin-bottom:0 !important;vertical-align:middle !important}html body .op .m .etc.ok{width:16px !important;height:16px !important;font-size:9px !important}html body .op .m .etc.nc,html body .op .m .etc.dbl{line-height:15px !important;padding:0 6px !important;font-size:10px !important}
+html body .op .ibtn{min-height:0 !important;min-width:0 !important;padding:0 5px !important;font-size:11px !important;line-height:19px !important;height:19px}
+html body .cptRow{font-size:12.5px !important}html body .cptRow .ctag{font-size:11px !important;line-height:16px !important;padding:0 8px !important}
+}
 .pgG .leg{font-size:14px}.pgG{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:14px}.pgG>.card{margin:0}
 .ghH{align-items:flex-start;flex-wrap:nowrap}.ghH h3{font-size:19px !important}.gst{font-size:14px;color:var(--ink2);margin-top:2px}.ghR{margin-left:auto;display:flex;align-items:center;gap:12px;min-height:30px}
 .ghR .ginfo{position:relative;margin:0}.ghR .ginfo[open]{flex-basis:auto}.ghR .ginfo .gnote{position:absolute;right:0;top:30px;width:min(340px,75vw);z-index:6;background:#2c2c2e;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:12px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
@@ -1331,7 +1339,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '3.18';
+const VERSION = '3.19';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -1455,6 +1463,12 @@ async function sync(forceFull){
   if(!full) params.updatedAt = 'gte.'+CACHE.lastSync;
   const recs = await fetchAll('/records','records',params);
   const records = full ? {} : CACHE.records;
+  // Wallet remplace régulièrement les opérations en attente (nouvel identifiant, ancien supprimé sans être signalé) :
+  // à chaque synchro partielle, les 70 derniers jours sont rechargés entièrement et les opérations disparues retirées
+  if(!full){ const d70 = new Date(Date.now()-70*864e5).toISOString().slice(0,10);
+    const recents = await fetchAll('/records','records',{recordDate:'gte.'+d70}), vus = new Set(recents.map(r=>r.id));
+    Object.keys(records).forEach(id=>{ if(records[id][1] >= d70 && !vus.has(id)) delete records[id]; });
+    recs.push(...recents); }
   recs.forEach(r=>{
     if(r.recordState==='void'){ delete records[r.id]; return; }
     records[r.id]=[r.accountId, String(r.recordDate).slice(0,10), Number(r.amount?.value)||0, r.recordType, r.transferId?1:0,
