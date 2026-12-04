@@ -1374,7 +1374,15 @@ html body :is(.envDet,.mvtsL,.tendList,#sheetBody) .op:not(:has(.act)) .ic{displ
 .overview .balbarH{display:block;width:100%;height:auto;margin:0 0 8px}
 html body .overview .balN.balN2{grid-template-columns:130px minmax(0,1fr) !important;align-items:center !important;gap:14px !important}
 .overview .balN2 .pieSeul{width:130px !important;max-width:none;margin:0 !important}
-@media (max-width:699px){ html body .overview .balN.balN2{grid-template-columns:80px minmax(0,1fr) !important;justify-items:stretch !important;gap:8px !important} .overview .balN2 .pieSeul{width:80px !important} }
+@media (max-width:699px){ html body .overview .balN.balN2{grid-template-columns:minmax(0,1fr) !important;justify-items:stretch !important;gap:6px !important} html body .overview .balN2 .pieSeul{width:150px !important;justify-self:center;margin:4px auto 2px !important} }
+/* v3.34 — Cagnotte sur téléphone : titre sur deux lignes sans chevauchement, montants et répartitions dans la largeur */
+@media (max-width:699px){
+html body .grid.two>.card.eco>h2,html body .card.eco>h2{height:auto !important;flex-wrap:wrap !important}
+html body .card.eco .ecoG{grid-template-columns:minmax(0,1fr) auto !important;width:100%}
+html body .card.eco .ecoG .ecoLib{white-space:normal !important;text-align:left !important}
+html body .card.eco .ecoG .ecoM{white-space:nowrap}
+html body .card.eco .ecoG .ecoR{grid-column:1 / -1 !important;max-width:100%;grid-template-columns:repeat(auto-fill,minmax(140px,1fr)) !important}
+}
 </style>
 </head>
 <body>
@@ -1452,7 +1460,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '3.33';
+const VERSION = '3.34';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -2563,7 +2571,7 @@ function carteEconomie(M, reste, restePrevu){
     const nonR = tot < 100 && L.length ? `<span class="ecoP nr"><span class="n">Non réparti</span><small>${Math.round((100-tot)*10)/10} %</small><b>${eur(v - L.reduce((s,x)=>s+Math.floor(v*x.pct/100),0))}</b></span>` : '';
     return `<span class="ecoLib">${lib}</span><b class="ecoM pos">${eur(v)}</b><span class="ecoR">${L.length ? parts + nonR : `<span class="hint">Clé de répartition à définir dans Budget prévisionnel &amp; Catégories (⚖️ Clé de répartition).</span>`}</span>`; };
   const l2 = MOIS_SEL===0 ? ligne('Selon excédent réel à réaliser le 5 du mois', T ? T.total : null, 'Trop dépensé ! Montant à retirer des réserves !') : ligne('Cagnottage réalisé', reste, 'Trop dépensé ! Montant à retirer des réserves !');
-  return `<section class="card eco"><h2><span>🧦 Cagnotte</span><span class="sub">À transférer à la fin du mois</span><span class="pgr" data-pgcag="1" role="button" title="Cagnottage mois par mois" aria-label="Cagnottage mois par mois">📈</span></h2>
+  return `<section class="card eco"><h2><span>🧦 Cagnotte</span><span class="pgr" data-pgcag="1" role="button" title="Cagnottage mois par mois" aria-label="Cagnottage mois par mois">📈</span></h2>
     ${MOIS_SEL===0 && M.alertesCB && M.alertesCB.length ? `<div class="alCB">${M.alertesCB.map(t=>`<div>⚠️ ${esc(t)}</div>`).join('')}</div>` : ''}
     <div class="ecoG">${ligne(MOIS_SEL===0 ? 'Selon excédent estimé du mois en cours' : 'Cagnottage estimé', restePrevu, 'Prévisionnel en déficit : montant à prendre sur les réserves !')}${l2}</div>${pied}</section>`;
 }
