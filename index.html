@@ -1313,6 +1313,40 @@ html body .provs .envN .enAct .pgr{display:inline-grid !important;place-items:ce
 html body .provs .envN .enAct .cmt{position:static !important;margin:0 !important;padding:0 !important;border:0 !important}html body .provs .envN .enAct .cmt summary{font-size:0 !important;display:flex;align-items:center;gap:3px}html body .provs .envN .enAct .cmt summary::before{content:'💬';font-size:12px}
 html body .provs .envN .enAct .cmt[open]{position:absolute !important;left:8px;right:8px;bottom:8px;z-index:5;background:var(--card);padding:6px !important;border:1px solid var(--line) !important;border-radius:10px}
 html body .provs .envN .eh .enBig{margin-left:auto;font-size:15px;font-weight:800;white-space:nowrap}}
+/* v3.28 : Dépenses · détail — une ligne compacte par catégorie (nom | barre ou vide | lien | montant) */
+.g2.ligne .cel.c1{grid-template-columns:minmax(0,150px) minmax(0,1fr) auto 88px !important;gap:0 10px;padding:3px 0;align-items:center}
+.g2.ligne > .cel.c1:last-child{grid-template-columns:minmax(0,150px) minmax(0,1fr) 92px 88px !important}
+.g2.ligne:has(> .cel.c1){align-items:start}
+.cel.c1 > .nomg{grid-column:1;grid-row:1;gap:8px;min-width:0}
+.cel.c1 > .nomg .ico{width:24px;height:24px;font-size:13px;border-radius:7px}
+#sheetBody .cel.c1 > .nomg .t{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}
+.cel.c1 > .rest{grid-column:2;grid-row:1;display:grid;gap:1px;padding:0}
+.cel.c1 > .rest .rb{height:5px}
+.cel.c1 > .rest span{order:-1;font-size:9px;line-height:1;min-width:0;text-align:center;color:var(--ink2)}
+.cel.c1 > .rest span.neg{color:inherit}
+.cel.c1 > .mvts{grid-column:3;grid-row:1;justify-self:end;padding:0 !important;font-size:11px;white-space:nowrap}
+.cel.c1 > .m{grid-column:4;grid-row:1;justify-self:end !important;font-size:13px}
+.cel.c1 > .mvtsL,.cel.c1 > .planL,.cel.c1 > .s{grid-column:1 / -1;grid-row:2;padding-left:32px}
+.typeT .cel.c1 .m{font-weight:700}
+.partieD.detC .ph{grid-template-columns:190px 1fr !important}
+.partieD .g2.tetes{padding:4px 0 2px}
+@media (max-width:699px){
+.g2.ligne .cel.c1,.g2.ligne > .cel.c1:last-child{grid-template-columns:minmax(0,1fr) auto !important;gap:1px 6px}
+.cel.c1 > .m{grid-column:2}
+.cel.c1 > .rest,.cel.c1 > .mvts{grid-row:2;grid-column:1 / -1}
+.cel.c1 > .rest + .mvts{grid-column:2;justify-self:end}
+.cel.c1 > .rest:has(+ .mvts){grid-column:1}
+.cel.c1 > .mvtsL,.cel.c1 > .planL{grid-row:3;padding-left:0}
+.partieD.detC .ph{grid-template-columns:1fr !important}
+.cel.c1 > .mvtsL .op{grid-template-columns:minmax(0,1fr) auto !important;column-gap:8px !important;font-size:12px !important}
+.cel.c1 > .mvtsL .op .d,.cel.c1 > .mvtsL .op .m{white-space:nowrap;font-size:12px !important}
+.cel.c1 > .mvtsL .op .ibtn{min-width:0 !important;min-height:0 !important;padding:2px 4px !important;font-size:12px !important}
+.cel.c1 > .mvtsL .op .d{grid-column:1;grid-row:1}
+.cel.c1 > .mvtsL .op .m{grid-column:2;grid-row:1;justify-self:end}
+.cel.c1 > .mvtsL .op .t{grid-column:1;grid-row:2;overflow-wrap:anywhere}
+.cel.c1 > .mvtsL .op .ic{grid-column:2;grid-row:2;justify-self:end;align-self:start}
+.cel.c1 > .mvtsL .op > .vue,.cel.c1 > .mvtsL .op > .infos,.cel.c1 > .mvtsL .op > .act{grid-column:1 / -1}
+}
 </style>
 </head>
 <body>
@@ -1390,7 +1424,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '3.27';
+const VERSION = '3.28';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -2184,8 +2218,14 @@ function camembert2(titre, parts, opts={}){
 }
 function camembertsBalance(M, P, dP){
   // 1. Sources de revenus (lignes de revenus, montant prévu)
-  const rev = new Map(); M.revenus.forEach(x=>{ if(!x.prevu) return; const n = x.c.nom || 'Autre'; rev.set(n, (rev.get(n)||0) + x.prevu); });
-  const pRev = [...rev.entries()].sort((a,b)=>b[1]-a[1]).map(([nom,v],i)=>({nom, v, c:PAL_CAM[i%PAL_CAM.length], det:'rev:'+nom}));
+  //    couleur selon l'attribution : Papa en bleu, Maman en orange (salaires, primes, rentrées exceptionnelles…), autres couleurs pour le reste
+  const rev = new Map(); M.revenus.forEach(x=>{ if(!x.prevu) return; const nom = x.c.nom || 'Autre', qui = (x.c.l.sg||'').trim(), k = nom+'|'+qui;
+    const e = rev.get(k) || {nom, qui, v:0}; e.v += x.prevu; rev.set(k, e); });
+  const QUI_COUL = {papa: OI.bleu, maman: OI.orange}, rangQui = q => q==='papa' ? 0 : q==='maman' ? 1 : 2;
+  const autresCoul = PAL_CAM.filter(c=>c!==OI.bleu && c!==OI.orange), nbNom = {}; rev.forEach(e=>{ nbNom[e.nom] = (nbNom[e.nom]||0) + 1; });
+  let iAutre = 0;
+  const pRev = [...rev.values()].sort((a,b)=>rangQui(sansAccent(a.qui)) - rangQui(sansAccent(b.qui)) || b.v-a.v).map(e=>{ const q = sansAccent(e.qui);
+    return {nom: e.nom + (e.qui && (nbNom[e.nom]>1 || QUI_COUL[q]) ? ' · '+e.qui : ''), v:e.v, c: QUI_COUL[q] || autresCoul[iAutre++ % autresCoul.length], det:'rev:'+e.nom+'|'+e.qui}; });
   // 2. Types de mouvement + reste à vivre
   const pTyp = [...P.map((x,i)=>({nom:PARTS_RAV[i][0], v:dP[i], c:PARTS_RAV[i][1], det:'part:'+x.k})), {nom:'Reste à vivre', v:Math.max(0, M.revPrevu - dP.reduce((s,v)=>s+v,0)), c:PARTS_RAV[P.length][1], det:'rav'}];
   // 3. Dépenses par catégorie (groupe ou provision) ; clic → sous-catégories
@@ -2227,14 +2267,24 @@ function optionsCategories(sel){
 }
 // Intitulé d'un mouvement : la précision / le commentaire saisi s'il existe, sinon le libellé de l'import
 const noteOp = id => (CFG.notes && CFG.notes[id]) || NOTE_REGLE[id] || '';
+// Libellé affiché : sans les dates redondantes avec la colonne date (« comptabilisé le JJ/MM/AAAA », « 01/12 » proche de la date du mouvement) ;
+// le libellé bancaire complet reste visible dans le détail ℹ️
+function libelleOp(r){
+  const d = Date.parse(r[1]), an = Number(r[1].slice(0,4));
+  let t = String(r[6]||'').replace(/\s*comptabilis\S*(\s+le\b[\s\d/]*)?\s*$/i, '');
+  t = t.replace(/(^|\s)(\d{2})\/(\d{2})(?:\/(\d{2}|\d{4}))?(?=\s|$)/g, (m, sp, j, mo, a)=>{ const y = a ? (a.length===2 ? 2000+Number(a) : Number(a)) : an;
+    const x = [y, y-1].map(yy=>Date.parse(yy+'-'+mo+'-'+j)).filter(v=>!isNaN(v)).find(v=>Math.abs(v-d) <= 45*864e5);
+    return x===undefined ? m : sp; });
+  return t.replace(/\s+/g,' ').trim() || String(r[6]||'').trim() || 'Opération';
+}
 const titreOp = (M, id, r) => { const n = noteOp(id), cpt = esc(M.nomCompte[r[0]]||'');
-  return n ? `<b class="nt">${esc(n)}</b><small class="imp">${esc(r[6]||'Opération')} · ${cpt}</small>` : `${esc(r[6]||'Opération')}<small>· ${cpt}</small>`; };
+  return n ? `<b class="nt">${esc(n)}</b><small class="imp">${esc(libelleOp(r))} · ${cpt}</small>` : `${esc(libelleOp(r))}<small>· ${cpt}</small>`; };
 const champNote = id => `<input class="note" value="${esc(noteOp(id))}" placeholder="Précision – commentaire (remplace l'intitulé)" aria-label="Précision – commentaire">`;
 function ligneOp(M, o, todo, etat){
   const r = o.r;
   return `<div class="op num" data-id="${esc(o.id)}">
     <span class="d">${r[1].slice(8,10)}/${r[1].slice(5,7)}${r[1].slice(0,4)!==String(new Date().getFullYear())?'/'+r[1].slice(2,4):''}</span>
-    <span class="t">${todo ? titreOp(M, o.id, r) : esc(noteOp(o.id) || r[6] || 'Opération')}</span>
+    <span class="t">${todo ? titreOp(M, o.id, r) : esc(noteOp(o.id) || libelleOp(r))}</span>
     <span class="m ${r[2]>0?'pos':''}">${r[2]>0?'+':''}${eur2(r[2])}${o.cat===DOUBLON ? '<span class="etc dbl" title="Déjà compté sur la carte">Doublon</span>' : etat ? (o.cat ? '<span class="etc ok" title="Classé" aria-label="Classé">✓</span>' : aClasserOp(o) ? '<span class="etc nc">À classer</span>' : '') : ''}</span>
     ${todo ? '' : `<span class="ic"><button type="button" class="ibtn" data-iop title="Détail du mouvement">ℹ️</button>${estAdmin() ? `<button type="button" class="ibtn" data-edit="${esc(o.id)}" title="Éditer le classement">✏️</button>` : ''}</span>`}
     ${!estAdmin() ? (todo ? `<div class="vue"><span class="tagc">À classer</span></div>` : resumeClassement(M, o)) : todo ? `<div class="act">${selecteurCat('selCat', '', o.qui || undefined)}
@@ -2731,10 +2781,10 @@ const ligneBalance = (a, b) => { const d = Math.round(a) - Math.round(b);
   return `<div class="bline num"><span>Revenus <b>${eur(a)}</b></span><span>Dépenses <b>${eur(b)}</b></span><span class="${d>0?'pos':d<0?'neg':''}">${d===0 ? 'Équilibre' : d>0 ? 'Excédent' : 'Déficit'} <b>${d>0?'+':''}${eur(d)}</b></span></div>`; };
 const etatBalance = (a, b) => { const d = Math.round(a) - Math.round(b); return `<b class="${d>=0?'pos':'neg'}">${d<0?'⚠️ ':''}${d===0 ? 'Équilibre' : d>0 ? 'Excédent' : 'Déficit'} : ${d>0?'+':''}${eur(d)}</b>`; };
 // Barre « consommé » : part du prévu déjà prélevée (0 % tant que rien n'est passé), du vert vers le rouge en approchant de 100 %
-function barreRestant(p, r){
+function barreRestant(p, r, rev){
   if(!p) return '';
-  const pct = Math.round(r/p*100), ratio = Math.max(0, Math.min(1, r/p)), dep = r > p*1.005;
-  return `<div class="rest" title="Consommé : ${eur(r)} sur ${eur(p)} · ${dep ? 'dépassé de '+eur(r-p) : 'reste '+eur(p-r)}"><div class="rb"><i style="width:${ratio*100}%;background:${dep?OI.vermillon:'#8e8e93'}"></i></div><span class="num ${dep?'neg':''}">${dep ? '+'+eur(r-p) : pct+' %'}</span></div>`;
+  const pct = Math.round(r/p*100), ratio = Math.max(0, Math.min(1, r/p)), dep = !rev && r > p*1.005;
+  return `<div class="rest" title="${rev ? 'Perçu' : 'Consommé'} : ${eur(r)} sur ${eur(p)} · ${dep ? 'dépassé de '+eur(r-p) : rev ? (r>=p ? 'atteint' : 'reste à percevoir '+eur(p-r)) : 'reste '+eur(p-r)}"><div class="rb"><i style="width:${ratio*100}%;background:${dep?OI.vermillon:'#8e8e93'}"></i></div><span class="num ${dep?'neg':''}">${dep ? '+'+eur(r-p) : pct+' %'}</span></div>`;
 }
 
 
@@ -3527,8 +3577,8 @@ function dessinerFeuille(){
     else if(a.startsWith('grp:')){ const k = a.slice(4); P.forEach(x=>x.groupes.filter(g=>g.k===k).forEach(g=>G.push(g))); titre = G[0] ? G[0].nom : ''; }
     else if(a.startsWith('sub:')){ const [k, nom] = a.slice(4).split('|'); P.forEach(x=>x.groupes.filter(g=>g.k===k).forEach(g=>{ const ids = new Set(g.plan.filter(y=>y.c.nom===nom).map(y=>y.c.id));
         g.ids.forEach(id=>{ if((M.catById[id]||{}).nom===nom) ids.add(id); }); if(ids.size) G.push({...g, nom, plan:g.plan.filter(y=>ids.has(y.c.id)), ops:g.ops.filter(o=>ids.has(o.cat))}); })); titre = nom; }
-    else if(a.startsWith('rev:')){ const nom = a.slice(4), L = M.revenus.filter(x=>(x.c.nom||'Autre')===nom), ids = new Set(L.map(x=>x.c.id));
-      G = [{nom, emo:'💶', plan:L.filter(x=>x.prevu).map(x=>({c:x.c, pv:x.prevu})), ops:M.mvts.filter(o=>ids.has(o.cat) && dans(o)).sort((p,q)=>q.r[1].localeCompare(p.r[1])), rev:1}]; titre = nom; }
+    else if(a.startsWith('rev:')){ const [nom, qui] = a.slice(4).split('|'), L = M.revenus.filter(x=>(x.c.nom||'Autre')===nom && (qui===undefined || (x.c.l.sg||'').trim()===qui)), ids = new Set(L.map(x=>x.c.id));
+      G = [{nom, emo:'💶', plan:L.filter(x=>x.prevu).map(x=>({c:x.c, pv:x.prevu})), ops:M.mvts.filter(o=>ids.has(o.cat) && dans(o)).sort((p,q)=>q.r[1].localeCompare(p.r[1])), rev:1}]; titre = nom + (qui ? ' · '+qui : ''); G[0].nom = titre; }
     $('sheetTitle').textContent = (a==='rav' ? 'Reste à vivre' : titre) + ' · ' + mois;
     if(a==='rav'){ const sp = P.reduce((s,x)=>s+x.prevu,0), sr = P.reduce((s,x)=>s+x.reel,0);
       $('sheetBody').innerHTML = `<section class="card"><table class="rav num"><thead><tr><th></th><th>Prévu</th><th>Réalisé</th></tr></thead><tbody>
@@ -3536,11 +3586,19 @@ function dessinerFeuille(){
         <tr class="tot"><td>Reste à vivre</td><td class="${M.revPrevu-sp<0?'neg':''}">${eur(M.revPrevu-sp)}</td><td class="${M.revReel-sr<0?'neg':''}">${eur(M.revReel-sr)}</td></tr></tbody></table></section>`;
     } else {
       const tot = G.reduce((s,g)=>s+g.plan.reduce((t,y)=>t+y.pv,0),0), totR = G.reduce((s,g)=>s+g.ops.reduce((t,o)=>t+(g.rev ? o.r[2] : -o.r[2]),0),0);
-      $('sheetBody').innerHTML = `<section class="card detS detH"><div class="detT num"><span>Prévu <b>${eur(tot)}</b></span><span>Réalisé <b>${eur(totR)}</b></span><span>Écart <b class="${(G[0]&&G[0].rev ? totR-tot : tot-totR)<0?'neg':'pos'}">${eur(G[0]&&G[0].rev ? totR-tot : tot-totR)}</b></span></div></section>`
-        + (G.map(g=>{ const p = g.plan.reduce((t,y)=>t+y.pv,0), r = g.ops.reduce((t,o)=>t+(g.rev ? o.r[2] : -o.r[2]),0);
-          return `<section class="card detS"><h2>${esc((g.emo||'')+' '+g.nom)} <span class="sub num" style="margin-left:auto">${eur(r)} / ${eur(p)} prévus</span></h2>
-            ${g.plan.length ? `<div class="detP">${g.plan.map(y=>`<div><span>${esc(y.c.nom||'')}${(y.c.l&&y.c.l.sg) ? ` <small>· ${esc(y.c.l.sg)}</small>` : ''}</span><b class="num">${eur(y.pv)}</b></div>`).join('')}</div>` : '<p class="hint">Rien de prévu ce mois-ci.</p>'}
-            ${blocMouvements(M, g.ops, 'det|'+a+'|'+g.nom)}</section>`; }).join('') || vide('Rien ce mois-ci.'));
+      const ecart = G[0]&&G[0].rev ? totR-tot : tot-totR;
+      // Même présentation que le détail des Dépenses : une ligne compacte par groupe, Prévisionnel | Consolidé
+      const tete = (g, cle) => `<button class="it nomg" ${cle ? `data-plan="${esc(cle)}" title="Voir les lignes du prévisionnel"` : 'tabindex="-1"'}><div class="ico">${esc(g.emo||'')}</div><div class="t">${esc(g.nom)}</div></button>`;
+      const ligne = g => { const p = g.plan.reduce((t,y)=>t+y.pv,0), r = g.ops.reduce((t,o)=>t+(g.rev ? o.r[2] : -o.r[2]),0), n = g.plan.length;
+        const cle = 'dp|'+a+'|'+g.nom, ouv = OUVERTS.has(cle);
+        const celP = `<div class="cel c1">${tete(g, n ? cle : '')}<div class="m num">${p ? eur2(p) : '—'}</div>${n ? `<button type="button" class="mvts" data-plan="${esc(cle)}">${n} ligne${n>1?'s':''} du prévisionnel ${ouv?'▾':'▸'}</button>
+          <div class="planL" data-planl="${esc(cle)}" ${ouv?'':'hidden'}>${g.plan.slice().sort((x,y)=>y.pv-x.pv).map(y=>`<div><span>${esc(y.c.nom||'')}${(y.c.l&&y.c.l.sg) ? `<small>${esc(y.c.l.sg)}</small>` : ''}</span><span class="num">${eur2(y.pv)}</span></div>`).join('')}</div>` : ''}</div>`;
+        const celR = `<div class="cel c1">${tete(g, '')}<div class="m num">${r || p ? eur2(r) : '—'}</div>${barreRestant(p, r, g.rev)}${blocMouvements(M, g.ops, 'det|'+a+'|'+g.nom)}</div>`;
+        return `<div class="g2 ligne">${celP}${celR}</div>`; };
+      $('sheetBody').innerHTML = `<section class="card partieD detC"><div class="ph">${barreComparaison(tot, totR, 'Prévu', 'Consolidé')}
+          <div class="num">Prévu ${eur(tot)} · Consolidé ${eur(totR)} · ${G[0]&&G[0].rev ? 'Écart' : 'Reste'} : <b class="${ecart<0?'neg':'pos'}">${ecart>0?'+':''}${eur(ecart)}</b></div></div>
+          <div class="g2 tetes"><div>Prévisionnel</div><div>Consolidé</div></div>
+          ${G.map(ligne).join('') || vide('Rien ce mois-ci.')}</section>`;
     }
   } else if(FEUILLE.type==='gzoom'){
     const k = FEUILLE.arg, sv = {...GH_EXTRA}, tv = typeof TEND_VUE!=='undefined' ? TEND_VUE : null, d = document.createElement('div');
@@ -3591,10 +3649,10 @@ function dessinerFeuille(){
       const celluleP = (g, P) => edit && g.lignes.length ? `<div class="cel ed">${tete(g)}<div class="m num" title="Sous-total prévu de la catégorie">${eur2(g.p||0)}</div><div class="lignesEd">${g.lignes.map(c=>`<label><span>${esc(c.nom)}</span><input type="number" inputmode="decimal" step="any" data-bm="${esc(c.id)}" value="${Math.round(montantLigne(c.l)*100)/100}"></label>`).join('')}</div></div>`
         : (()=>{ const cle = 'p|'+P.k+'|'+g.k, ouv = OUVERTS.has(cle), n = g.plan.length;
             const frq = l => l.f==='an' ? (Number(l.mois) ? 'annuel · '+MOIS_LONG[l.mois-1] : 'annuel ÷ 12') : 'mensuel';
-            return `<div class="cel">${n ? `<button class="it nomg" data-plan="${esc(cle)}" title="Voir les lignes du prévisionnel"><div class="ico">${esc(g.emo)}</div><div class="t">${esc(g.nom)}</div></button>` : tete(g)}<div class="m num">${g.p ? eur2(g.p) : '—'}</div>
+            return `<div class="cel c1">${n ? `<button class="it nomg" data-plan="${esc(cle)}" title="Voir les lignes du prévisionnel"><div class="ico">${esc(g.emo)}</div><div class="t">${esc(g.nom)}</div></button>` : tete(g)}<div class="m num">${g.p ? eur2(g.p) : '—'}</div>
               ${n ? `<button type="button" class="mvts" data-plan="${esc(cle)}">${n} ligne${n>1?'s':''} du prévisionnel ${ouv?'▾':'▸'}</button>
               <div class="planL" data-planl="${esc(cle)}" ${ouv?'':'hidden'}>${g.plan.sort((a,b)=>b.pv-a.pv).map(x=>`<div><span>${esc(x.c.nom)}<small>${frq(x.c.l)}</small></span><span class="num">${eur2(x.pv)}</span></div>`).join('')}</div>` : ''}</div>`; })();
-      const celluleR = (g, P) => `<div class="cel">${tete(g)}<div class="m num">${g.r || g.p ? eur2(g.r||0) : '—'}</div>${barreRestant(g.p, g.r)}${blocMouvements(M, g.ops, 'g|'+g.part+'|'+g.k)}</div>`;
+      const celluleR = (g, P) => `<div class="cel c1">${tete(g)}<div class="m num">${g.r || g.p ? eur2(g.r||0) : '—'}</div>${barreRestant(g.p, g.r)}${blocMouvements(M, g.ops, 'g|'+g.part+'|'+g.k)}</div>`;
       FEUILLE.ordre ||= {};
       const partie = P => { let L = P.groupes.filter(g=>g.p>0 || g.ops.length).sort((a,b)=>Math.max(b.p,b.r)-Math.max(a.p,a.r));
         const o = FEUILLE.ordre[P.k]; if(o) L.sort((a,b)=>(o.indexOf(a.k)<0?1e9:o.indexOf(a.k))-(o.indexOf(b.k)<0?1e9:o.indexOf(b.k))); else FEUILLE.ordre[P.k] = L.map(g=>g.k);
@@ -3603,9 +3661,9 @@ function dessinerFeuille(){
           <div class="g2 tetes"><div>Prévisionnel</div><div>Consolidé</div></div>
           ${L.map(g=>`<div class="g2 ligne">${celluleP(g, P)}${celluleR(g, P)}</div>`).join('') || vide('Rien ce mois-ci.')}</section>`; };
       $('sheetBody').innerHTML = `<section class="card"><div class="g2 bals">
-          <div><h2>Prévisionnel <span class="sub num" style="margin-left:auto">${nomMois}</span></h2>${barreComparaison(M.revPrevu, totP, 'Revenus', 'Dépenses')}<div class="bstat num">${etatBalance(M.revPrevu, totP)}</div></div>
-          <div><h2>Consolidé <span class="sub num" style="margin-left:auto">${nomMois}</span></h2>${barreComparaison(M.revReel, totR, 'Revenus', 'Dépenses')}<div class="bstat num">${etatBalance(M.revReel, totR)}</div></div></div>
-          ${moisEditable() ? `<div class="acts bmBtns"><button data-bmedit="1" class="${edit?'pri':''}">${edit ? '✓ Terminer l\'ajustement' : '✏️ Ajuster le prévisionnel de '+nomMois}</button>${edit ? `<button data-bmnew="1">＋ Ajouter une catégorie</button>` : ''}</div>
+          <div><h2>Prévisionnel</h2>${barreComparaison(M.revPrevu, totP, 'Revenus', 'Dépenses')}<div class="bstat num">${etatBalance(M.revPrevu, totP)}</div></div>
+          <div><h2>Consolidé</h2>${barreComparaison(M.revReel, totR, 'Revenus', 'Dépenses')}<div class="bstat num">${etatBalance(M.revReel, totR)}</div></div></div>
+          ${moisEditable() ? `<div class="acts bmBtns"><button data-bmedit="1" class="${edit?'pri':''}">${edit ? '✓ Terminer l\'ajustement' : '✏️ Ajuster le prévisionnel'}</button>${edit ? `<button data-bmnew="1">＋ Ajouter une catégorie</button>` : ''}</div>
           ${edit && FEUILLE.ajoutDep ? `<div class="bmForm"><input type="text" id="bmDepNom" placeholder="Nom de la sous-catégorie"><select id="bmDepTm" aria-label="Type de mouvement">${Object.entries(TM_DEP).filter(([c])=>c!=='ep').sort((a,b)=>a[1][0].localeCompare(b[1][0],'fr')).map(([c,x])=>`<option value="${c}" ${c==='bi'?'selected':''}>${x[0]}</option>`).join('')}</select><select id="bmDepGp" aria-label="Catégorie">${optionsGP('depenses', 'g:Autres').replace(/<optgroup label="Créer">[\s\S]*?<\/optgroup>/,'')}</select><input type="number" inputmode="decimal" step="any" id="bmDepM" placeholder="Montant de ${nomMois}"><button class="pri" data-bmdepadd="1">Ajouter</button></div>` : ''}` : ''}
           ${edit ? `<p class="hint">Les montants saisis ne valent que pour ${nomMois} ; les mois suivants repartent du prévisionnel de base. Les montants de base se règlent dans l'onglet Budget prévisionnel &amp; Catégories. Une catégorie ajoutée ici ne vaut que pour ${nomMois}.</p>` : ''}</section>`
         + parts.map(partie).join('');
@@ -3614,9 +3672,10 @@ function dessinerFeuille(){
     // Prévisionnel du mois par catégorie
     const prevuCat = c => rev ? (M.revenus.find(x=>x.c.id===c.id)?.prevu || 0) : (T==='fixe' || T==='credit') ? (M.fixes.find(x=>x.c.id===c.id)?.prevu || 0) : parMois(c.l);
     const prev = Object.values(M.catById).filter(c=>c.type===T).map(c=>({c, v:prevuCat(c)})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v);
-    const totPrev = prev.reduce((s,x)=>s+x.v,0), nomC = c => c.nom;
+    const nbNomC = {}; Object.values(M.catById).filter(c=>c.type===T).forEach(c=>{ nbNomC[c.nom] = (nbNomC[c.nom]||0) + 1; });
+    const totPrev = prev.reduce((s,x)=>s+x.v,0), nomC = c => c.nom + (nbNomC[c.nom]>1 && (c.l.sg||'').trim() ? ' · '+c.l.sg.trim() : '');
     const adm = estAdmin(), edit = rev && moisEditable() && FEUILLE.edit, ym = YM_BUDGET, nomM = MOIS_LONG[new Date(M.A).getUTCMonth()];
-    const boutonsRev = rev && moisEditable() ? `<div class="acts bmBtns"><button data-bmedit="1" class="${edit?'pri':''}">${edit ? '✓ Terminer l\'ajustement' : '✏️ Ajuster le prévisionnel de '+nomM}</button>
+    const boutonsRev = rev && moisEditable() ? `<div class="acts bmBtns"><button data-bmedit="1" class="${edit?'pri':''}">${edit ? '✓ Terminer l\'ajustement' : '✏️ Ajuster le prévisionnel'}</button>
 </div>` : '';
     // Lignes alignées : une ligne par catégorie, prévisionnel à gauche, consolidé à droite
     const editables = edit ? Object.values(M.catById).filter(c=>c.type==='rev' && !finie(c.l) && (!c.l.ponctuel || c.l.ponctuel===ym) && (c.l.f!=='an' || !Number(c.l.mois) || prevuCat(c)>0)) : [];
@@ -3626,8 +3685,8 @@ function dessinerFeuille(){
     const tete = c => `<button class="it nomg" data-cat="${esc(c.id)}"><div class="ico">${emoCat(c)}</div><div class="t">${esc(nomC(c))}</div></button>`;
     const sousP = c => c.l.f==='an' && pv[c.id] ? `<div class="s hint">${c.l.mois ? 'prime de '+MOIS_LONG[c.l.mois-1] : 'annuel ÷ 12'}</div>` : '';
     const celP = c => edit && editables.includes(c) ? `<div class="cel">${tete(c)}<input class="num" type="number" inputmode="decimal" step="any" data-bm="${esc(c.id)}" value="${Math.round(montantLigne(c.l)*100)/100}" style="width:110px;text-align:right;padding:5px 8px"></div>`
-      : `<div class="cel">${tete(c)}<div class="m num">${T==='libre' || !pv[c.id] ? '<span class="hint">—</span>' : eur2(pv[c.id])}</div>${sousP(c)}</div>`;
-    const celR = c => `<div class="cel">${tete(c)}<div class="m num">${parCat[c.id] ? eur2(parCat[c.id]) : '<span class="hint">—</span>'}</div>${parCat[c.id] ? blocMouvements(M, ops.filter(o=>o.cat===c.id), 'c|'+c.id) : ''}</div>`;
+      : `<div class="cel c1">${tete(c)}<div class="m num">${T==='libre' || !pv[c.id] ? '<span class="hint">—</span>' : eur2(pv[c.id])}</div>${sousP(c)}</div>`;
+    const celR = c => `<div class="cel c1">${tete(c)}<div class="m num">${parCat[c.id] ? eur2(parCat[c.id]) : '<span class="hint">—</span>'}</div>${T!=='libre' ? barreRestant(pv[c.id]||0, parCat[c.id]||0, rev) : ''}${parCat[c.id] ? blocMouvements(M, ops.filter(o=>o.cat===c.id), 'c|'+c.id) : ''}</div>`;
     const ajout = edit ? `<div class="lignesEd" style="padding-left:0;margin-top:12px"><label><input type="text" id="bmAddNom" placeholder="Nouvelle ligne de revenu (ponctuelle)" style="flex:1;width:auto;text-align:left"><input type="number" inputmode="decimal" step="any" id="bmAddM" placeholder="Montant"><button data-bmadd="1">＋ Ajouter</button></label></div>
         <p class="hint">Les montants saisis ne valent que pour ${nomM} ; les mois suivants repartent du prévisionnel de base (onglet Budget prévisionnel &amp; Catégories). Une ligne ajoutée ici est ponctuelle : elle ne compte que pour ${nomM} et n'apparaît pas dans l'onglet Prévisionnel.</p>` : '';
     $('sheetBody').innerHTML = `<section class="card typeT">
