@@ -1370,6 +1370,11 @@ html body :is(.envDet,.mvtsL,.tendList,#sheetBody) .op:not(:has(.act)) :is(.t,.m
 html body :is(.envDet,.mvtsL,.tendList,#sheetBody) .op:not(:has(.act)) .d{font-size:12px !important;line-height:19px !important}
 html body :is(.envDet,.mvtsL,.tendList,#sheetBody) .op:not(:has(.act)) .ibtn{min-height:24px !important;min-width:24px !important;height:24px !important;padding:0 4px !important;font-size:11px !important;line-height:22px !important}
 html body :is(.envDet,.mvtsL,.tendList,#sheetBody) .op:not(:has(.act)) .ic{display:flex;gap:4px}
+/* v3.32 — carte Équilibre : histogramme horizontal en tête, camembert des types à gauche du tableau (centré en hauteur) */
+.overview .balbarH{display:block;width:100%;height:auto;margin:0 0 8px}
+html body .overview .balN.balN2{grid-template-columns:130px minmax(0,1fr) !important;align-items:center !important;gap:14px !important}
+.overview .balN2 .pieSeul{width:130px !important;max-width:none;margin:0 !important}
+@media (max-width:699px){ html body .overview .balN.balN2{grid-template-columns:80px minmax(0,1fr) !important;justify-items:stretch !important;gap:8px !important} .overview .balN2 .pieSeul{width:80px !important} }
 </style>
 </head>
 <body>
@@ -1447,7 +1452,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '3.31';
+const VERSION = '3.32';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -2210,8 +2215,10 @@ function carteBalance(M, restePrevu, reste){
     <tr class="sep"><td><button class="lien" data-typeops="dep">Dépenses</button></td>${td(sp)}<td><b>${fut ? '—' : eur(sr)}</b></td></tr>
     ${lignes.map(([c,t,p,r,d])=>`<tr class="sousl"><td><i class="pt" data-det="${d}" role="button" tabindex="0" title="Détail des prévisions et des mouvements" style="background:${c}"></i>${t}</td>${td(p, true)}<td class="${!fut && r<0?'neg':''}">${fut ? '—' : eur(r)}</td></tr>`).join('')}
     <tr class="tot"><td>Total</td><td class="${restePrevu<0?'neg':'pos'}">${restePrevu>=0?'Excédent ':'Déficit '}${restePrevu>=0?'+':''}${eur(restePrevu)}</td><td class="${reste<0?'neg':'pos'}"><b>${fut ? '—' : (reste>=0?'Excédent +':'Déficit ')+eur(reste)}</b></td></tr></tbody></table>`;
-  return `<div class="balN">${colonnesBalance(M.revPrevu, dP, M.revReel, dR, fut)}${table}</div>
-    <div class="pies">${camembertsBalance(M, P, dP)}</div>
+  // Histogramme Prévu / Réalisé à l'horizontale sur toute la largeur, puis camembert des types de mouvement à gauche du tableau
+  const cams = camembertsBalance(M, P, dP);
+  return `${barresBalanceH(M.revPrevu, dP, M.revReel, dR, fut)}<div class="balN balN2">${cams.typ}${table}</div>
+    <div class="pies">${cams.autres}</div>
 ${blocNote('bal')}`;
 }
 function colonnesBalance(revP, dP, revR, dR, futur){
@@ -2236,6 +2243,7 @@ function camembert2(titre, parts, opts={}){
     g += `<path d="M${C} ${C} L${(C+R*Math.cos(a)).toFixed(2)} ${(C+R*Math.sin(a)).toFixed(2)} A${R} ${R} 0 ${gr} 1 ${(C+R*Math.cos(a2)).toFixed(2)} ${(C+R*Math.sin(a2)).toFixed(2)} Z" fill="${x.c}" stroke="#1c1c1e" stroke-width="1.5" data-tip="${esc(x.nom+' : '+eur(x.v)+' ('+Math.round(x.v/tot*100)+' %)')}" ${x.clic ? `data-camgrp="${esc(x.clic)}" style="cursor:pointer"` : ''}/>`;
     if(d > 0.35){ const am = a + d/2; g += `<text x="${(C+R*0.62*Math.cos(am)).toFixed(1)}" y="${(C+R*0.62*Math.sin(am)+4).toFixed(1)}" font-size="11" font-weight="700" fill="#111" text-anchor="middle" pointer-events="none">${Math.round(x.v/tot*100)} %</text>`; }
     a = a2; });
+  if(opts.seul) return `<svg viewBox="0 0 160 160" class="pieS pieSeul" role="img" aria-label="${esc(titre)}">${g}</svg>`;
   return `<div class="pie"><div class="pieH"><h3>${titre}</h3>${opts.retour || ''}</div><svg viewBox="0 0 160 160" class="pieS" role="img" aria-label="${esc(titre)}">${g}</svg>
     <div class="pieL num">${parts.filter(x=>x.v).map(x=>`<div ${x.clic ? `data-camgrp="${esc(x.clic)}" class="clic"` : ''}><i style="background:${x.c}" ${x.det ? `data-det="${esc(x.det)}" role="button" tabindex="0" title="Détail des prévisions et des mouvements"` : ''}></i><span>${esc(x.nom)}</span><b>${eur(x.v)}</b><small>${tot ? Math.round(Math.max(0,x.v)/tot*100) : 0} %</small></div>`).join('') || '<div class="hint">Rien de prévu ce mois-ci.</div>'}</div></div>`;
 }
@@ -2257,7 +2265,7 @@ function camembertsBalance(M, P, dP){
   if(CAM_GRP && grp.has(CAM_GRP)){ const e = grp.get(CAM_GRP), m = new Map(); e.plan.forEach(({c,pv})=>m.set(c.nom, (m.get(c.nom)||0)+pv));
     pCat = [...m.entries()].sort((a,b)=>b[1]-a[1]).map(([nom,v],i)=>({nom, v, c:PAL_CAM[i%PAL_CAM.length], det:'sub:'+CAM_GRP+'|'+nom})); titre3 = e.nom; retour = `<button type="button" class="camRet" data-camgrp="">‹ Toutes</button>`; }
   else pCat = [...grp.entries()].sort((a,b)=>b[1].v-a[1].v).map(([k,e],i)=>({nom:e.nom, v:e.v, c:PAL_CAM[i%PAL_CAM.length], clic:k, det:'grp:'+k}));
-  return camembert2('Sources de revenus', pRev) + camembert2('Types de mouvement', pTyp) + camembert2(titre3, pCat, {retour});
+  return {typ: camembert2('Types de mouvement', pTyp, {seul:true}), autres: camembert2('Sources de revenus', pRev) + camembert2(titre3, pCat, {retour})};
 }
 document.addEventListener('click', e=>{ const b = e.target.closest && e.target.closest('[data-camgrp]'); if(!b || !b.closest('.overview') || e.target.closest('[data-det]')) return;
   e.stopPropagation(); CAM_GRP = b.dataset.camgrp; render(); }, true);
@@ -2274,6 +2282,19 @@ function barresBalance(revP, depP, revR, depR, futur){
       + (reste<0 ? `<text x="${Math.min(W-12, x0+L*(rev-reste)/tot)}" y="${y-8}" font-size="11" fill="#ff8a65" text-anchor="end">dépassement ${eur(-reste)}</text>` : ''); };
   return `<svg class="gsvg balbar" viewBox="0 0 ${W} 132" role="img" aria-label="Répartition des revenus du mois, prévu et réalisé">${barre(16, revP, depP, 'Prévu')}${futur ? `<text x="${x0}" y="104" font-size="13" fill="#aeaeb2">Réalisé : mois pas encore commencé</text>` : barre(78, revR, depR, 'Réalisé')}
     <text x="${W-12}" y="128" font-size="11" fill="#aeaeb2" text-anchor="end">Pointillés blancs : revenus du mois</text></svg>`;
+}
+// Histogramme horizontal Prévu / Réalisé (largeur de la carte, textes à l'horizontale)
+function barresBalanceH(revP, depP, revR, depR, futur){
+  const som = a => a.reduce((x,y)=>x+y,0), tot = Math.max(revP, revR, som(depP), som(depR), 1)*1.04, W = 480, x0 = 54, L = W - x0 - 58, hb = 24;   // 58 : place à droite pour le dépassement
+  const barre = (y, rev, deps, lib) => { let x = x0, h = ''; const reste = rev - som(deps);
+    [...deps, Math.max(0, reste)].forEach((v,i)=>{ if(v<=0) return; const w = L*v/tot;
+      h += `<rect x="${x.toFixed(1)}" y="${y}" width="${w.toFixed(1)}" height="${hb}" fill="${PARTS_RAV[i][1]}" data-tip="${esc(lib+' — '+PARTS_RAV[i][0]+' : '+eur(v))}"/>`
+        + (w > 46 ? `<text x="${(x+w/2).toFixed(1)}" y="${y+16}" font-size="10.5" font-weight="700" fill="#111" text-anchor="middle" pointer-events="none">${eur(v)}</text>` : '');
+      x += w; });
+    const xr = x0 + L*rev/tot;
+    return h + `<line x1="${xr.toFixed(1)}" x2="${xr.toFixed(1)}" y1="${y-4}" y2="${y+hb+4}" stroke="#f5f5f7" stroke-width="1.5" stroke-dasharray="3 3"/><text x="0" y="${y+16}" font-size="12" fill="#f5f5f7" font-weight="700">${lib}</text>`
+      + (reste<0 ? `<text x="${(x+4).toFixed(1)}" y="${y+16}" font-size="10.5" font-weight="700" fill="#ff8a65">+${eur(-reste)}</text>` : ''); };
+  return `<svg class="gsvg balbarH" viewBox="0 0 ${W} 72" role="img" aria-label="Répartition des revenus du mois, prévu et réalisé (pointillés : revenus)">${barre(6, revP, depP, 'Prévu')}${futur ? `<text x="${x0}" y="58" font-size="11" fill="#aeaeb2">Réalisé : mois pas encore commencé</text>` : barre(42, revR, depR, 'Réalisé')}</svg>`;
 }
 const finTexte = f => { const t = new Date(f.date); return `au ${t.getUTCDate()} ${MOIS_LONG[t.getUTCMonth()]} ${t.getUTCFullYear()}`; };
 
