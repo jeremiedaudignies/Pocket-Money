@@ -1394,6 +1394,9 @@ html body .nv{color:#ffd60a !important;margin-right:4px;font-size:.95em;line-hei
 html body .cel:has(>.planL:not([hidden])) .nvG{display:none}
 html body .mvts:has(+.mvtsL:not([hidden])) .nv{display:none}
 #view [data-detm]{cursor:pointer}#view [data-detm]:hover{text-decoration:underline;text-underline-offset:3px}
+
+/* Mouvements du suivi alimentaire : sous la ligne « n mouvements » */
+html body .tendN .tendMv{max-height:none;flex-shrink:0;overflow:visible;margin:0 0 8px;padding-bottom:8px;border-bottom:1px solid var(--line)}
 </style>
 </head>
 <body>
@@ -1471,7 +1474,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '3.37';
+const VERSION = '3.38';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -2665,7 +2668,7 @@ function teteTend(M, x){
     ${tr ? `<div class="tnL num"><small>dont transfert interne comptabilisé : +${eur(tr)}</small></div>` : ''}
     ${cpt ? `<div class="tnL num"><span>Solde du compte${x.deduitCB ? ' (déduction faite des CB)' : ''} = <b class="${x.soldeCompte<0?'neg':''}">${eur(x.soldeCompte)}</b> (${esc(x.comptes.map(a=>a.name).join(', '))})</span></div>` : ''}`;
 }
-const piedTend = (x, k, M) => { const n = x.ops.length; return `<div class="tnM"><span class="envmv" data-envmv="${esc(x.p.id)}" role="button">${etoile(nouvVu(M, 'p:'+x.p.id))}${n} mouvement${n>1?'s':''} ${ENV_OUVERT===x.p.id?'▾':'▸'}</span>${blocNote(k)}</div>`; };
+const piedTend = (x, k, M) => { const n = x.ops.length; return `<div class="tnM"><span class="envmv" data-envmv="${esc(x.p.id)}" role="button">${etoile(nouvVu(M, 'p:'+x.p.id))}${n} mouvement${n>1?'s':''} ${ENV_OUVERT===x.p.id?'▾':'▸'}</span>${blocNote(k)}</div>${ENV_OUVERT===x.p.id ? `<div class="tendList tendMv">${x.ops.map(o=>ligneOp(M,o,false)).join('') || vide('Aucun mouvement rattaché ce mois-ci.')}</div>` : ''}`; };
 function carteTendance(M){
   const x = M.poches.find(z=>/aliment/.test(sansAccent(z.p.nom||''))); if(!x || !x.budget) return '';
   // mois à venir : même carte (pour garder la disposition), sans tendance tant que le mois n'a pas commencé
@@ -2801,7 +2804,7 @@ const idAlimTend = M => { const x = M.poches.find(z=>/aliment/.test(sansAccent(z
 let KPI_TEND = '';
 function cartesProvisions(M){
   const adm = estAdmin(), envs = M.poches.filter(x=>x.p.id!=='_sans' && (x.env.length || x.comptes.length || adm));
-  const ouvert = envs.find(x=>x.p.id===ENV_OUVERT);
+  const ouvert = envs.find(x=>x.p.id===ENV_OUVERT && x.p.id!==idAlimTend(M));
   return `<section class="card full provs"><h2>Cagnottes</h2>
     <div class="provRow"><div class="envs">${(()=>{ const idT = idAlimTend(M); KPI_TEND = ''; return envs.map(x=>{ const cpt = x.comptes.length, over = x.prevuMois && x.depense>x.prevuMois, n = x.ops.length, res = x.comptes[0];
       const reste = x.prevuMois - x.depense, ep = !x.env.length && x.ep.length, tr = transfertsVers(x, M);
