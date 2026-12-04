@@ -1329,6 +1329,11 @@ html body .provs .envN .eh .enBig{margin-left:auto;font-size:15px;font-weight:80
 .cel.c1 > .mvtsL,.cel.c1 > .planL,.cel.c1 > .s{grid-column:1 / -1;grid-row:2;padding-left:32px}
 .typeT .cel.c1 .m{font-weight:700}
 .partieD.detC .ph{grid-template-columns:190px 1fr !important}
+.g2.tetes .triH{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.g2.tetes .tv{margin-left:8px;font-size:13px;font-weight:600;color:var(--ink2)}
+.partieD .g2.tetes{font-size:12px}
+.triAZ{min-height:0 !important;padding:1px 6px !important;font-size:10px !important;font-weight:700;line-height:14px;border-radius:6px;border:1px solid var(--line);background:none;color:var(--ink3);cursor:pointer}
+.triAZ.on{background:var(--pri2);color:var(--pri);border-color:var(--pri)}
 .partieD .g2.tetes{padding:4px 0 2px}
 @media (max-width:699px){
 .g2.ligne .cel.c1,.g2.ligne > .cel.c1:last-child{grid-template-columns:minmax(0,1fr) auto !important;gap:1px 6px}
@@ -1347,6 +1352,12 @@ html body .provs .envN .eh .enBig{margin-left:auto;font-size:15px;font-weight:80
 .cel.c1 > .mvtsL .op .ic{grid-column:2;grid-row:2;justify-self:end;align-self:start}
 .cel.c1 > .mvtsL .op > .vue,.cel.c1 > .mvtsL .op > .infos,.cel.c1 > .mvtsL .op > .act{grid-column:1 / -1}
 }
+/* v3.29 — mouvements (KPI provisions, suivi alimentaire, pastilles, détails) : même police (13 px) et même hauteur de ligne (≈ 31 px) que les lignes des pastilles */
+html body :is(.envDet,.mvtsL,.tendList,#sheetBody) .op:not(:has(.act)){padding:3px 0 !important;gap:0 10px !important;align-items:center !important}
+html body :is(.envDet,.mvtsL,.tendList,#sheetBody) .op:not(:has(.act)) :is(.t,.m){font-size:13px !important;line-height:19px !important}
+html body :is(.envDet,.mvtsL,.tendList,#sheetBody) .op:not(:has(.act)) .d{font-size:12px !important;line-height:19px !important}
+html body :is(.envDet,.mvtsL,.tendList,#sheetBody) .op:not(:has(.act)) .ibtn{min-height:24px !important;min-width:24px !important;height:24px !important;padding:0 4px !important;font-size:11px !important;line-height:22px !important}
+html body :is(.envDet,.mvtsL,.tendList,#sheetBody) .op:not(:has(.act)) .ic{display:flex;gap:4px}
 </style>
 </head>
 <body>
@@ -1424,7 +1435,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '3.28';
+const VERSION = '3.30';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -3478,6 +3489,7 @@ function partiesDepenses(M){
 const blocMouvements = (M, ops, cle) => ops.length ? `<button type="button" class="mvts" data-mvts="${esc(cle)}">${ops.length} mouvement${ops.length>1?'s':''} ▸</button>
   <div class="mvtsL" data-mvtsl="${esc(cle)}" ${OUVERTS.has(cle)?'':'hidden'}>${ops.map(o=>ligneOp(M,o,false)).join('')}</div>` : '';
 const OUVERTS = new Set();
+let TRI_DET = (()=>{ try{ return localStorage.getItem('budget.tridet') || 'montant'; }catch(e){ return 'montant'; } })();
 const prevuLigneMois = (l, mois, annee) => prevu(l, annee ? ymDe(annee, mois) : null);
 // Détail d'une catégorie ou d'une provision : histogramme annuel (réalisé) + ligne pointillée (prévu), année modifiable
 function detailAnnuel(M, ids, rev, prevuMois){
@@ -3589,16 +3601,20 @@ function dessinerFeuille(){
       const ecart = G[0]&&G[0].rev ? totR-tot : tot-totR;
       // Même présentation que le détail des Dépenses : une ligne compacte par groupe, Prévisionnel | Consolidé
       const tete = (g, cle) => `<button class="it nomg" ${cle ? `data-plan="${esc(cle)}" title="Voir les lignes du prévisionnel"` : 'tabindex="-1"'}><div class="ico">${esc(g.emo||'')}</div><div class="t">${esc(g.nom)}</div></button>`;
+      // Tri : somme la plus importante d'abord (max du prévu et du consolidé), ou par nom de A à Z (bouton A›Z)
+      const az = TRI_DET==='az', sp = g => g.plan.reduce((t,y)=>t+y.pv,0), sr = g => g.ops.reduce((t,o)=>t+(g.rev ? o.r[2] : -o.r[2]),0);
+      const triNom = (x, y) => sansAccent(x).localeCompare(sansAccent(y), 'fr');
+      const GT = G.slice().sort((x,y)=>az ? triNom(x.nom||'', y.nom||'') : Math.max(sp(y), sr(y)) - Math.max(sp(x), sr(x)));
       const ligne = g => { const p = g.plan.reduce((t,y)=>t+y.pv,0), r = g.ops.reduce((t,o)=>t+(g.rev ? o.r[2] : -o.r[2]),0), n = g.plan.length;
         const cle = 'dp|'+a+'|'+g.nom, ouv = OUVERTS.has(cle);
         const celP = `<div class="cel c1">${tete(g, n ? cle : '')}<div class="m num">${p ? eur2(p) : '—'}</div>${n ? `<button type="button" class="mvts" data-plan="${esc(cle)}">${n} ligne${n>1?'s':''} du prévisionnel ${ouv?'▾':'▸'}</button>
-          <div class="planL" data-planl="${esc(cle)}" ${ouv?'':'hidden'}>${g.plan.slice().sort((x,y)=>y.pv-x.pv).map(y=>`<div><span>${esc(y.c.nom||'')}${(y.c.l&&y.c.l.sg) ? `<small>${esc(y.c.l.sg)}</small>` : ''}</span><span class="num">${eur2(y.pv)}</span></div>`).join('')}</div>` : ''}</div>`;
+          <div class="planL" data-planl="${esc(cle)}" ${ouv?'':'hidden'}>${g.plan.slice().sort((x,y)=>az ? triNom(x.c.nom||'', y.c.nom||'') : y.pv-x.pv).map(y=>`<div><span>${esc(y.c.nom||'')}${(y.c.l&&y.c.l.sg) ? `<small>${esc(y.c.l.sg)}</small>` : ''}</span><span class="num">${eur2(y.pv)}</span></div>`).join('')}</div>` : ''}</div>`;
         const celR = `<div class="cel c1">${tete(g, '')}<div class="m num">${r || p ? eur2(r) : '—'}</div>${barreRestant(p, r, g.rev)}${blocMouvements(M, g.ops, 'det|'+a+'|'+g.nom)}</div>`;
         return `<div class="g2 ligne">${celP}${celR}</div>`; };
       $('sheetBody').innerHTML = `<section class="card partieD detC"><div class="ph">${barreComparaison(tot, totR, 'Prévu', 'Consolidé')}
-          <div class="num">Prévu ${eur(tot)} · Consolidé ${eur(totR)} · ${G[0]&&G[0].rev ? 'Écart' : 'Reste'} : <b class="${ecart<0?'neg':'pos'}">${ecart>0?'+':''}${eur(ecart)}</b></div></div>
-          <div class="g2 tetes"><div>Prévisionnel</div><div>Consolidé</div></div>
-          ${G.map(ligne).join('') || vide('Rien ce mois-ci.')}</section>`;
+          <div class="num">${G[0]&&G[0].rev ? 'Écart' : 'Reste'} : <b class="${ecart<0?'neg':'pos'}">${ecart>0?'+':''}${eur(ecart)}</b></div></div>
+          <div class="g2 tetes"><div>Prévisionnel<span class="tv num">${eur(tot)}</span></div><div class="triH"><span>Consolidé<span class="tv num">${eur(totR)}</span></span><button type="button" class="triAZ ${az?'on':''}" data-triaz="1" aria-pressed="${az}" title="${az ? 'Trié par nom (A → Z) · cliquer pour trier par montant' : 'Trié par montant décroissant · cliquer pour trier par nom (A → Z)'}">A›Z</button></div></div>
+          ${GT.map(ligne).join('') || vide('Rien ce mois-ci.')}</section>`;
     }
   } else if(FEUILLE.type==='gzoom'){
     const k = FEUILLE.arg, sv = {...GH_EXTRA}, tv = typeof TEND_VUE!=='undefined' ? TEND_VUE : null, d = document.createElement('div');
@@ -3657,8 +3673,8 @@ function dessinerFeuille(){
       const partie = P => { let L = P.groupes.filter(g=>g.p>0 || g.ops.length).sort((a,b)=>Math.max(b.p,b.r)-Math.max(a.p,a.r));
         const o = FEUILLE.ordre[P.k]; if(o) L.sort((a,b)=>(o.indexOf(a.k)<0?1e9:o.indexOf(a.k))-(o.indexOf(b.k)<0?1e9:o.indexOf(b.k))); else FEUILLE.ordre[P.k] = L.map(g=>g.k);
         return `<section class="card partieD" data-part="${P.k}"><div class="ph"><h3>${P.titre}</h3>${barreComparaison(P.prevu||0, P.reel, 'Prévu', 'Consolidé')}
-            <div class="num">${P.prevu==null ? 'Pas de prévisionnel' : `Prévu ${eur(P.prevu)}`} · Consolidé ${eur(P.reel)}${P.prevu ? ' · '+etatBalance(P.prevu, P.reel).replace('Excédent','Reste').replace('Déficit','Dépassement') : ''}</div></div>
-          <div class="g2 tetes"><div>Prévisionnel</div><div>Consolidé</div></div>
+            <div class="num">${P.prevu==null ? 'Pas de prévisionnel' : P.prevu ? etatBalance(P.prevu, P.reel).replace('Excédent','Reste').replace('Déficit','Dépassement') : ''}</div></div>
+          <div class="g2 tetes"><div>Prévisionnel${P.prevu==null ? '' : `<span class="tv num">${eur(P.prevu)}</span>`}</div><div>Consolidé<span class="tv num">${eur(P.reel)}</span></div></div>
           ${L.map(g=>`<div class="g2 ligne">${celluleP(g, P)}${celluleR(g, P)}</div>`).join('') || vide('Rien ce mois-ci.')}</section>`; };
       $('sheetBody').innerHTML = `<section class="card"><div class="g2 bals">
           <div><h2>Prévisionnel</h2>${barreComparaison(M.revPrevu, totP, 'Revenus', 'Dépenses')}<div class="bstat num">${etatBalance(M.revPrevu, totP)}</div></div>
@@ -3997,6 +4013,9 @@ $('sheetBody').addEventListener('click', e=>{
 });
 $('sheetBody').addEventListener('click', e=>{ const vf = e.target.dataset?.valideFerme; if(vf && estAdmin()){ majOp('valide', vf, 1); enregistrer(); fermerFeuille(); render(); return; } });
 $('sheetBody').addEventListener('click', e=>{ if(e.target.id==='plusOps'){ LIMITE += 200; dessinerListe(); } });
+$('sheetBody').addEventListener('click', e=>{ const b = e.target.closest('[data-triaz]'); if(!b) return;
+  TRI_DET = TRI_DET==='az' ? 'montant' : 'az'; try{ localStorage.setItem('budget.tridet', TRI_DET); }catch(x){}
+  const y = $('sheetBody').scrollTop; dessinerFeuille(); $('sheetBody').scrollTop = y; });
 $('sheetBody').addEventListener('change', e=>{
   if(e.target.classList.contains('selGrp') || e.target.classList.contains('selPQ')){ ARBRE = null;
     const act = e.target.parentNode, sg = act.querySelector('.selGrp'), cible = sg.dataset.cible, s2 = act.querySelector('.'+cible), pq = act.querySelector('.selPQ').value;
