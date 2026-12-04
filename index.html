@@ -1383,6 +1383,10 @@ html body .card.eco .ecoG .ecoLib{white-space:normal !important;text-align:left 
 html body .card.eco .ecoG .ecoM{white-space:nowrap}
 html body .card.eco .ecoG .ecoR{grid-column:1 / -1 !important;max-width:100%;grid-template-columns:repeat(auto-fill,minmax(140px,1fr)) !important}
 }
+/* v3.36 — réalisé en vert s'il ne dépasse pas le prévu (tableau Revenus / Dépenses, suivi alimentaire) */
+html body .tendStats b.pos,html body .tendN .tnBig.pos{color:var(--ok) !important}
+html body .balT td.pos,html body .balT td.pos b{color:var(--ok) !important}
+html body .balT td.neg,html body .balT td.neg b{color:var(--warn) !important}
 </style>
 </head>
 <body>
@@ -1460,7 +1464,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '3.34';
+const VERSION = '3.36';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -2220,8 +2224,8 @@ function carteBalance(M, restePrevu, reste){
   const td = (v, gras) => `<td class="${v<0?'neg':''}">${v==null ? '<span class="hint">—</span>' : gras ? `<b>${eur(v)}</b>` : eur(v)}</td>`;
   const table = `<table class="rav balT num"><thead><tr><th></th><th>Prévu</th><th>Réalisé</th></tr></thead><tbody>
     <tr><td><button class="lien" data-typeops="rev">Revenus</button></td>${td(M.revPrevu)}<td class="pos"><b>${fut ? '—' : eur(M.revReel)}</b></td></tr>
-    <tr class="sep"><td><button class="lien" data-typeops="dep">Dépenses</button></td>${td(sp)}<td><b>${fut ? '—' : eur(sr)}</b></td></tr>
-    ${lignes.map(([c,t,p,r,d])=>`<tr class="sousl"><td><i class="pt" data-det="${d}" role="button" tabindex="0" title="Détail des prévisions et des mouvements" style="background:${c}"></i>${t}</td>${td(p, true)}<td class="${!fut && r<0?'neg':''}">${fut ? '—' : eur(r)}</td></tr>`).join('')}
+    <tr class="sep"><td><button class="lien" data-typeops="dep">Dépenses</button></td>${td(sp)}<td class="${fut ? '' : Math.round(sr) <= Math.round(sp) ? 'pos' : 'neg'}"><b>${fut ? '—' : eur(sr)}</b></td></tr>
+    ${lignes.map(([c,t,p,r,d])=>`<tr class="sousl"><td><i class="pt" data-det="${d}" role="button" tabindex="0" title="Détail des prévisions et des mouvements" style="background:${c}"></i>${t}</td>${td(p, true)}<td class="${fut ? '' : d.startsWith('part:') ? (Math.round(r) <= Math.round(p||0) ? 'pos' : 'neg') : r<0 ? 'neg' : ''}">${fut ? '—' : eur(r)}</td></tr>`).join('')}
     <tr class="tot"><td>Total</td><td class="${restePrevu<0?'neg':'pos'}">${restePrevu>=0?'Excédent ':'Déficit '}${restePrevu>=0?'+':''}${eur(restePrevu)}</td><td class="${reste<0?'neg':'pos'}"><b>${fut ? '—' : (reste>=0?'Excédent +':'Déficit ')+eur(reste)}</b></td></tr></tbody></table>`;
   // Histogramme Prévu / Réalisé à l'horizontale sur toute la largeur, puis camembert des types de mouvement à gauche du tableau
   const cams = camembertsBalance(M, P, dP);
@@ -2598,7 +2602,7 @@ let TEND_VUE = 't';
 function teteTend(M, x){
   const reste = x.prevuMois - x.depense, cpt = x.comptes.length, tr = transfertsVers(x, M), clos = MOIS_SEL > 0, adm = estAdmin();
   const icones = `<span class="pact"><span class="pgr" data-pgraph="${esc(x.p.id)}" role="button" title="Évolution mois par mois" aria-label="Évolution mois par mois">📈</span>${adm && CFG.poches.some(p=>p.id===x.p.id) ? `<span class="pgr" data-pedit="${esc(x.p.id)}" role="button" title="Modifier la provision" aria-label="Modifier la provision">✏️</span>` : ''}</span>`;
-  return `<div class="tnH"><h2>🛒 Suivi dépense ${esc(x.p.nom.toLowerCase())}</h2><b class="tnBig num ${reste<0?'neg':''}">${eur(x.depense)}</b></div>
+  return `<div class="tnH"><h2>🛒 Suivi dépense ${esc(x.p.nom.toLowerCase())}</h2><b class="tnBig num ${reste<0?'neg':'pos'}">${eur(x.depense)}</b></div>
     <div class="tnL num"><span><b class="tnPr">Dépensés sur ${eur(x.prevuMois)} prévus</b> (${reste<0 ? `Dépassement = <b class="neg">${eur(-reste)}</b>` : `${clos ? 'À cagnotter' : 'Reste'} = <b>${eur(reste)}</b>`})${reste<0 && moisEditable() ? ` <span class="pgr couv" data-couvrir="${esc(x.p.id)}" role="button" title="Transfert interne comptabilisé depuis les imprévus">↪ Imprévus</span>` : ''}</span>${icones}</div>
     ${tr ? `<div class="tnL num"><small>dont transfert interne comptabilisé : +${eur(tr)}</small></div>` : ''}
     ${cpt ? `<div class="tnL num"><span>Solde du compte${x.deduitCB ? ' (déduction faite des CB)' : ''} = <b class="${x.soldeCompte<0?'neg':''}">${eur(x.soldeCompte)}</b> (${esc(x.comptes.map(a=>a.name).join(', '))})</span></div>` : ''}`;
@@ -2639,7 +2643,7 @@ function carteTendance(M){
     <div class="legI"><div class="leg"><span><i style="background:${OI.bleu}"></i>Dépensé (cumul du mois)</span>${enCours?`<span><i class="tiret bleu"></i>Projection au rythme actuel</span>`:''}<span><i class="tiret blanc"></i>Budget du mois</span></div>
     <details class="ginfo"><summary title="Informations sur ce graphique" aria-label="Informations sur ce graphique">i</summary><p class="gnote">Cumul quotidien des dépenses classées dans « ${esc(x.p.nom)} » ; projection = moyenne quotidienne × jours restants. Graphique opérationnel du mois (hors standard mensuel). Source : ${esc(sourceWallet())}.</p></details></div>`;
   const dep = x.ops.filter(o=>x.idsEnv.has(o.cat));
-  const stats = `<div class="tendStats num"><div><b class="${enCours && moy>reco?'neg':''}">${eur2(moy)}</b><span>Moyenne quotidienne</span></div><div><b class="${reco<0?'neg':''}">${eur2(reco)}</b><span>${enCours ? 'Recommandé par jour (reste ÷ jours restants)' : 'Budget par jour'}</span></div></div>`;
+  const stats = `<div class="tendStats num"><div><b class="${enCours && moy>reco ? 'neg' : 'pos'}">${eur2(moy)}</b><span>Moyenne quotidienne</span></div><div><b class="${reco<0?'neg':''}">${eur2(reco)}</b><span>${enCours ? 'Recommandé par jour (reste ÷ jours restants)' : 'Budget par jour'}</span></div></div>`;
   return `<section class="card tend tendN">${teteTend(M, x)}${stats}${piedTend(x, 'tend')}
     <div class="segR" role="tablist"><button role="tab" aria-selected="${TEND_VUE!=='dep'}" data-tendvue="t">Tendance</button><button role="tab" aria-selected="${TEND_VUE==='dep'}" data-tendvue="dep">Dépenses (${dep.length})</button></div>
     ${TEND_VUE==='dep' ? `<div class="tendList">${dep.map(o=>ligneOp(M,o,false)).join('') || vide('Aucune dépense rattachée ce mois-ci.')}</div>` : svg}</section>`;
@@ -2745,15 +2749,15 @@ function cartesProvisions(M){
       const reste = x.prevuMois - x.depense, ep = !x.env.length && x.ep.length, tr = transfertsVers(x, M);
       const clos = MOIS_SEL > 0, cag = kpiDe(x.p)==='cagnotte';
       const big = cag ? (ep ? x.verse : x.depense) : ep ? x.verse : x.depense, noms = esc(x.comptes.map(a=>a.name).join(', '));
-      const lignes = cag ? `<div class="l num">Cagnotte restante = <b class="${x.soldeCompte<0?'neg':''}">${cpt ? eur(x.soldeCompte) : '—'}</b></div>
+      const lignes = cag ? `<div class="l num">Cagnotte restante = <b class="${!cpt ? '' : x.soldeCompte<0 ? 'neg' : 'pos'}">${cpt ? eur(x.soldeCompte) : '—'}</b></div>
         ${cpt ? `<div class="l sec num">${x.deduitCB ? 'déduction faite des CB · ' : ''}${noms}</div>` : ''}`
         : ep ? `<div class="l num">Versés sur <b>${eur(x.versCible)}</b> prévus</div>`
-        : `<div class="l num">Dépensés sur <b>${eur(x.prevuMois)}</b> prévus (${reste<0 ? `Dépassement = <b class="neg">${eur(-reste)}</b>` : `${clos ? 'À cagnotter' : 'Reste'} = <b class="pos">${eur(reste)}</b>`})</div>
+        : `<div class="l num">Dépensés sur <b class="pos">${eur(x.prevuMois)}</b> prévus (${reste<0 ? `Dépassement = <b class="neg">${eur(-reste)}</b>` : `${clos ? 'À cagnotter' : 'Reste'} = <b class="pos">${eur(reste)}</b>`})</div>
         ${reste<0 && moisEditable() ? `<div class="l num"><span class="pgr couv" data-couvrir="${esc(x.p.id)}" role="button" title="Transfert interne comptabilisé depuis les imprévus">↪ Imprévus</span></div>` : ''}
         ${tr ? `<div class="l num">dont transfert interne comptabilisé : +${eur(tr)}</div>` : ''}`;
       const solde = !cag && cpt ? `<div class="l sec num">Solde du compte${x.deduitCB ? ' (déduction faite des CB)' : ''} = <b class="${x.soldeCompte<0?'neg':''}">${eur(x.soldeCompte)}</b> (${noms})</div>` : '';
       return `<div class="env card envN ${ENV_OUVERT===x.p.id?'sel':''}" data-env="${esc(x.p.id)}" role="button" tabindex="0" style="--pc:${x.p.coul}">
-        <div class="eh"><span class="e">${esc(x.p.emo)}</span><span class="n">${esc(x.p.nom)}</span><b class="enBig num ${!cag && !ep && reste<0 ? 'neg' : ''}">${eur(big)}</b></div>${lignes}${solde}
+        <div class="eh"><span class="e">${esc(x.p.emo)}</span><span class="n">${esc(x.p.nom)}</span><b class="enBig num ${ep ? '' : Math.round(big)>0 ? 'neg' : Math.round(big)<0 ? 'pos' : ''}">${!ep && Math.round(big)<0 ? '+'+eur(-big) : eur(big)}</b></div>${lignes}${solde}
         ${x.prevuMois && !ep && !cag ? `<div class="pb ${over?'over':''}" title="${Math.round(x.depense/x.prevuMois*100)} % du prévu"><i style="width:${Math.min(100,x.depense/x.prevuMois*100)}%"></i></div>` : ''}
         <div class="enM"><span class="envmv" data-envmv="${esc(x.p.id)}" role="button">${n} mouvement${n>1?'s':''} ${ENV_OUVERT===x.p.id?'▾':'▸'}</span><span class="enAct">${blocNote('p:'+x.p.id)}<span class="pgr" data-pgraph="${esc(x.p.id)}" role="button" title="Évolution mois par mois" aria-label="Évolution mois par mois">📈</span>${adm && CFG.poches.some(p=>p.id===x.p.id) ? `<span class="pgr" data-pedit="${esc(x.p.id)}" role="button" title="Modifier la provision" aria-label="Modifier la provision">✏️</span>` : ''}</span></div>
         ${miniCourbe(serieCats(M, ep ? new Set(x.ep.map(c=>c.id)) : x.idsEnv, ep ? (o=>Math.abs(o.r[2])) : (o=>-o.r[2]), ym=>(ep ? x.ep : x.env).reduce((s,c)=>s+prevu(c.l, ym),0)), ep ? 'Versé' : 'Dépensé', OI.bleu)}</div>`; }).map((h,i)=>{ if(envs[i].p.id===idT){ KPI_TEND = h.replace('class="env card', 'class="env envIn'); return ''; } return h; }).join('') || vide('Aucune provision.'); })()}</div></div>
