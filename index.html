@@ -1431,25 +1431,24 @@ html body .iT[open]{flex-basis:auto !important}
 html body .overview .balT td.fort,html body .overview .balT td.fort b{color:var(--ink) !important;font-weight:700 !important}
 html body .overview .balT tr.sousl td.gr{color:var(--ink2) !important;font-weight:400 !important}
 /* KPI : montant « sur » restant / prévu dans l'en-tête */
-html body .provs .envN .eh .enR{margin-left:auto;display:flex;align-items:baseline;gap:4px;white-space:nowrap;flex:0 0 auto}
-html body .provs .envN .eh .enSur{font-size:11px;color:var(--ink2);font-weight:400}html body .provs .envN .eh .enSur b{color:var(--ink);font-weight:700}
-html body .provs .envN .eh .n{flex:0 1 auto !important}
-html body .provs .envN .enM{margin-top:2px !important}
 /* Dépenses alimentaires : montant sur prévu dans le titre */
 html body .tendN .tnH h2{display:flex;align-items:center}
 html body .tendN .tnR{display:flex;align-items:baseline;gap:5px;white-space:nowrap}html body .tendN .tnSur{font-size:12px;color:var(--ink2)}
 html body .tendN .tnM .tnAct{display:flex;align-items:center;gap:8px}html body .tendN .tnM .tnAct .pact{display:inline-flex;gap:6px}
 html body .richN .tnH h2,html body .card.eco>h2>span:first-child{display:inline-flex;align-items:center}
-html body .provs .envN .eh .e{order:0 !important}html body .provs .envN .eh .n{order:1 !important}html body .provs .envN .eh .iT{order:2 !important}html body .provs .envN .eh .enR{order:3 !important}
 /* PC : camemberts agrandis (place prise sur la colonne des libellés) */
 @media (min-width:1050px){
  html body .overview .balN.balN2{grid-template-columns:165px minmax(0,1fr) !important}html body .overview .balN2 .pieSeul{width:165px !important}
  html body .overview .pies .pie{grid-template-columns:165px minmax(0,1fr) !important}html body .overview .pieS,html body .overview .pie:nth-child(3) .pieS{width:165px !important}
 }
-html body .provs .envN .eh .n{min-width:4.2em}
-html body .provs .envN .eh .enR .enBig{order:0 !important}html body .provs .envN .eh .enR .enSur{order:1 !important}
 html body .tendN .tnH h2{white-space:nowrap;min-width:0;flex-wrap:nowrap}html body .tendN .tnH{flex-wrap:nowrap !important}
 @media (max-width:699px){html body .tendN .tnSur{font-size:11px}html body .tendN .tnH h2{font-size:14px !important}}
+
+/* Richesse : tendance + commentaire sur une ligne, textes centrés */
+html body .richN .rnLigne{display:grid !important;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;margin:4px 0}
+html body .richN .rnLigne .rnTend{grid-column:1;text-align:center;margin:0}
+html body .richN .rnLigne>.cmt{grid-column:2;justify-self:end;white-space:nowrap}html body .richN .rnLigne>.cmt summary{white-space:nowrap}html body .richN .rnLigne>.cmt[open]{grid-column:1 / -1;justify-self:stretch}
+html body .richN .projR .gq{text-align:center}
 </style>
 </head>
 <body>
@@ -1527,7 +1526,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '3.42';
+const VERSION = '3.43';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -2654,8 +2653,7 @@ function carteRichesse(M){
   const infoR = RICH_VUE==='tot' ? (det.some(x=>x.role==='enfants') ? 'Débits différés CB déduits ; comptes des enfants inclus' : 'Débits différés CB déduits et enfants non comptabilisés') : RICH_VUE==='cpt' ? 'Débits différés CB déduits' : '';
   return `<section class="card rich richN"><div class="tnH"><h2>💰 Richesse${infoI(infoR)}</h2><b class="tnBig num ${sensT}">${triT ? `<span class="triT" aria-hidden="true">${triT}</span>` : ''}${eur(total)}</b></div>
       <div class="segR" role="tablist">${Object.entries(V).map(([k,x])=>`<button role="tab" aria-selected="${k===RICH_VUE}" data-richvue="${k}">${x.t}</button>`).join('')}</div>
-      <div class="rnSub"><span></span>${blocNote('rich')}</div>
-      <div class="rnTend" title="${tdc==null ? 'Il faut au moins deux mois complets d\'historique' : infoT}">Tendance sur l'année : ${tdc==null ? '<span class="hint">historique insuffisant (2 mois complets minimum)</span>' : `<b class="num ${sensT}">${triT ? triT+' ' : ''}${tdc>0?'+':tdc<0?'−':''}${eur(Math.abs(tdc))} / mois</b>`}</div>
+      <div class="rnSub rnLigne"><div class="rnTend" title="${tdc==null ? 'Il faut au moins deux mois complets d\'historique' : infoT}">Tendance sur l'année : ${tdc==null ? '<span class="hint">historique insuffisant (2 mois complets minimum)</span>' : `<b class="num ${sensT}">${triT ? triT+' ' : ''}${tdc>0?'+':tdc<0?'−':''}${eur(Math.abs(tdc))} / mois</b>`}</div>${blocNote('rich')}</div>
       ${graphGemba({id:'rich-'+RICH_VUE, zoom:'rich', titre:'', regles:false, nomSerie:'Total', autres:parEnf, points:pts, legMin:true, sansLegI:!parEnf.length,
         question:'',
         def:'Somme des soldes des comptes « '+v.t+' » en fin de mois (mois en cours : solde à date)'+(RICH_VUE==='cpt'||RICH_VUE==='tot'?', débits différés CB déduits':'')+' ; un stock, sans règles d\'interprétation', source:sourceWallet()})}
@@ -2878,18 +2876,18 @@ function cartesProvisions(M){
       const reste = x.prevuMois - x.depense, ep = !x.env.length && x.ep.length, tr = transfertsVers(x, M);
       const clos = MOIS_SEL > 0, cag = kpiDe(x.p)==='cagnotte';
       const big = cag ? (ep ? x.verse : x.depense) : ep ? x.verse : x.depense, noms = esc(x.comptes.map(a=>a.name).join(', '));
-      // En-tête : montant du mois « sur » le restant (cagnotte) ou le prévu ; compte associé et détails dans l'icône « i »
-      const sur = cag ? (cpt ? `sur <b class="${x.soldeCompte<0 ? 'neg' : ''}">${eur(x.soldeCompte)}</b> restant` : '') : ep ? `sur ${eur(x.versCible)} prévus` : `sur ${eur(x.prevuMois)} prévus`;
-      const info = [cag && cpt ? `Cagnotte restante = <b>${eur(x.soldeCompte)}</b>${x.deduitCB ? ' (déduction faite des CB)' : ''}` : '',
-        !cag && !ep ? (reste<0 ? `Dépassement = <b class="neg">${eur(-reste)}</b>` : `${clos ? 'À cagnotter' : 'Reste'} = <b>${eur(reste)}</b>`) : '',
-        !cag && cpt ? `Solde du compte${x.deduitCB ? ' (déduction faite des CB)' : ''} = <b>${eur(x.soldeCompte)}</b>` : '',
-        cpt ? `Compte : ${noms}` : '', tr ? `dont transfert interne comptabilisé : +${eur(tr)}` : ''].filter(Boolean).join('<br>');
-      const lignes = reste<0 && !cag && !ep && moisEditable() ? `<div class="l num"><span class="pgr couv" data-couvrir="${esc(x.p.id)}" role="button" title="Transfert interne comptabilisé depuis les imprévus">↪ Imprévus</span></div>` : '';
+      const lignes = cag ? `<div class="l num">Cagnotte restante = <b class="${!cpt ? '' : x.soldeCompte<0 ? 'neg' : 'pos'}">${cpt ? eur(x.soldeCompte) : '—'}</b></div>
+        ${cpt ? `<div class="l sec num">${x.deduitCB ? 'déduction faite des CB · ' : ''}${noms}</div>` : ''}`
+        : ep ? `<div class="l num">Versés sur <b>${eur(x.versCible)}</b> prévus</div>`
+        : `<div class="l num">Dépensés sur <b class="pos">${eur(x.prevuMois)}</b> prévus (${reste<0 ? `Dépassement = <b class="neg">${eur(-reste)}</b>` : `${clos ? 'À cagnotter' : 'Reste'} = <b class="pos">${eur(reste)}</b>`})</div>
+        ${reste<0 && moisEditable() ? `<div class="l num"><span class="pgr couv" data-couvrir="${esc(x.p.id)}" role="button" title="Transfert interne comptabilisé depuis les imprévus">↪ Imprévus</span></div>` : ''}
+        ${tr ? `<div class="l num">dont transfert interne comptabilisé : +${eur(tr)}</div>` : ''}`;
+      const solde = !cag && cpt ? `<div class="l sec num">Solde du compte${x.deduitCB ? ' (déduction faite des CB)' : ''} = <b class="${x.soldeCompte<0?'neg':''}">${eur(x.soldeCompte)}</b> (${noms})</div>` : '';
       return `<div class="env card envN ${ENV_OUVERT===x.p.id?'sel':''}" data-env="${esc(x.p.id)}" role="button" tabindex="0" style="--pc:${x.p.coul}">
-        <div class="eh"><span class="e">${esc(x.p.emo)}</span><span class="n">${esc(x.p.nom)}</span>${infoI(info)}<span class="enR num"><b class="enBig ${ep ? '' : Math.round(big)>0 ? 'neg' : Math.round(big)<0 ? 'pos' : ''}">${!ep && Math.round(big)<0 ? '+'+eur(-big) : eur(big)}</b>${sur ? `<small class="enSur">${sur}</small>` : ''}</span></div>
-        <div class="enM"><span class="envmv" data-envmv="${esc(x.p.id)}" role="button">${etoile(nouvVu(M, 'p:'+x.p.id))}${n} mouvement${n>1?'s':''} ${ENV_OUVERT===x.p.id?'▾':'▸'}</span><span class="enAct">${blocNote('p:'+x.p.id)}<span class="pgr" data-pgraph="${esc(x.p.id)}" role="button" title="Évolution mois par mois" aria-label="Évolution mois par mois">📈</span>${adm && CFG.poches.some(p=>p.id===x.p.id) ? `<span class="pgr" data-pedit="${esc(x.p.id)}" role="button" title="Modifier la provision" aria-label="Modifier la provision">✏️</span>` : ''}</span></div>${lignes}
+        <div class="eh"><span class="e">${esc(x.p.emo)}</span><span class="n">${esc(x.p.nom)}</span><b class="enBig num ${ep ? '' : Math.round(big)>0 ? 'neg' : Math.round(big)<0 ? 'pos' : ''}">${!ep && Math.round(big)<0 ? '+'+eur(-big) : eur(big)}</b></div>${lignes}${solde}
         ${x.prevuMois && !ep && !cag ? `<div class="pb ${over?'over':''}" title="${Math.round(x.depense/x.prevuMois*100)} % du prévu"><i style="width:${Math.min(100,x.depense/x.prevuMois*100)}%"></i></div>` : ''}
-        ${miniCourbe(serieCats(M, ep ? new Set(x.ep.map(c=>c.id)) : x.idsEnv, ep ? (o=>Math.abs(o.r[2])) : (o=>-o.r[2]), ym=>(ep ? x.ep : x.env).reduce((s,c)=>s+prevu(c.l, ym),0)), ep ? 'Versé' : 'Dépensé', OI.bleu, 165)}</div>`; }).map((h,i)=>{ if(envs[i].p.id===idT){ KPI_TEND = h.replace('class="env card', 'class="env envIn'); return ''; } return h; }).join('') || vide('Aucune provision.'); })()}</div></div>
+        <div class="enM"><span class="envmv" data-envmv="${esc(x.p.id)}" role="button">${etoile(nouvVu(M, 'p:'+x.p.id))}${n} mouvement${n>1?'s':''} ${ENV_OUVERT===x.p.id?'▾':'▸'}</span><span class="enAct">${blocNote('p:'+x.p.id)}<span class="pgr" data-pgraph="${esc(x.p.id)}" role="button" title="Évolution mois par mois" aria-label="Évolution mois par mois">📈</span>${adm && CFG.poches.some(p=>p.id===x.p.id) ? `<span class="pgr" data-pedit="${esc(x.p.id)}" role="button" title="Modifier la provision" aria-label="Modifier la provision">✏️</span>` : ''}</span></div>
+        ${miniCourbe(serieCats(M, ep ? new Set(x.ep.map(c=>c.id)) : x.idsEnv, ep ? (o=>Math.abs(o.r[2])) : (o=>-o.r[2]), ym=>(ep ? x.ep : x.env).reduce((s,c)=>s+prevu(c.l, ym),0)), ep ? 'Versé' : 'Dépensé', OI.bleu)}</div>`; }).map((h,i)=>{ if(envs[i].p.id===idT){ KPI_TEND = h.replace('class="env card', 'class="env envIn'); return ''; } return h; }).join('') || vide('Aucune provision.'); })()}</div></div>
     ${ouvert ? `<div class="envDet card"><h3>${esc(ouvert.p.emo+' '+ouvert.p.nom)} · flux du mois</h3>${ouvert.ops.map(o=>ligneOp(M,o,false)).join('') || vide('Aucun mouvement rattaché ce mois-ci.')}</div>` : ''}</section>`;
 }
 
