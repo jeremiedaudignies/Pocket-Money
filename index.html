@@ -1449,6 +1449,14 @@ html body .richN .rnLigne{display:grid !important;grid-template-columns:minmax(0
 html body .richN .rnLigne .rnTend{grid-column:1;text-align:left;margin:0}
 html body .richN .rnLigne>.cmt{grid-column:2;justify-self:end;white-space:nowrap}html body .richN .rnLigne>.cmt summary{white-space:nowrap}html body .richN .rnLigne>.cmt[open]{grid-column:1 / -1;justify-self:stretch}
 html body .richN .projR .gq{text-align:left !important;margin:4px 0 0 !important}html body .richN .projR .gq+svg,html body .richN .projR .gq~.gsvg{margin-top:0 !important}
+
+/* v3.45 — espaces vides réduits */
+html body .overview .pies{margin-top:4px !important;padding-top:4px !important;gap:2px !important}
+html body .overview .balN.balN2{margin-bottom:0 !important}
+html body .provs .env.envN svg.miniC,html body .provs .env.envN svg.miniC.miniG{margin-top:2px !important;padding-top:0 !important}
+html body .tendN .tnH{margin-bottom:2px !important;padding-bottom:4px !important}html body .tendN .tendStats{margin-top:2px !important}
+html body .richN .rnLigne{margin:2px 0 0 !important}html body .richN .rnLigne+.gemba{margin-top:0 !important}
+html body .richN .projR{margin-top:2px !important;padding-top:4px !important}html body .richN .soldesD{margin-top:0 !important}
 </style>
 </head>
 <body>
@@ -1526,7 +1534,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '3.44';
+const VERSION = '3.45';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -2227,7 +2235,7 @@ function graphGemba(o){
   const autres = o.autres || [];
   const tous = [...P.map(p=>p.v), ...P.map(p=>p.prevu||0), ...autres.flatMap(a=>a.v), lcs||0, centre||0];
   const mn = Math.min(0, ...tous), mx = Math.max(1, ...tous) * 1.18;
-  const W = 660, H = (etroit ? 340 : 250) + (GH_EXTRA[o.id]||0), gl = 62*f, gr = (o.regles!==false ? 96 : 20)*(etroit?1.3:1), gt = 20*f, gb = 30*f;
+  const W = 660, H = (etroit ? 340 : 250) + (GH_EXTRA[o.id]||0), gl = 62*f, gr = (o.regles!==false ? 96 : 20)*(etroit?1.3:1), gt = (o.gt ?? 20)*f, gb = 30*f;
   const ix = 22*f, X = i => gl + ix + (n===1 ? (W-gl-gr-2*ix)/2 : (W-gl-gr-2*ix)*i/(n-1)), Y = v => gt + (H-gt-gb)*(1-(v-mn)/(mx-mn));
   const etiq = [], fs = 12*f, court = v => Math.abs(v)>=10000 ? (Math.round(v/100)/10).toString().replace('.',',')+' k' : new Intl.NumberFormat('fr-FR',{maximumFractionDigits:0}).format(v);
   let g = `<rect x="${gl}" y="${gt}" width="${W-gl-gr}" height="${H-gt-gb}" fill="#141416"/>`;
@@ -2654,7 +2662,7 @@ function carteRichesse(M){
   return `<section class="card rich richN"><div class="tnH"><h2>💰 Richesse${infoI(infoR)}</h2><b class="tnBig num ${sensT}">${triT ? `<span class="triT" aria-hidden="true">${triT}</span>` : ''}${eur(total)}</b></div>
       <div class="segR" role="tablist">${Object.entries(V).map(([k,x])=>`<button role="tab" aria-selected="${k===RICH_VUE}" data-richvue="${k}">${x.t}</button>`).join('')}</div>
       <div class="rnSub rnLigne"><div class="rnTend" title="${tdc==null ? 'Il faut au moins deux mois complets d\'historique' : infoT}">Tendance sur l'année : ${tdc==null ? '<span class="hint">historique insuffisant (2 mois complets minimum)</span>' : `<b class="num ${sensT}">${triT ? triT+' ' : ''}${tdc>0?'+':tdc<0?'−':''}${eur(Math.abs(tdc))} / mois</b>`}</div>${blocNote('rich')}</div>
-      ${graphGemba({id:'rich-'+RICH_VUE, zoom:'rich', titre:'', regles:false, nomSerie:'Total', autres:parEnf, points:pts, legMin:true, sansLegI:!parEnf.length,
+      ${graphGemba({id:'rich-'+RICH_VUE, gt:8, zoom:'rich', titre:'', regles:false, nomSerie:'Total', autres:parEnf, points:pts, legMin:true, sansLegI:!parEnf.length,
         question:'',
         def:'Somme des soldes des comptes « '+v.t+' » en fin de mois (mois en cours : solde à date)'+(RICH_VUE==='cpt'||RICH_VUE==='tot'?', débits différés CB déduits':'')+' ; un stock, sans règles d\'interprétation', source:sourceWallet()})}
       <details class="soldesD" ${RICH_OUVERT?'open':''}><summary><span>Comptes (${det.length})</span></summary><div class="soldesR num">${soldesOrdonnes(M, det).map(x=>`<div><span>${esc(x.nom)}${x.manuel?' <small title="solde réel saisi">✎</small>':''} <small>· ${esc((ROLES[x.role]||x.role).replace(/ \(.*\)/,''))}</small></span><span>${montantSolde(x)}</span></div>`).join('') || vide('Aucun compte.')}
@@ -2778,7 +2786,7 @@ function carteTendance(M){
 // Petit graphique 12 mois dans la largeur d'une carte (même style que Richesse), valeur au clic sur un point
 function miniCourbe(pts, nom, c, hh){
   const n = pts.length; if(!n) return '';
-  const W = 300, H = hh || 124, gl = 44, gr = 10, gt = 20, gb = 22, fs = 13.5;
+  const W = 300, H = hh || 124, gl = 44, gr = 10, gt = 16, gb = 22, fs = 13.5;
   const vals = [...pts.map(p=>p.v), ...pts.map(p=>p.prevu||0)], mn = Math.min(0, ...vals), mx = Math.max(1, ...vals)*1.15;
   const X = i => gl + 14 + (n===1 ? (W-gl-gr-28)/2 : (W-gl-gr-28)*i/(n-1)), Y = v => gt + (H-gt-gb)*(1-(v-mn)/(mx-mn));
   const court = v => Math.abs(v)>=10000 ? (Math.round(v/100)/10).toString().replace('.',',')+' k' : new Intl.NumberFormat('fr-FR',{maximumFractionDigits:0}).format(v);
