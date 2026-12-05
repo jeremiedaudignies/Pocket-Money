@@ -1446,9 +1446,9 @@ html body .tendN .tnH h2{white-space:nowrap;min-width:0;flex-wrap:nowrap}html bo
 
 /* Richesse : tendance + commentaire sur une ligne, textes centrés */
 html body .richN .rnLigne{display:grid !important;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;margin:4px 0}
-html body .richN .rnLigne .rnTend{grid-column:1;text-align:center;margin:0}
+html body .richN .rnLigne .rnTend{grid-column:1;text-align:left;margin:0}
 html body .richN .rnLigne>.cmt{grid-column:2;justify-self:end;white-space:nowrap}html body .richN .rnLigne>.cmt summary{white-space:nowrap}html body .richN .rnLigne>.cmt[open]{grid-column:1 / -1;justify-self:stretch}
-html body .richN .projR .gq{text-align:center}
+html body .richN .projR .gq{text-align:left !important;margin:4px 0 0 !important}html body .richN .projR .gq+svg,html body .richN .projR .gq~.gsvg{margin-top:0 !important}
 </style>
 </head>
 <body>
@@ -1526,7 +1526,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '3.43';
+const VERSION = '3.44';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -2611,8 +2611,8 @@ function graphProjection(M){
   // Tendance réelle : variation médiane de la richesse d'un mois complet à l'autre (à partir de 3 variations)
   const vars = hist.slice(1).map((p,i)=>p.v - hist[i].v), medR = vars.length >= 3 ? mediane(vars) : null;
   const R = medR==null ? null : P.map((p,i)=> i < ir ? null : Math.round(depart.v + medR*(i-ir)));
-  const etroit = window.innerWidth < 600, f = etroit ? 1.8 : 1, W = 660, H = (etroit ? 330 : 240) + (GH_EXTRA.proj||0), gl = 62*f, gr = 24*f, gt = 22*f, gb = 30*f;
-  const tousV = [...P.map(p=>p.v), ...(R||[]).filter(v=>v!=null)], mn = Math.min(0, ...tousV), mx = Math.max(1, ...tousV)*1.15;
+  const etroit = window.innerWidth < 600, f = etroit ? 1.8 : 1, W = 660, H = (etroit ? 330 : 240) + (GH_EXTRA.proj||0), gl = 62*f, gr = 24*f, gt = 8*f, gb = 30*f;
+  const tousV = [...P.map(p=>p.v), ...(R||[]).filter(v=>v!=null)], mn = Math.min(0, ...tousV), mx = Math.max(1, ...tousV)*1.08;
   const X = i => gl + (n===1 ? 0 : (W-gl-gr)*i/(n-1)), Y = y => gt + (H-gt-gb)*(1-(y-mn)/(mx-mn)), fs = 12*f;
   const court = y => Math.abs(y)>=10000 ? (Math.round(y/100)/10).toString().replace('.',',')+' k' : new Intl.NumberFormat('fr-FR',{maximumFractionDigits:0}).format(y);
   const pasY = (()=>{ const b = (mx/1.15-mn)/3 || 1, e = Math.pow(10, Math.floor(Math.log10(b))), r = b/e; return (r<=1?1:r<=2?2:r<=5?5:10)*e; })();
