@@ -1420,6 +1420,36 @@ html body .grid.two>.card.eco{container-type:inline-size}
 html body .richN .tnBig.pos{color:var(--ok,#30d158) !important}html body .richN .tnBig.neg{color:var(--warn) !important}
 html body .richN .triT{font-size:.7em;margin-right:6px;vertical-align:.12em}
 html body .richN .rnTend{font-size:12.5px;color:var(--ink2);margin:2px 0 4px}html body .richN .rnTend b.pos{color:var(--ok,#30d158)}html body .richN .rnTend b.neg{color:var(--warn)}
+
+/* v3.42 — icône « i » d'information (bulle à l'écran) */
+html body .iT{display:inline-block;position:static;margin:0 0 0 6px !important;vertical-align:middle;flex:0 0 auto}
+html body .iT summary{width:17px !important;height:17px !important;font:italic 700 11px/14px Georgia,serif !important;border-width:1.3px !important}
+html body .iT .gnote{position:fixed;z-index:60;margin:0 !important;background:#2c2c2e;border:1px solid var(--line);border-radius:10px;padding:9px 11px;font:400 12px/1.45 inherit;font-family:inherit;color:var(--ink2);box-shadow:0 8px 24px rgba(0,0,0,.55);white-space:normal;text-align:left;letter-spacing:0}
+html body .iT .gnote b{color:var(--ink)}
+html body .iT[open]{flex-basis:auto !important}
+/* Revenus & Dépenses : totaux en blanc fort, lignes de types en gris */
+html body .overview .balT td.fort,html body .overview .balT td.fort b{color:var(--ink) !important;font-weight:700 !important}
+html body .overview .balT tr.sousl td.gr{color:var(--ink2) !important;font-weight:400 !important}
+/* KPI : montant « sur » restant / prévu dans l'en-tête */
+html body .provs .envN .eh .enR{margin-left:auto;display:flex;align-items:baseline;gap:4px;white-space:nowrap;flex:0 0 auto}
+html body .provs .envN .eh .enSur{font-size:11px;color:var(--ink2);font-weight:400}html body .provs .envN .eh .enSur b{color:var(--ink);font-weight:700}
+html body .provs .envN .eh .n{flex:0 1 auto !important}
+html body .provs .envN .enM{margin-top:2px !important}
+/* Dépenses alimentaires : montant sur prévu dans le titre */
+html body .tendN .tnH h2{display:flex;align-items:center}
+html body .tendN .tnR{display:flex;align-items:baseline;gap:5px;white-space:nowrap}html body .tendN .tnSur{font-size:12px;color:var(--ink2)}
+html body .tendN .tnM .tnAct{display:flex;align-items:center;gap:8px}html body .tendN .tnM .tnAct .pact{display:inline-flex;gap:6px}
+html body .richN .tnH h2,html body .card.eco>h2>span:first-child{display:inline-flex;align-items:center}
+html body .provs .envN .eh .e{order:0 !important}html body .provs .envN .eh .n{order:1 !important}html body .provs .envN .eh .iT{order:2 !important}html body .provs .envN .eh .enR{order:3 !important}
+/* PC : camemberts agrandis (place prise sur la colonne des libellés) */
+@media (min-width:1050px){
+ html body .overview .balN.balN2{grid-template-columns:165px minmax(0,1fr) !important}html body .overview .balN2 .pieSeul{width:165px !important}
+ html body .overview .pies .pie{grid-template-columns:165px minmax(0,1fr) !important}html body .overview .pieS,html body .overview .pie:nth-child(3) .pieS{width:165px !important}
+}
+html body .provs .envN .eh .n{min-width:4.2em}
+html body .provs .envN .eh .enR .enBig{order:0 !important}html body .provs .envN .eh .enR .enSur{order:1 !important}
+html body .tendN .tnH h2{white-space:nowrap;min-width:0;flex-wrap:nowrap}html body .tendN .tnH{flex-wrap:nowrap !important}
+@media (max-width:699px){html body .tendN .tnSur{font-size:11px}html body .tendN .tnH h2{font-size:14px !important}}
 </style>
 </head>
 <body>
@@ -1497,7 +1527,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '3.41';
+const VERSION = '3.42';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -2297,6 +2327,13 @@ function ouvrirType(k){
   const M = DERNIER_M, nv = M && k==='rev' ? consulterVu(M, ['rev']) : M && k==='dep' ? consulterVu(M, partiesDepenses(M).map(x=>'part:'+x.k)) : null;
   ouvrirFeuille('type', k); if(nv){ FEUILLE.nouv = nv; dessinerFeuille(); const y = window.scrollY; render(); window.scrollTo(0, y); }
 }
+const infoI = (txt, lab) => txt ? `<details class="ginfo iT"><summary title="${lab||'Informations'}" aria-label="${lab||'Informations'}">i</summary><div class="gnote">${txt}</div></details>` : '';
+window.addEventListener('click', e=>{ const t = e.target.closest && e.target.closest('.iT');
+  document.querySelectorAll('.iT[open]').forEach(d=>{ if(d!==t) d.open = false; }); if(t) e.stopPropagation(); }, true);
+document.addEventListener('toggle', e=>{ const d = e.target; if(!d.classList || !d.classList.contains('iT') || !d.open) return;
+  const r = d.querySelector('summary').getBoundingClientRect(), n = d.querySelector('.gnote'), w = Math.min(320, window.innerWidth - 16);
+  n.style.width = w+'px'; n.style.left = Math.max(8, Math.min(r.left - 8, window.innerWidth - w - 8))+'px'; n.style.top = (r.bottom + 6)+'px'; }, true);
+window.addEventListener('scroll', ()=>document.querySelectorAll('.iT[open]').forEach(d=>d.open = false), true);
 const PARTS_RAV = [['Besoins fixes','#ffd60a'],['Épargne','#30d158'],['Envies ajustables','#ff9f0a'],['Envies bloquées','#ff453a'],['Imprévus','#bf5af2'],['Reste à vivre','#3b82f6']];
 /* Carte Balance du mois : tableau (légende intégrée) + colonnes empilées Prévu / Réalisé, puis trois camemberts */
 let CAM_GRP = '';
@@ -2305,11 +2342,11 @@ function carteBalance(M, restePrevu, reste){
   const sp = som(dP), sr = som(dR), maj = t => t.charAt(0).toUpperCase()+t.slice(1);
   const lignes = [...P.map((x,i)=>[PARTS_RAV[i][1], maj(x.titre.replace('Dépenses ','')), x.prevu, x.reel, 'part:'+x.k])];
   const nv = k => nouvVu(M, k) || {}, nvP = P.map(x=>nv('part:'+x.k)), nvR = nv('rev'), dm = d => d ? ` data-detm="${d}"` : '';
-  const td = (v, gras, st, d) => `<td class="${v<0?'neg':''}"${dm(d)}>${v==null ? '<span class="hint">—</span>' : etoile(st) + (gras ? `<b>${eur(v)}</b>` : eur(v))}</td>`;
+  const td = (v, gras, st, d, cl) => `<td class="${v<0?'neg':''} ${cl||''}"${dm(d)}>${v==null ? '<span class="hint">—</span>' : etoile(st) + (gras ? `<b>${eur(v)}</b>` : eur(v))}</td>`;
   const table = `<table class="rav balT num"><thead><tr><th></th><th>Prévu</th><th>Réalisé</th></tr></thead><tbody>
-    <tr><td><button class="lien" data-typeops="rev">Revenus</button></td>${td(M.revPrevu, false, nvR.p)}<td class="pos">${fut ? '<b>—</b>' : etoile(nvR.r)+`<b>${eur(M.revReel)}</b>`}</td></tr>
-    <tr class="sep"><td><button class="lien" data-typeops="dep">Dépenses</button></td>${td(sp, false, nvP.some(n=>n.p))}<td class="${fut ? '' : Math.round(sr) <= Math.round(sp) ? 'pos' : 'neg'}">${fut ? '<b>—</b>' : etoile(nvP.some(n=>n.r))+`<b>${eur(sr)}</b>`}</td></tr>
-    ${lignes.map(([c,t,p,r,d],i)=>`<tr class="sousl"><td><i class="pt" data-det="${d}" role="button" tabindex="0" title="Détail des prévisions et des mouvements" style="background:${c}"></i>${t}</td>${td(p, true, (nvP[i]||{}).p, d)}<td class="${fut ? '' : d.startsWith('part:') ? (Math.round(r) <= Math.round(p||0) ? 'pos' : 'neg') : r<0 ? 'neg' : ''}"${dm(d)}>${fut ? '—' : etoile((nvP[i]||{}).r) + eur(r)}</td></tr>`).join('')}
+    <tr><td><button class="lien" data-typeops="rev">Revenus</button></td>${td(M.revPrevu, true, nvR.p, '', 'fort')}<td class="pos">${fut ? '<b>—</b>' : etoile(nvR.r)+`<b>${eur(M.revReel)}</b>`}</td></tr>
+    <tr class="sep"><td><button class="lien" data-typeops="dep">Dépenses</button></td>${td(sp, true, nvP.some(n=>n.p), '', 'fort')}<td class="${fut ? '' : Math.round(sr) <= Math.round(sp) ? 'pos' : 'neg'}">${fut ? '<b>—</b>' : etoile(nvP.some(n=>n.r))+`<b>${eur(sr)}</b>`}</td></tr>
+    ${lignes.map(([c,t,p,r,d],i)=>`<tr class="sousl"><td><i class="pt" data-det="${d}" role="button" tabindex="0" title="Détail des prévisions et des mouvements" style="background:${c}"></i>${t}</td>${td(p, false, (nvP[i]||{}).p, d, 'gr')}<td class="${fut ? '' : d.startsWith('part:') ? (Math.round(r) <= Math.round(p||0) ? 'pos' : 'neg') : r<0 ? 'neg' : ''}"${dm(d)}>${fut ? '—' : etoile((nvP[i]||{}).r) + eur(r)}</td></tr>`).join('')}
     <tr class="tot"><td>Total</td><td class="${restePrevu<0?'neg':'pos'}">${restePrevu>=0?'Excédent ':'Déficit '}${restePrevu>=0?'+':''}${eur(restePrevu)}</td><td class="${reste<0?'neg':'pos'}"><b>${fut ? '—' : (reste>=0?'Excédent +':'Déficit ')+eur(reste)}</b></td></tr></tbody></table>`;
   // Histogramme Prévu / Réalisé à l'horizontale sur toute la largeur, puis camembert des types de mouvement à gauche du tableau
   const cams = camembertsBalance(M, P, dP);
@@ -2614,9 +2651,10 @@ function carteRichesse(M){
   const hc = pts.filter(p=>!p.courant && p.v!=null).slice(-13), varsT = hc.slice(1).map((p,i)=>p.v - hc[i].v), tdc = varsT.length ? mediane(varsT) : null;
   const sensT = tdc==null || Math.round(tdc)===0 ? '' : tdc>0 ? 'pos' : 'neg', triT = sensT==='pos' ? '▲' : sensT==='neg' ? '▼' : '';
   const infoT = `Médiane des variations mensuelles de la richesse sur ${varsT.length} mois complet${varsT.length>1?'s':''} (12 au plus)`;
-  return `<section class="card rich richN"><div class="tnH"><h2>💰 Richesse</h2><b class="tnBig num ${sensT}">${triT ? `<span class="triT" aria-hidden="true">${triT}</span>` : ''}${eur(total)}</b></div>
+  const infoR = RICH_VUE==='tot' ? (det.some(x=>x.role==='enfants') ? 'Débits différés CB déduits ; comptes des enfants inclus' : 'Débits différés CB déduits et enfants non comptabilisés') : RICH_VUE==='cpt' ? 'Débits différés CB déduits' : '';
+  return `<section class="card rich richN"><div class="tnH"><h2>💰 Richesse${infoI(infoR)}</h2><b class="tnBig num ${sensT}">${triT ? `<span class="triT" aria-hidden="true">${triT}</span>` : ''}${eur(total)}</b></div>
       <div class="segR" role="tablist">${Object.entries(V).map(([k,x])=>`<button role="tab" aria-selected="${k===RICH_VUE}" data-richvue="${k}">${x.t}</button>`).join('')}</div>
-      <div class="rnSub"><span>${RICH_VUE==='cpt' || RICH_VUE==='tot' ? 'débits différés CB déduits' : ''}</span>${blocNote('rich')}</div>
+      <div class="rnSub"><span></span>${blocNote('rich')}</div>
       <div class="rnTend" title="${tdc==null ? 'Il faut au moins deux mois complets d\'historique' : infoT}">Tendance sur l'année : ${tdc==null ? '<span class="hint">historique insuffisant (2 mois complets minimum)</span>' : `<b class="num ${sensT}">${triT ? triT+' ' : ''}${tdc>0?'+':tdc<0?'−':''}${eur(Math.abs(tdc))} / mois</b>`}</div>
       ${graphGemba({id:'rich-'+RICH_VUE, zoom:'rich', titre:'', regles:false, nomSerie:'Total', autres:parEnf, points:pts, legMin:true, sansLegI:!parEnf.length,
         question:'',
@@ -2656,24 +2694,24 @@ function carteEconomie(M, reste, restePrevu){
   if(MOIS_SEL<0) return '';
   const cle = CFG.cleRepart || {}, L = clesRepart().filter(k=>Number(cle[k])>0 && libCle(k)).map(k=>({...libCle(k), pct:Number(cle[k])})), tot = L.reduce((s,x)=>s+x.pct,0);
   const T = MOIS_SEL===0 ? tresorerieCagnotte(M) : null;
-  const pied = T ? `<div class="ecoC">Soldes (${T.soldes.map(x=>`${esc(x.nom)} <b>${eur(x.v)}</b>`).join(' + ')}) <b>${eur(T.soldes.reduce((s,x)=>s+x.v,0))}</b> − encours CB <b>${eur(-T.encours)}</b> − reste à dépenser du mois <b>${eur(T.reste)}</b> = <b>${eur(T.total)}</b></div>`
-    : MOIS_SEL===0 ? `<div class="ecoC">Comptes à choisir dans la clé de répartition (Budget prévisionnel &amp; Catégories).</div>` : '';
+  const piedI = T ? `Soldes (${T.soldes.map(x=>`${esc(x.nom)} <b>${eur(x.v)}</b>`).join(' + ')}) <b>${eur(T.soldes.reduce((s,x)=>s+x.v,0))}</b> − encours CB <b>${eur(-T.encours)}</b> − reste à dépenser du mois <b>${eur(T.reste)}</b> = <b>${eur(T.total)}</b>` : '';
+  const pied = T ? '' : MOIS_SEL===0 ? `<div class="ecoC">Comptes à choisir dans la clé de répartition (Budget prévisionnel &amp; Catégories).</div>` : '';
   const ligne = (lib, val, alerte) => { if(val==null) return `<span class="ecoLib">${lib}</span><b class="ecoM">—</b><span class="ecoR"></span>`; const v = Math.round(val);
     if(v<0) return `<span class="ecoLib">${lib}</span><b class="ecoM neg">−${eur(-v)}</b><span class="ecoR"><span class="neg ecoAl">${alerte}</span></span>`;
     const parts = L.map(x=>`<span class="ecoP" title="${esc(x.nom)} · ${x.pct} %"><i>${esc(x.emo)}</i><span class="n">${esc(x.nom)}</span><small>${x.pct} %</small><b>${eur(Math.floor(v*x.pct/100))}</b></span>`).join('');
     const nonR = tot < 100 && L.length ? `<span class="ecoP nr"><span class="n">Non réparti</span><small>${Math.round((100-tot)*10)/10} %</small><b>${eur(v - L.reduce((s,x)=>s+Math.floor(v*x.pct/100),0))}</b></span>` : '';
     return `<span class="ecoLib">${lib}</span><b class="ecoM pos">${eur(v)}</b><span class="ecoR" style="--n:${L.length + (nonR ? 1 : 0)}">${L.length ? parts + nonR : `<span class="hint">Clé de répartition à définir dans Budget prévisionnel &amp; Catégories (⚖️ Clé de répartition).</span>`}</span>`; };
-  const l2 = MOIS_SEL===0 ? ligne('Selon excédent réel à réaliser le 5 du mois', T ? T.total : null, 'Trop dépensé ! Montant à retirer des réserves !') : ligne('Cagnottage réalisé', reste, 'Trop dépensé ! Montant à retirer des réserves !');
-  return `<section class="card eco"><h2><span>🧦 Cagnotte</span><span class="pgr" data-pgcag="1" role="button" title="Cagnottage mois par mois" aria-label="Cagnottage mois par mois">📈</span></h2>
+  const l2 = MOIS_SEL===0 ? ligne('Réel à virer le 5 du mois', T ? T.total : null, 'Trop dépensé ! Montant à retirer des réserves !') : ligne('Cagnottage réalisé', reste, 'Trop dépensé ! Montant à retirer des réserves !');
+  return `<section class="card eco"><h2><span>🧦 Cagnotte${infoI(piedI, 'Détail du calcul')}</span><span class="pgr" data-pgcag="1" role="button" title="Cagnottage mois par mois" aria-label="Cagnottage mois par mois">📈</span></h2>
     ${MOIS_SEL===0 && M.alertesCB && M.alertesCB.length ? `<div class="alCB">${M.alertesCB.map(t=>`<div>⚠️ ${esc(t)}</div>`).join('')}</div>` : ''}
-    <div class="ecoG">${ligne(MOIS_SEL===0 ? 'Selon excédent estimé du mois en cours' : 'Cagnottage estimé', restePrevu, 'Prévisionnel en déficit : montant à prendre sur les réserves !')}${l2}</div>${pied}</section>`;
+    <div class="ecoG">${ligne(MOIS_SEL===0 ? 'Estimé ce mois' : 'Cagnottage estimé', restePrevu, 'Prévisionnel en déficit : montant à prendre sur les réserves !')}${l2}</div>${pied}</section>`;
 }
 function vueAccueil(M){
   const sorties = M.fixReel + M.envReel + M.epReel + M.libReel, reste = M.revReel - sorties, restePrevu = M.revPrevu - (M.fixPrevu + M.envPrevu + M.epPrevu);
   const der = M.fins[11];
   return `<div class="grid two">
     ${cartesProvisions(M)}
-    <section class="card overview"><h2>⚖️ Equilibre des Revenus & Dépenses</h2>
+    <section class="card overview"><h2>⚖️ Revenus & Dépenses</h2>
       ${carteBalance(M, restePrevu, reste)}
       ${M.aClasser.filter(o=>o.r[1]>=M.A && o.r[1]<=M.B).length ? `<p class="hint">⚠️ ${M.aClasser.filter(o=>o.r[1]>=M.A && o.r[1]<=M.B).length} mouvement(s) non classé(s) ce mois-ci ne sont pas comptés : à classer dans l'onglet État des comptes et transactions (« Derniers mouvements »).</p>` : ''}</section>
     ${carteEconomie(M, reste, restePrevu)}
@@ -2691,12 +2729,14 @@ let TEND_VUE = 't';
 function teteTend(M, x){
   const reste = x.prevuMois - x.depense, cpt = x.comptes.length, tr = transfertsVers(x, M), clos = MOIS_SEL > 0, adm = estAdmin();
   const icones = `<span class="pact"><span class="pgr" data-pgraph="${esc(x.p.id)}" role="button" title="Évolution mois par mois" aria-label="Évolution mois par mois">📈</span>${adm && CFG.poches.some(p=>p.id===x.p.id) ? `<span class="pgr" data-pedit="${esc(x.p.id)}" role="button" title="Modifier la provision" aria-label="Modifier la provision">✏️</span>` : ''}</span>`;
-  return `<div class="tnH"><h2>🛒 Suivi dépense ${esc(x.p.nom.toLowerCase())}</h2><b class="tnBig num ${reste<0?'neg':'pos'}">${eur(x.depense)}</b></div>
-    <div class="tnL num"><span><b class="tnPr">Dépensés sur ${eur(x.prevuMois)} prévus</b> (${reste<0 ? `Dépassement = <b class="neg">${eur(-reste)}</b>` : `${clos ? 'À cagnotter' : 'Reste'} = <b>${eur(reste)}</b>`})${reste<0 && moisEditable() ? ` <span class="pgr couv" data-couvrir="${esc(x.p.id)}" role="button" title="Transfert interne comptabilisé depuis les imprévus">↪ Imprévus</span>` : ''}</span>${icones}</div>
-    ${tr ? `<div class="tnL num"><small>dont transfert interne comptabilisé : +${eur(tr)}</small></div>` : ''}
-    ${cpt ? `<div class="tnL num"><span>Solde du compte${x.deduitCB ? ' (déduction faite des CB)' : ''} = <b class="${x.soldeCompte<0?'neg':''}">${eur(x.soldeCompte)}</b> (${esc(x.comptes.map(a=>a.name).join(', '))})</span></div>` : ''}`;
+  const nom = x.p.nom.toLowerCase(), info = [reste<0 ? `Dépassement = <b class="neg">${eur(-reste)}</b>` : `${clos ? 'À cagnotter' : 'Reste'} = <b>${eur(reste)}</b>`,
+    tr ? `dont transfert interne comptabilisé : +${eur(tr)}` : '',
+    cpt ? `Solde du compte${x.deduitCB ? ' (déduction faite des CB)' : ''} = <b class="${x.soldeCompte<0?'neg':''}">${eur(x.soldeCompte)}</b> (${esc(x.comptes.map(a=>a.name).join(', '))})` : ''].filter(Boolean).join('<br>');
+  TEND_ICONES = `${reste<0 && moisEditable() ? `<span class="pgr couv" data-couvrir="${esc(x.p.id)}" role="button" title="Transfert interne comptabilisé depuis les imprévus">↪ Imprévus</span>` : ''}${icones}`;
+  return `<div class="tnH"><h2>🛒 Dépenses ${esc(nom)}${/s$/.test(nom) ? '' : 's'}${infoI(info)}</h2><span class="tnR num"><b class="tnBig ${reste<0?'neg':'pos'}">${eur(x.depense)}</b><small class="tnSur">sur ${eur(x.prevuMois)} prévus</small></span></div>`;
 }
-const piedTend = (x, k, M) => { const n = x.ops.length; return `<div class="tnM"><span class="envmv" data-envmv="${esc(x.p.id)}" role="button">${etoile(nouvVu(M, 'p:'+x.p.id))}${n} mouvement${n>1?'s':''} ${ENV_OUVERT===x.p.id?'▾':'▸'}</span>${blocNote(k)}</div>${ENV_OUVERT===x.p.id ? `<div class="tendList tendMv">${x.ops.map(o=>ligneOp(M,o,false)).join('') || vide('Aucun mouvement rattaché ce mois-ci.')}</div>` : ''}`; };
+let TEND_ICONES = '';
+const piedTend = (x, k, M) => { const n = x.ops.length; return `<div class="tnM"><span class="envmv" data-envmv="${esc(x.p.id)}" role="button">${etoile(nouvVu(M, 'p:'+x.p.id))}${n} mouvement${n>1?'s':''} ${ENV_OUVERT===x.p.id?'▾':'▸'}</span><span class="tnAct">${TEND_ICONES}${blocNote(k)}</span></div>${ENV_OUVERT===x.p.id ? `<div class="tendList tendMv">${x.ops.map(o=>ligneOp(M,o,false)).join('') || vide('Aucun mouvement rattaché ce mois-ci.')}</div>` : ''}`; };
 function carteTendance(M){
   const x = M.poches.find(z=>/aliment/.test(sansAccent(z.p.nom||''))); if(!x || !x.budget) return '';
   // mois à venir : même carte (pour garder la disposition), sans tendance tant que le mois n'a pas commencé
@@ -2738,9 +2778,9 @@ function carteTendance(M){
     ${TEND_VUE==='dep' ? `<div class="tendList">${dep.map(o=>ligneOp(M,o,false)).join('') || vide('Aucune dépense rattachée ce mois-ci.')}</div>` : svg}</section>`;
 }
 // Petit graphique 12 mois dans la largeur d'une carte (même style que Richesse), valeur au clic sur un point
-function miniCourbe(pts, nom, c){
+function miniCourbe(pts, nom, c, hh){
   const n = pts.length; if(!n) return '';
-  const W = 300, H = 124, gl = 44, gr = 10, gt = 20, gb = 22, fs = 13.5;
+  const W = 300, H = hh || 124, gl = 44, gr = 10, gt = 20, gb = 22, fs = 13.5;
   const vals = [...pts.map(p=>p.v), ...pts.map(p=>p.prevu||0)], mn = Math.min(0, ...vals), mx = Math.max(1, ...vals)*1.15;
   const X = i => gl + 14 + (n===1 ? (W-gl-gr-28)/2 : (W-gl-gr-28)*i/(n-1)), Y = v => gt + (H-gt-gb)*(1-(v-mn)/(mx-mn));
   const court = v => Math.abs(v)>=10000 ? (Math.round(v/100)/10).toString().replace('.',',')+' k' : new Intl.NumberFormat('fr-FR',{maximumFractionDigits:0}).format(v);
@@ -2838,18 +2878,18 @@ function cartesProvisions(M){
       const reste = x.prevuMois - x.depense, ep = !x.env.length && x.ep.length, tr = transfertsVers(x, M);
       const clos = MOIS_SEL > 0, cag = kpiDe(x.p)==='cagnotte';
       const big = cag ? (ep ? x.verse : x.depense) : ep ? x.verse : x.depense, noms = esc(x.comptes.map(a=>a.name).join(', '));
-      const lignes = cag ? `<div class="l num">Cagnotte restante = <b class="${!cpt ? '' : x.soldeCompte<0 ? 'neg' : 'pos'}">${cpt ? eur(x.soldeCompte) : '—'}</b></div>
-        ${cpt ? `<div class="l sec num">${x.deduitCB ? 'déduction faite des CB · ' : ''}${noms}</div>` : ''}`
-        : ep ? `<div class="l num">Versés sur <b>${eur(x.versCible)}</b> prévus</div>`
-        : `<div class="l num">Dépensés sur <b class="pos">${eur(x.prevuMois)}</b> prévus (${reste<0 ? `Dépassement = <b class="neg">${eur(-reste)}</b>` : `${clos ? 'À cagnotter' : 'Reste'} = <b class="pos">${eur(reste)}</b>`})</div>
-        ${reste<0 && moisEditable() ? `<div class="l num"><span class="pgr couv" data-couvrir="${esc(x.p.id)}" role="button" title="Transfert interne comptabilisé depuis les imprévus">↪ Imprévus</span></div>` : ''}
-        ${tr ? `<div class="l num">dont transfert interne comptabilisé : +${eur(tr)}</div>` : ''}`;
-      const solde = !cag && cpt ? `<div class="l sec num">Solde du compte${x.deduitCB ? ' (déduction faite des CB)' : ''} = <b class="${x.soldeCompte<0?'neg':''}">${eur(x.soldeCompte)}</b> (${noms})</div>` : '';
+      // En-tête : montant du mois « sur » le restant (cagnotte) ou le prévu ; compte associé et détails dans l'icône « i »
+      const sur = cag ? (cpt ? `sur <b class="${x.soldeCompte<0 ? 'neg' : ''}">${eur(x.soldeCompte)}</b> restant` : '') : ep ? `sur ${eur(x.versCible)} prévus` : `sur ${eur(x.prevuMois)} prévus`;
+      const info = [cag && cpt ? `Cagnotte restante = <b>${eur(x.soldeCompte)}</b>${x.deduitCB ? ' (déduction faite des CB)' : ''}` : '',
+        !cag && !ep ? (reste<0 ? `Dépassement = <b class="neg">${eur(-reste)}</b>` : `${clos ? 'À cagnotter' : 'Reste'} = <b>${eur(reste)}</b>`) : '',
+        !cag && cpt ? `Solde du compte${x.deduitCB ? ' (déduction faite des CB)' : ''} = <b>${eur(x.soldeCompte)}</b>` : '',
+        cpt ? `Compte : ${noms}` : '', tr ? `dont transfert interne comptabilisé : +${eur(tr)}` : ''].filter(Boolean).join('<br>');
+      const lignes = reste<0 && !cag && !ep && moisEditable() ? `<div class="l num"><span class="pgr couv" data-couvrir="${esc(x.p.id)}" role="button" title="Transfert interne comptabilisé depuis les imprévus">↪ Imprévus</span></div>` : '';
       return `<div class="env card envN ${ENV_OUVERT===x.p.id?'sel':''}" data-env="${esc(x.p.id)}" role="button" tabindex="0" style="--pc:${x.p.coul}">
-        <div class="eh"><span class="e">${esc(x.p.emo)}</span><span class="n">${esc(x.p.nom)}</span><b class="enBig num ${ep ? '' : Math.round(big)>0 ? 'neg' : Math.round(big)<0 ? 'pos' : ''}">${!ep && Math.round(big)<0 ? '+'+eur(-big) : eur(big)}</b></div>${lignes}${solde}
+        <div class="eh"><span class="e">${esc(x.p.emo)}</span><span class="n">${esc(x.p.nom)}</span>${infoI(info)}<span class="enR num"><b class="enBig ${ep ? '' : Math.round(big)>0 ? 'neg' : Math.round(big)<0 ? 'pos' : ''}">${!ep && Math.round(big)<0 ? '+'+eur(-big) : eur(big)}</b>${sur ? `<small class="enSur">${sur}</small>` : ''}</span></div>
+        <div class="enM"><span class="envmv" data-envmv="${esc(x.p.id)}" role="button">${etoile(nouvVu(M, 'p:'+x.p.id))}${n} mouvement${n>1?'s':''} ${ENV_OUVERT===x.p.id?'▾':'▸'}</span><span class="enAct">${blocNote('p:'+x.p.id)}<span class="pgr" data-pgraph="${esc(x.p.id)}" role="button" title="Évolution mois par mois" aria-label="Évolution mois par mois">📈</span>${adm && CFG.poches.some(p=>p.id===x.p.id) ? `<span class="pgr" data-pedit="${esc(x.p.id)}" role="button" title="Modifier la provision" aria-label="Modifier la provision">✏️</span>` : ''}</span></div>${lignes}
         ${x.prevuMois && !ep && !cag ? `<div class="pb ${over?'over':''}" title="${Math.round(x.depense/x.prevuMois*100)} % du prévu"><i style="width:${Math.min(100,x.depense/x.prevuMois*100)}%"></i></div>` : ''}
-        <div class="enM"><span class="envmv" data-envmv="${esc(x.p.id)}" role="button">${etoile(nouvVu(M, 'p:'+x.p.id))}${n} mouvement${n>1?'s':''} ${ENV_OUVERT===x.p.id?'▾':'▸'}</span><span class="enAct">${blocNote('p:'+x.p.id)}<span class="pgr" data-pgraph="${esc(x.p.id)}" role="button" title="Évolution mois par mois" aria-label="Évolution mois par mois">📈</span>${adm && CFG.poches.some(p=>p.id===x.p.id) ? `<span class="pgr" data-pedit="${esc(x.p.id)}" role="button" title="Modifier la provision" aria-label="Modifier la provision">✏️</span>` : ''}</span></div>
-        ${miniCourbe(serieCats(M, ep ? new Set(x.ep.map(c=>c.id)) : x.idsEnv, ep ? (o=>Math.abs(o.r[2])) : (o=>-o.r[2]), ym=>(ep ? x.ep : x.env).reduce((s,c)=>s+prevu(c.l, ym),0)), ep ? 'Versé' : 'Dépensé', OI.bleu)}</div>`; }).map((h,i)=>{ if(envs[i].p.id===idT){ KPI_TEND = h.replace('class="env card', 'class="env envIn'); return ''; } return h; }).join('') || vide('Aucune provision.'); })()}</div></div>
+        ${miniCourbe(serieCats(M, ep ? new Set(x.ep.map(c=>c.id)) : x.idsEnv, ep ? (o=>Math.abs(o.r[2])) : (o=>-o.r[2]), ym=>(ep ? x.ep : x.env).reduce((s,c)=>s+prevu(c.l, ym),0)), ep ? 'Versé' : 'Dépensé', OI.bleu, 165)}</div>`; }).map((h,i)=>{ if(envs[i].p.id===idT){ KPI_TEND = h.replace('class="env card', 'class="env envIn'); return ''; } return h; }).join('') || vide('Aucune provision.'); })()}</div></div>
     ${ouvert ? `<div class="envDet card"><h3>${esc(ouvert.p.emo+' '+ouvert.p.nom)} · flux du mois</h3>${ouvert.ops.map(o=>ligneOp(M,o,false)).join('') || vide('Aucun mouvement rattaché ce mois-ci.')}</div>` : ''}</section>`;
 }
 
@@ -3761,7 +3801,7 @@ function dessinerFeuille(){
     const k = FEUILLE.arg, sv = {...GH_EXTRA}, tv = typeof TEND_VUE!=='undefined' ? TEND_VUE : null, d = document.createElement('div');
     try{
       if(k==='tend'){ GH_EXTRA.tend = 170; if(tv!==null) TEND_VUE = 't'; d.innerHTML = carteTendance(M); d.querySelectorAll('h2, .envIn, .segR, .cmt').forEach(e=>e.remove());
-        $('sheetTitle').textContent = 'Suivi dépense alimentaire · tendance'; }
+        $('sheetTitle').textContent = 'Dépenses alimentaires · tendance'; }
       else if(k==='proj'){ GH_EXTRA.proj = 190; d.innerHTML = graphProjection(M); $('sheetTitle').textContent = 'Projection de la richesse totale'; }
       else { GH_EXTRA['rich-'+RICH_VUE] = 170; d.innerHTML = carteRichesse(M); const g = d.querySelector('.gemba'); d.innerHTML = ''; if(g){ d.appendChild(g); }
         $('sheetTitle').textContent = 'Richesse · ' + (({tot:'Richesse totale', cpt:'Comptes', liv:'Livrets', plac:'Placements', enf:'Enfants'})[RICH_VUE] || ''); }
