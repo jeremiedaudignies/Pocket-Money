@@ -1543,7 +1543,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '3.46';
+const VERSION = '3.47';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -3370,10 +3370,19 @@ const dateFr = d => d ? new Date(d.length===10 ? d+'T12:00:00' : d).toLocaleDate
 const dureeTxt = (a, b) => { const j = Math.max(0, Math.round((new Date(b) - new Date(a)) / 864e5));
   if(j < 45) return j + ' jour' + (j>1?'s':''); const m = Math.round(j / 30.44); return m < 24 ? m + ' mois' : (Math.round(m / 12 * 10) / 10).toLocaleString('fr-FR') + ' ans'; };
 
+// Un mouvement bancaire ne finance qu'un seul projet : le premier rattachement fait foi, les suivants sont des doublons (réservation maintenue)
+function txRattaches(){
+  const m = {};
+  projets().filter(p=>p.statut==='realise' && p.real && p.real.tx)
+    .sort((a,b)=>(Number(a.real.txAt)||0) - (Number(b.real.txAt)||0) || String(a.real.date||'').localeCompare(String(b.real.date||'')) || (Number(a.cree)||0) - (Number(b.cree)||0))
+    .forEach(p=>{ (m[p.real.tx] ||= []).push(p); });
+  return m;
+}
+const txProprio = (T, p) => p.real && p.real.tx && T[p.real.tx] ? T[p.real.tx][0] : null;
 // Calcul du financement : affectation successive du disponible de chaque provision aux projets actifs, par priorité
 function calculProjets(M){
-  const R = {}, initial = {}, pool = {}, reserv = {};
-  projets().filter(p=>p.statut==='realise' && p.real && !p.real.libere && !p.real.txPoche).forEach(p=>{ reserv[p.poche] = (reserv[p.poche]||0) + (Number(p.real.cout)||0); });
+  const R = {}, initial = {}, pool = {}, reserv = {}, T = txRattaches();
+  projets().filter(p=>p.statut==='realise' && p.real && !p.real.libere && !(p.real.txPoche && txProprio(T, p)===p)).forEach(p=>{ reserv[p.poche] = (reserv[p.poche]||0) + (Number(p.real.cout)||0); });
   if(M && M.poches) M.poches.forEach(x=>{ if(x.comptes && x.comptes.length && isFinite(x.soldeCompte)){ initial[x.p.id] = Math.max(0, x.soldeCompte - (reserv[x.p.id]||0)); pool[x.p.id] = initial[x.p.id]; } });
   const enCours = projets().filter(p=>p.statut!=='realise').sort(ordreProjet), rangs = {}, nbParPoche = {};
   enCours.forEach(p=>{ nbParPoche[p.poche] = (nbParPoche[p.poche]||0) + 1; });
@@ -3454,7 +3463,9 @@ function carteProjet(M, p, r, adm){
 function carteHistorique(p, adm){
   const x = p.real || {}, ps = PALIERS.filter(v=>p.paliers && p.paliers[v] && p.paliers[v].s), tx = x.tx && CACHE && CACHE.records ? CACHE.records[x.tx] : null, ti = x.txInfo || (tx ? {date:tx[1], lib:tx[6], m:tx[2]} : null);
   const depense = x.libere ? 'Réservation libérée' : ti ? `Dépense rattachée : ${esc(ti.lib || 'opération')} du ${dateFr(ti.date)} (${eur2(ti.m)})${x.txPoche ? '' : ' — payée hors provision'}` : 'Dépense non rattachée';
-  const reserve = !x.libere && !x.txPoche;
+  const T = txRattaches(), autres = x.tx && T[x.tx] ? T[x.tx].filter(z=>z!==p) : [], doublon = autres.length && T[x.tx][0]!==p;
+  const reserve = !x.libere && (!x.txPoche || doublon);
+  const alerteTx = autres.length ? `<p class="pjNote warn">⚠️ Ce mouvement est aussi rattaché à ${autres.map(z=>'« '+esc(z.nom)+' »').join(', ')}. ${doublon ? `Il finance déjà « ${esc(T[x.tx][0].nom)} » : la réservation de ce projet est maintenue tant que la bonne dépense n’est pas rattachée.` : 'Il reste compté pour ce projet-ci.'}</p>` : '';
   return `<article class="pjc pjH" aria-labelledby="pjh-${esc(p.id)}">
     <div class="pjHead">${iconeProjet(p.icone, 44)}<div class="pjTit"><h3 id="pjh-${esc(p.id)}">${esc(p.nom)}</h3><span class="pjPo">${esc(x.pocheNom || '—')}</span></div><span class="pjSt">✓ Réalisé</span></div>
     <dl class="pjDl num">
@@ -3465,7 +3476,7 @@ function carteHistorique(p, adm){
       <div><dt>Durée</dt><dd>${dureeTxt(p.cree, x.date)}</dd></div>
       <div><dt>Distinctions</dt><dd>${ps.length ? ps.map(v=>`<span class="pjBadgeMini" title="${esc(MSG_PALIER[v])}">★ ${v} %</span>`).join(' ') : '—'}</dd></div>
     </dl>
-    <p class="pjNote ${reserve?'warn':''}">${depense}${reserve ? ` — ${eur2(x.cout)} restent réservés sur la provision tant que la dépense n’est pas rattachée.` : ''}</p>
+    <p class="pjNote ${reserve?'warn':''}">${depense}${reserve && !doublon ? ` — ${eur2(x.cout)} restent réservés sur la provision tant que la dépense n’est pas rattachée.` : ''}</p>${alerteTx}
     ${adm ? `<div class="pjAct">${reserve || !ti ? `<button type="button" data-pj="rattacher" data-id="${esc(p.id)}">Rattacher la dépense</button>` : ''}${reserve ? `<button type="button" data-pj="liberer" data-id="${esc(p.id)}">Libérer la réservation</button>` : ''}<button type="button" data-pj="supprHist" data-id="${esc(p.id)}">Retirer de l’historique</button></div>` : ''}
   </article>`;
 }
@@ -3524,7 +3535,8 @@ function feuilleProjet(M){
   const rat = FEUILLE.type==='projtx', po = CFG.poches.find(z=>z.id===p?.poche), x = M.poches.find(y=>y.p.id===p?.poche);
   if(!p){ fermerFeuille(); return; }
   const cptPo = new Set((x?.comptes||[]).map(a=>a.id)), lim = new Date(Date.now() - 180*864e5).toISOString().slice(0,10);
-  const recs = Object.entries(CACHE?.records||{}).filter(([,r])=>r[2] < 0 && r[1] >= lim).sort((a,b)=>b[1][1].localeCompare(a[1][1]));
+  const prisAilleurs = new Set(projets().filter(z=>z.id!==p.id && z.statut==='realise' && z.real && z.real.tx).map(z=>z.real.tx));
+  const recs = Object.entries(CACHE?.records||{}).filter(([rid,r])=>r[2] < 0 && r[1] >= lim && (!prisAilleurs.has(rid) || p.real?.tx===rid)).sort((a,b)=>b[1][1].localeCompare(a[1][1]));
   const opt = ([rid, r]) => `<option value="${esc(rid)}" ${p.real?.tx===rid?'selected':''}>${r[1].split('-').reverse().join('/')} — ${esc((r[6]||'opération').slice(0,60))} — ${eur2(r[2])}${cptPo.has(r[0]) ? '' : ' · '+esc((DERNIER_M?.nomCompte||{})[r[0]]||'')}</option>`;
   $('sheetTitle').textContent = rat ? 'Rattacher la dépense' : 'Marquer comme réalisé';
   $('sheetBody').innerHTML = `<form class="card pjForm" id="pjReal" data-id="${esc(p.id)}" data-mode="${rat?'tx':'real'}" novalidate>
@@ -3561,6 +3573,8 @@ function realiserProjetForm(f){
   if(!p) return fermerFeuille();
   const tx = String(d.get('tx')||''), r = tx && CACHE?.records ? CACHE.records[tx] : null, x = DERNIER_M?.poches.find(y=>y.p.id===p.poche);
   const txPoche = !!(r && (x?.comptes||[]).some(a=>a.id===r[0]));
+  const autre = tx && tx!==p.real?.tx ? projets().find(z=>z.id!==p.id && z.statut==='realise' && z.real && z.real.tx===tx) : null;
+  if(autre) return err(`Cette dépense est déjà rattachée au projet « ${autre.nom} ». Choisis une autre dépense : la réservation de ce projet est maintenue.`);
   const q = {...p, maj: Date.now()};
   if(f.dataset.mode==='real'){
     const date = String(d.get('date')||''), cout = montantSaisi(d.get('cout'));
@@ -3570,7 +3584,7 @@ function realiserProjetForm(f){
     q.statut = 'realise'; q.real = {date, cout, prevu: Number(p.cout)||0, pocheNom: po ? po.emo+' '+po.nom : '—'};
   }
   q.real = {...q.real}; delete q.real.libere;
-  if(r){ q.real.tx = tx; q.real.txPoche = txPoche; q.real.txInfo = {date: r[1], lib: r[6] || '', m: r[2]}; } else { delete q.real.tx; delete q.real.txPoche; delete q.real.txInfo; }
+  if(r){ if(q.real.tx!==tx) q.real.txAt = Date.now(); q.real.tx = tx; q.real.txPoche = txPoche; q.real.txInfo = {date: r[1], lib: r[6] || '', m: r[2]}; } else { delete q.real.tx; delete q.real.txPoche; delete q.real.txInfo; delete q.real.txAt; }
   CFG.projets[p.id] = q; enregistrer(); fermerFeuille(); PROJ_VUE = 'real'; render();
 }
 document.addEventListener('submit', e=>{
