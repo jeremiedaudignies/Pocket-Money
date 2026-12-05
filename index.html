@@ -1457,6 +1457,15 @@ html body .provs .env.envN svg.miniC,html body .provs .env.envN svg.miniC.miniG{
 html body .tendN .tnH{margin-bottom:2px !important;padding-bottom:4px !important}html body .tendN .tendStats{margin-top:2px !important}
 html body .richN .rnLigne{margin:2px 0 0 !important}html body .richN .rnLigne+.gemba{margin-top:0 !important}
 html body .richN .projR{margin-top:2px !important;padding-top:4px !important}html body .richN .soldesD{margin-top:0 !important}
+
+/* Comptes synchronisés : repliés, groupés par type (courants | livrets | assurances vie | enfants) */
+html body .cptsD>summary{cursor:pointer;color:var(--pri);font-size:13px;padding:2px 0;list-style:none}html body .cptsD>summary::-webkit-details-marker{display:none}
+html body .cptsD>summary::before{content:'▸ ';}html body .cptsD[open]>summary::before{content:'▾ '}
+html body .cptsW{display:flex;flex-wrap:wrap;gap:10px 0;margin-top:8px}
+html body .cptsW>.cptsG{display:grid !important;grid-template-columns:repeat(auto-fill,190px) !important;grid-auto-flow:row;gap:8px !important;padding:0 12px;border-left:2px solid var(--line);flex:0 1 auto;max-width:100%}
+html body .cptsW>.cptsG:first-child{border-left:0;padding-left:0}
+html body .cptsW>.cptsG{grid-template-columns:repeat(var(--nc,1),190px) !important}
+@media (max-width:699px){html body .cptsW{display:block}html body .cptsW>.cptsG{grid-template-columns:repeat(2,minmax(0,1fr)) !important;border-left:0;padding:0;border-top:2px solid var(--line);padding-top:8px;margin-top:8px}html body .cptsW>.cptsG:first-child{border-top:0;margin-top:0;padding-top:0}}
 </style>
 </head>
 <body>
@@ -1534,7 +1543,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '3.45';
+const VERSION = '3.46';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -2899,6 +2908,8 @@ function cartesProvisions(M){
     ${ouvert ? `<div class="envDet card"><h3>${esc(ouvert.p.emo+' '+ouvert.p.nom)} · flux du mois</h3>${ouvert.ops.map(o=>ligneOp(M,o,false)).join('') || vide('Aucun mouvement rattaché ce mois-ci.')}</div>` : ''}</section>`;
 }
 
+let CPTS_OUVERT = false;
+document.addEventListener('toggle', e=>{ if(e.target.classList && e.target.classList.contains('cptsD')) CPTS_OUVERT = e.target.open; }, true);
 function carteComptes(M){
   const adm = estAdmin(), accs = (CACHE?.accounts||[]).filter(a=>!a.archived), ordre = Object.keys(ROLES);
   const L = accs.map(a=>({a, role:roleDe(a), solde:soldeActuel(a)})).sort((x,y)=>ordre.indexOf(x.role)-ordre.indexOf(y.role) || x.a.name.localeCompare(y.a.name,'fr'));
@@ -2906,12 +2917,14 @@ function carteComptes(M){
   const optP = sel => `<option value="">— aucune provision</option>` + CFG.poches.map(p=>`<option value="${esc(p.id)}" ${p.id===sel?'selected':''}>${esc(p.emo+' '+p.nom)}</option>`).join('');
   const choisi = FLUX_CPT && accs.some(a=>a.id===FLUX_CPT) ? FLUX_CPT : '', a = accs.find(x=>x.id===choisi); CPT_ACTIF = choisi;
   COUL_CPT = Object.fromEntries(L.map((x,i)=>[x.a.id, PAL_CPT[i % PAL_CPT.length]]));
-  return `<section class="card full"><h2>Comptes synchronisés <span class="sub num" style="margin-left:auto">Total ${eur(tot)}</span></h2>
-    <div class="cpts">${L.map(x=>{ const pk = (CFG.accounts[x.a.id]||{}).poche || '', po = CFG.poches.find(p=>p.id===pk);
+  const carteCpt = x=>{ const pk = (CFG.accounts[x.a.id]||{}).poche || '', po = CFG.poches.find(p=>p.id===pk);
       return `<div class="cptc ${x.a.id===choisi?'sel':''} ${x.role==='ignore'?'ign':''}" data-cptsel="${esc(x.a.id)}" role="button" tabindex="0" style="border-left:5px solid ${COUL_CPT[x.a.id]}">
         <div class="cn">${esc(x.a.name)}${soldeManuel(x.a)?' <small title="solde réel saisi">✎</small>':''}</div><small class="cr">${esc(ROLES[x.role]||x.role)}</small>
         <div class="cs num ${x.solde<0?'neg':''}">${eur2(x.solde)}</div>
-        ${adm ? `<select data-cptpoche="${esc(x.a.id)}" aria-label="Provision associée">${optP(pk)}</select>` : `<small>${po ? esc(po.emo+' '+po.nom) : 'Aucune provision'}</small>`}</div>`; }).join('') || vide('Aucun compte : connecte Wallet dans les réglages.')}</div>
+        ${adm ? `<select data-cptpoche="${esc(x.a.id)}" aria-label="Provision associée">${optP(pk)}</select>` : `<small>${po ? esc(po.emo+' '+po.nom) : 'Aucune provision'}</small>`}</div>`; };
+  return `<section class="card full"><h2>Comptes synchronisés <span class="sub num" style="margin-left:auto">Total ${eur(tot)}</span></h2>
+    <details class="cptsD" ${CPTS_OUVERT ? 'open' : ''}><summary>Afficher les comptes (${L.length})</summary>
+    ${L.length ? `<div class="cptsW">${[['courant','carte'],['securite','ldd'],['nonmob'],['enfants'],['ignore']].map(rs=>L.filter(x=>rs.includes(x.role))).filter(g=>g.length).map(g=>`<div class="cpts cptsG" style="--nc:${g.length}">${g.map(carteCpt).join('')}</div>`).join('')}</div>` : vide('Aucun compte : connecte Wallet dans les réglages.')}</details>
     <p class="hint">Soldes à jour de la dernière synchronisation (✎ : solde réel saisi dans les réglages). Clique sur un compte pour n'afficher que ses mouvements (re-clic : tous les comptes).</p></section>
   ${L.length ? `<section class="card full"><h2>Dernières transactions - ${a ? esc(a.name)+' <button class="more" data-cptsel="">Tous les comptes</button>' : 'tous comptes confondus'}</h2>
     ${(()=>{ const nb = M.aClasser.length, lim = new Date(Date.now()-7*864e5).toISOString().slice(0,10), nonVal = M.mvts.filter(o=>o.r[1]>=lim && o.cat && o.cat!==DOUBLON && !(CFG.valide||{})[o.id]).length;
