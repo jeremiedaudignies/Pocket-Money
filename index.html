@@ -1474,6 +1474,7 @@ html body .pjPoches{width:100%;border-collapse:collapse;font-size:12.5px;margin:
 html body .pjPoches th{font-weight:600;color:var(--ink2);text-align:right;padding:2px 6px;font-size:11.5px}html body .pjPoches th:first-child{text-align:left;padding-left:0}
 html body .pjPoches td{text-align:right;padding:2px 6px;border-top:1px solid var(--line)}html body .pjPoches td:first-child{text-align:left;padding-left:0}
 html body .pjPoches td small{color:var(--ink2);margin-left:4px}html body .pjPoches td:nth-child(2),html body .pjPoches td:nth-child(3){font-weight:700;color:var(--ink);width:90px}
+html body .pjPt{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:.05em}html body .pjEsc{margin:0 0 8px}
 </style>
 </head>
 <body>
@@ -1551,7 +1552,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '3.48';
+const VERSION = '3.49';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -2661,16 +2662,34 @@ function graphProjection(M){
   P.forEach((p,i)=>{ if(i<=ir) g += `<circle cx="${X(i)}" cy="${Y(p.v)}" r="${5*f}" fill="${OI.bleu}" stroke="#1c1c1e" stroke-width="2"/>`; });
   [ir, n-1].forEach(i=>{ g += `<text x="${Math.min(W-gr-4, Math.max(gl+30, X(i)))}" y="${Y(P[i].v)-10*f}" font-size="${fs}" font-weight="700" fill="#f5f5f7" text-anchor="${i===n-1?'end':'middle'}">${court(P[i].v)}</text>`; });
   P.forEach((p,i)=>{ g += `<circle class="hit" cx="${X(i)}" cy="${Y(p.v)}" r="${Math.max(6, Math.min(16, (W-gl-gr)/n/1.2))*f}" fill="transparent" data-c="${OI.bleu}" data-tip="${esc(nomMoisLong(p.ym)+' : '+eur(p.v)+(p.reel ? ' (solde réel)' : ' (projection'+(p.g!=null ? ', '+(p.g>=0?'+':'')+eur(p.g)+' sur le mois' : '')+')') + (R && R[i]!=null && !p.reel ? ' · tendance réelle : '+eur(R[i]) : ''))}"/>`; });
-  const fin = P[n-1].v, moy = (fin - depart.v)/PROJ_H, pctE = projPct(), ymF = P[n-1].ym, excF = Math.max(0, excedentMois(ymF).exc), horsEp = excF * (100 - pctE) / 100;
+  const fin = P[n-1].v, moy = (fin - depart.v)/PROJ_H, pctE = projPct(), ymF = P[n-1].ym;
+  // Part de l'excédent non épargnée, mois par mois sur l'horizon : le tableau retient le minimum (montant garanti chaque mois)
+  // Moyenne par périodes de 12 mois (les dépenses et revenus annuels, impôts ou primes, sont ainsi lissés)
+  const brut = proj.slice(1).map(p=>excedentMois(p.ym).exc), horsM = proj.slice(1).map((p,i)=>{ const a = Math.floor(i/12)*12, bloc = brut.slice(a, a+12);
+    return {ym:p.ym, h: Math.max(0, bloc.reduce((s,v)=>s+v,0) / bloc.length) * (100 - pctE) / 100}; });
+  const horsEp = horsM.length ? Math.min(...horsM.map(x=>x.h)) : 0, excF = horsEp * 100 / Math.max(1, 100 - pctE);
   const cle = CFG.cleRepart || {}, LC = clesRepart().filter(k=>Number(cle[k])>0 && libCle(k)).map(k=>({...libCle(k), pct:Number(cle[k])})), totC = LC.reduce((s,x)=>s+x.pct,0);
+  const COULP = [OI.bleu, OI.orange, OI.vert, OI.rose, OI.jaune, OI.vermillon];
+  const escalier = (()=>{ if(!LC.length || !totC || pctE>=100 || !horsM.length) return '';
+    const W2 = 660, H2 = 150, l2 = 62, r2 = 24, t2 = 12, b2 = 24, nn = horsM.length, mx2 = Math.max(1, ...horsM.map(x=>x.h)) * Math.max(...LC.map(x=>x.pct)) / totC * 1.12;
+    const X2 = i => l2 + (W2-l2-r2) * i / Math.max(1, nn), Y2 = v => t2 + (H2-t2-b2) * (1 - v/mx2);
+    const pas2 = (()=>{ const b = mx2/1.12/3 || 1, e = Math.pow(10, Math.floor(Math.log10(b))), r = b/e; return (r<=1?1:r<=2?2:r<=5?5:10)*e; })();
+    let g2 = `<rect x="${l2}" y="${t2}" width="${W2-l2-r2}" height="${H2-t2-b2}" fill="#141416"/>`;
+    for(let t = 0; t <= mx2; t += pas2) g2 += `<line x1="${l2}" x2="${W2-r2}" y1="${Y2(t)}" y2="${Y2(t)}" stroke="#3a3a3c" stroke-dasharray="4 6"/><text x="${l2-8}" y="${Y2(t)+4}" font-size="12" fill="#aeaeb2" text-anchor="end">${eur(t)}</text>`;
+    const pasX = Math.max(1, Math.ceil(nn/8));
+    horsM.forEach((x,i)=>{ if(i % pasX===0) g2 += `<text x="${X2(i)}" y="${H2-6}" font-size="12" fill="#aeaeb2" text-anchor="middle">${MOIS[Number(x.ym.slice(5,7))-1].replace('.','')} ${x.ym.slice(2,4)}</text>`; });
+    LC.forEach((p,k)=>{ const v = i => horsM[i].h * p.pct / totC;
+      let d = `M${X2(0).toFixed(1)} ${Y2(v(0)).toFixed(1)}`; for(let i=0; i<nn; i++){ d += ` H${X2(i+1).toFixed(1)}`; if(i+1<nn) d += ` V${Y2(v(i+1)).toFixed(1)}`; }
+      g2 += `<path d="${d}" fill="none" stroke="${COULP[k % COULP.length]}" stroke-width="2.5"><title>${esc(p.nom)} : de ${eur(Math.min(...horsM.map((x,i)=>v(i))))} à ${eur(Math.max(...horsM.map((x,i)=>v(i))))} par mois</title></path>`; });
+    return `<svg class="gsvg pjEsc" viewBox="0 0 ${W2} ${H2}" role="img" aria-label="Budget mensuel des poches sur l'horizon">${g2}</svg>`; })();
   const poches = `<div class="pjCurs"><label>Part de l'excédent épargnée <input type="range" min="0" max="100" step="5" value="${pctE}" data-projpct aria-label="Part de l'excédent réinjectée en épargne"><b class="num" data-projpctv>${pctE} %</b></label></div>
-    ${LC.length ? `<table class="pjPoches num"><thead><tr><th>Poches · ${esc(nomMoisLong(ymF))}</th><th>par mois</th><th>par an</th></tr></thead><tbody>${LC.map(x=>{ const m = totC ? horsEp * x.pct / totC : 0;
-      return `<tr><td>${esc(x.emo)} ${esc(x.nom)} <small>${x.pct} %</small></td><td>${eur(m)}</td><td>${eur(m*12)}</td></tr>`; }).join('')}</tbody></table>` : ''}`;
+    ${LC.length ? `<table class="pjPoches num"><thead><tr><th>Poches · minimum sur ${esc(HORIZONS.find(h=>h[0]===PROJ_H)[1])}</th><th>par mois</th><th>par an</th></tr></thead><tbody>${LC.map(x=>{ const m = totC ? horsEp * x.pct / totC : 0;
+      return `<tr><td><i class="pjPt" style="background:${COULP[LC.indexOf(x) % COULP.length]}"></i>${esc(x.emo)} ${esc(x.nom)} <small>${x.pct} %</small></td><td>${eur(m)}</td><td>${eur(m*12)}</td></tr>`; }).join('')}</tbody></table>${escalier}` : ''}`;
   return `<div class="gemba"><div class="gh ghP"><h3>Projection</h3><span class="gseg" role="group" aria-label="Horizon">${HORIZONS.map(([m,t])=>`<button type="button" data-projh="${m}" aria-pressed="${m===PROJ_H}">${t}</button>`).join('')}</span></div>
     <p class="gq">Combien posséderons-nous si le prévisionnel est tenu ?</p>${poches}
     <svg data-zoom="proj" class="gsvg" viewBox="0 0 ${W} ${H}" data-y0="${gt}" data-y1="${H-gb}" role="img" aria-label="Projection de la richesse totale sur ${HORIZONS.find(h=>h[0]===PROJ_H)[1]}">${g}</svg>
     <div class="legI"><div class="leg"><span><i class="tiret bleu"></i>Projection</span>${R ? `<span><i class="tiret" style="border-top-color:${OI.orange};border-top-style:dotted"></i>Tendance réelle</span>` : ''}</div>
-    <details class="ginfo"><summary title="Informations sur ce graphique" aria-label="Informations sur ce graphique">i</summary><p class="gnote">Chaque mois ajoute l'épargne prévue et la part de l'excédent prévu choisie avec le curseur (${pctE} %), selon le prévisionnel de base : la fin des crédits et des lignes datées est prise en compte, le montant libéré augmentant l'excédent. Le reste de l'excédent alimente les poches selon la clé de répartition de la Cagnotte (montants du dernier mois de l'horizon : excédent prévu ${eur(excF)} par mois) et est compté comme dépensé, comme les provisions et les imprévus. Hors intérêts, inflation et évolution des revenus. Moyenne : ${moy>=0?'+':''}${eur(moy)} par mois. Tendance réelle (pointillés orange) : variation médiane de la richesse d'un mois complet à l'autre${medR!=null ? ` (${medR>=0?'+':''}${eur(medR)} par mois, sur ${vars.length} mois)` : ` — affichée à partir de 3 variations mensuelles (${vars.length} pour l'instant)`}.</p></details></div></div>`;
+    <details class="ginfo"><summary title="Informations sur ce graphique" aria-label="Informations sur ce graphique">i</summary><p class="gnote">Chaque mois ajoute l'épargne prévue et la part de l'excédent prévu choisie avec le curseur (${pctE} %), selon le prévisionnel de base : la fin des crédits et des lignes datées est prise en compte, le montant libéré augmentant l'excédent. Le reste de l'excédent alimente les poches selon la clé de répartition de la Cagnotte (moyennes par périodes de 12 mois pour lisser les dépenses et revenus annuels ; tableau : période la plus basse de l'horizon, excédent prévu de ${eur(excF)} par mois ; graphique : budget mensuel de chaque poche mois par mois, chaque marche correspondant à une fin de crédit ou de ligne datée) et est compté comme dépensé, comme les provisions et les imprévus. Hors intérêts, inflation et évolution des revenus. Moyenne : ${moy>=0?'+':''}${eur(moy)} par mois. Tendance réelle (pointillés orange) : variation médiane de la richesse d'un mois complet à l'autre${medR!=null ? ` (${medR>=0?'+':''}${eur(medR)} par mois, sur ${vars.length} mois)` : ` — affichée à partir de 3 variations mensuelles (${vars.length} pour l'instant)`}.</p></details></div></div>`;
 }
 document.addEventListener('input', e=>{ const t = e.target; if(!t.dataset || t.dataset.projpct===undefined) return; const v = t.closest('label').querySelector('[data-projpctv]'); if(v) v.textContent = t.value + ' %'; });
 document.addEventListener('change', e=>{ const t = e.target; if(!t.dataset || t.dataset.projpct===undefined) return;
