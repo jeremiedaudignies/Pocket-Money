@@ -1466,6 +1466,14 @@ html body .cptsW>.cptsG{display:grid !important;grid-template-columns:repeat(aut
 html body .cptsW>.cptsG:first-child{border-left:0;padding-left:0}
 html body .cptsW>.cptsG{grid-template-columns:repeat(var(--nc,1),190px) !important}
 @media (max-width:699px){html body .cptsW{display:block}html body .cptsW>.cptsG{grid-template-columns:repeat(2,minmax(0,1fr)) !important;border-left:0;padding:0;border-top:2px solid var(--line);padding-top:8px;margin-top:8px}html body .cptsW>.cptsG:first-child{border-top:0;margin-top:0;padding-top:0}}
+
+/* Projection : curseur d'épargne et poches */
+html body .pjCurs label{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--ink2);margin:4px 0}
+html body .pjCurs input[type=range]{flex:1;max-width:260px;accent-color:var(--pri)}html body .pjCurs b{color:var(--ink);min-width:3em}
+html body .pjPoches{width:100%;border-collapse:collapse;font-size:12.5px;margin:2px 0 6px}
+html body .pjPoches th{font-weight:600;color:var(--ink2);text-align:right;padding:2px 6px;font-size:11.5px}html body .pjPoches th:first-child{text-align:left;padding-left:0}
+html body .pjPoches td{text-align:right;padding:2px 6px;border-top:1px solid var(--line)}html body .pjPoches td:first-child{text-align:left;padding-left:0}
+html body .pjPoches td small{color:var(--ink2);margin-left:4px}html body .pjPoches td:nth-child(2),html body .pjPoches td:nth-child(3){font-weight:700;color:var(--ink);width:90px}
 </style>
 </head>
 <body>
@@ -1543,7 +1551,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '3.47';
+const VERSION = '3.48';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -1564,7 +1572,7 @@ const save=(k,v)=>{ try{ localStorage.setItem(k, JSON.stringify(v)); return true
 let CFG = load(K_CFG, {token:'', accounts:{}});
 let CACHE = load(K_CACHE, null);
 // Toute modification des réglages partagés est datée puis envoyée au foyer (si activé)
-const PARTAGE = ['accounts','budget','poches','pochesSuppr','affect','codesInternes','groupes','notes','pq','valide','adminHash','budgetMois','prevFige','transferts','cleRepart','cleCompte','cleComptes','notesPerm','projets','projetsSuppr','badges'];
+const PARTAGE = ['accounts','budget','poches','pochesSuppr','affect','codesInternes','groupes','notes','pq','valide','adminHash','budgetMois','prevFige','transferts','cleRepart','cleCompte','cleComptes','notesPerm','projPct','projets','projetsSuppr','badges'];
 const partage = () => JSON.stringify(PARTAGE.map(k=>CFG[k] ?? null));
 let signature = '';
 // Suivi des modifications faites SUR CET APPAREIL depuis la dernière synchronisation (clé entière, ou entrées des tables)
@@ -2618,12 +2626,18 @@ const HORIZONS = [[3,'3 mois'],[6,'6 mois'],[12,'1 an'],[36,'3 ans'],[60,'5 ans'
 let PROJ_H = (()=>{ try{ return Number(localStorage.getItem('budget.projh')) || 12; }catch(e){ return 12; } })();
 const gainMois = ym => { const B = budget();
   return B.revenus.reduce((s,l)=>s+prevu(l, ym),0) - B.depenses.filter(l=>l.t!=='epargne').reduce((s,l)=>s+prevu(l, ym),0); };
+// Excédent prévu du mois (revenus − toutes les dépenses, épargne comprise) et épargne prévue
+const excedentMois = ym => { const B = budget(), ep = B.depenses.filter(l=>l.t==='epargne').reduce((s,l)=>s+prevu(l, ym),0);
+  return {ep, exc: B.revenus.reduce((s,l)=>s+prevu(l, ym),0) - B.depenses.reduce((s,l)=>s+prevu(l, ym),0)}; };
+// Part de l'excédent réinjectée en épargne (curseur) ; le reste alimente les poches selon la clé de répartition
+const projPct = () => { const v = Number(CFG.projPct); return isFinite(v) && CFG.projPct!=null ? Math.max(0, Math.min(100, v)) : 100; };
+const gainProj = ym => { const {ep, exc} = excedentMois(ym); return ep + (exc > 0 ? exc * projPct() / 100 : exc); };
 function graphProjection(M){
   const cpts = M.accsTous.filter(a=>[...MOBILISABLE,'nonmob','enfants'].includes(roleDe(a)));
   const hist = soldeHisto(M, cpts).filter(p=>!p.courant), cur = ymCourant();
   const depart = hist.length ? hist[hist.length-1] : {ym: ymDecale(cur,-1), v: Math.round(cpts.reduce((s,a)=>s+M.balAt(a, finMoisYm(ymDecale(cur,-1))),0))};
   const proj = [{ym: depart.ym, v: depart.v}]; let v = depart.v;
-  for(let k = 0; k < PROJ_H; k++){ const ym = ymDecale(cur, k); const g = gainMois(ym); v += g; proj.push({ym, v: Math.round(v), g: Math.round(g)}); }
+  for(let k = 0; k < PROJ_H; k++){ const ym = ymDecale(cur, k); const g = gainProj(ym); v += g; proj.push({ym, v: Math.round(v), g: Math.round(g)}); }
   const P = [...hist.slice(0,-1).map(p=>({...p, reel:1})), {...depart, reel:1}, ...proj.slice(1)], n = P.length, ir = hist.length ? hist.length-1 : 0;
   // Tendance réelle : variation médiane de la richesse d'un mois complet à l'autre (à partir de 3 variations)
   const vars = hist.slice(1).map((p,i)=>p.v - hist[i].v), medR = vars.length >= 3 ? mediane(vars) : null;
@@ -2647,13 +2661,20 @@ function graphProjection(M){
   P.forEach((p,i)=>{ if(i<=ir) g += `<circle cx="${X(i)}" cy="${Y(p.v)}" r="${5*f}" fill="${OI.bleu}" stroke="#1c1c1e" stroke-width="2"/>`; });
   [ir, n-1].forEach(i=>{ g += `<text x="${Math.min(W-gr-4, Math.max(gl+30, X(i)))}" y="${Y(P[i].v)-10*f}" font-size="${fs}" font-weight="700" fill="#f5f5f7" text-anchor="${i===n-1?'end':'middle'}">${court(P[i].v)}</text>`; });
   P.forEach((p,i)=>{ g += `<circle class="hit" cx="${X(i)}" cy="${Y(p.v)}" r="${Math.max(6, Math.min(16, (W-gl-gr)/n/1.2))*f}" fill="transparent" data-c="${OI.bleu}" data-tip="${esc(nomMoisLong(p.ym)+' : '+eur(p.v)+(p.reel ? ' (solde réel)' : ' (projection'+(p.g!=null ? ', '+(p.g>=0?'+':'')+eur(p.g)+' sur le mois' : '')+')') + (R && R[i]!=null && !p.reel ? ' · tendance réelle : '+eur(R[i]) : ''))}"/>`; });
-  const fin = P[n-1].v, moy = (fin - depart.v)/PROJ_H;
+  const fin = P[n-1].v, moy = (fin - depart.v)/PROJ_H, pctE = projPct(), ymF = P[n-1].ym, excF = Math.max(0, excedentMois(ymF).exc), horsEp = excF * (100 - pctE) / 100;
+  const cle = CFG.cleRepart || {}, LC = clesRepart().filter(k=>Number(cle[k])>0 && libCle(k)).map(k=>({...libCle(k), pct:Number(cle[k])})), totC = LC.reduce((s,x)=>s+x.pct,0);
+  const poches = `<div class="pjCurs"><label>Part de l'excédent épargnée <input type="range" min="0" max="100" step="5" value="${pctE}" data-projpct aria-label="Part de l'excédent réinjectée en épargne"><b class="num" data-projpctv>${pctE} %</b></label></div>
+    ${LC.length ? `<table class="pjPoches num"><thead><tr><th>Poches · ${esc(nomMoisLong(ymF))}</th><th>par mois</th><th>par an</th></tr></thead><tbody>${LC.map(x=>{ const m = totC ? horsEp * x.pct / totC : 0;
+      return `<tr><td>${esc(x.emo)} ${esc(x.nom)} <small>${x.pct} %</small></td><td>${eur(m)}</td><td>${eur(m*12)}</td></tr>`; }).join('')}</tbody></table>` : ''}`;
   return `<div class="gemba"><div class="gh ghP"><h3>Projection</h3><span class="gseg" role="group" aria-label="Horizon">${HORIZONS.map(([m,t])=>`<button type="button" data-projh="${m}" aria-pressed="${m===PROJ_H}">${t}</button>`).join('')}</span></div>
-    <p class="gq">Combien posséderons-nous si le prévisionnel est tenu ?</p>
+    <p class="gq">Combien posséderons-nous si le prévisionnel est tenu ?</p>${poches}
     <svg data-zoom="proj" class="gsvg" viewBox="0 0 ${W} ${H}" data-y0="${gt}" data-y1="${H-gb}" role="img" aria-label="Projection de la richesse totale sur ${HORIZONS.find(h=>h[0]===PROJ_H)[1]}">${g}</svg>
     <div class="legI"><div class="leg"><span><i class="tiret bleu"></i>Projection</span>${R ? `<span><i class="tiret" style="border-top-color:${OI.orange};border-top-style:dotted"></i>Tendance réelle</span>` : ''}</div>
-    <details class="ginfo"><summary title="Informations sur ce graphique" aria-label="Informations sur ce graphique">i</summary><p class="gnote">Chaque mois ajoute les revenus prévus moins les dépenses prévues hors épargne (épargne + excédent), selon le prévisionnel de base : la fin des crédits et des lignes datées est prise en compte, le montant libéré devenant de l'excédent ; provisions et imprévus sont comptés comme entièrement dépensés. Hors intérêts, inflation et évolution des revenus. Moyenne : ${moy>=0?'+':''}${eur(moy)} par mois. Tendance réelle (pointillés orange) : variation médiane de la richesse d'un mois complet à l'autre${medR!=null ? ` (${medR>=0?'+':''}${eur(medR)} par mois, sur ${vars.length} mois)` : ` — affichée à partir de 3 variations mensuelles (${vars.length} pour l'instant)`}.</p></details></div></div>`;
+    <details class="ginfo"><summary title="Informations sur ce graphique" aria-label="Informations sur ce graphique">i</summary><p class="gnote">Chaque mois ajoute l'épargne prévue et la part de l'excédent prévu choisie avec le curseur (${pctE} %), selon le prévisionnel de base : la fin des crédits et des lignes datées est prise en compte, le montant libéré augmentant l'excédent. Le reste de l'excédent alimente les poches selon la clé de répartition de la Cagnotte (montants du dernier mois de l'horizon : excédent prévu ${eur(excF)} par mois) et est compté comme dépensé, comme les provisions et les imprévus. Hors intérêts, inflation et évolution des revenus. Moyenne : ${moy>=0?'+':''}${eur(moy)} par mois. Tendance réelle (pointillés orange) : variation médiane de la richesse d'un mois complet à l'autre${medR!=null ? ` (${medR>=0?'+':''}${eur(medR)} par mois, sur ${vars.length} mois)` : ` — affichée à partir de 3 variations mensuelles (${vars.length} pour l'instant)`}.</p></details></div></div>`;
 }
+document.addEventListener('input', e=>{ const t = e.target; if(!t.dataset || t.dataset.projpct===undefined) return; const v = t.closest('label').querySelector('[data-projpctv]'); if(v) v.textContent = t.value + ' %'; });
+document.addEventListener('change', e=>{ const t = e.target; if(!t.dataset || t.dataset.projpct===undefined) return;
+  CFG.projPct = Number(t.value); enregistrer(); render(); if(FEUILLE && FEUILLE.type==='gzoom' && !$('sheetBg').hidden) dessinerFeuille(); });
 document.addEventListener('click', e=>{ const b = e.target.closest && e.target.closest('[data-projh]'); if(!b) return;
   e.stopPropagation(); PROJ_H = Number(b.dataset.projh); try{ localStorage.setItem('budget.projh', PROJ_H); }catch(err){} render(); if(FEUILLE && FEUILLE.type==='gzoom' && !$('sheetBg').hidden) dessinerFeuille(); }, true);
 function carteRichesse(M){
