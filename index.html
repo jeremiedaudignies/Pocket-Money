@@ -1557,7 +1557,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '3.50';
+const VERSION = '3.51';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -2757,7 +2757,6 @@ function tresorerieCagnotte(M){
   return {soldes, encours, reste, total: soldes.reduce((s,x)=>s+x.v,0) + encours - reste};
 }
 function carteEconomie(M, reste, restePrevu){
-  if(MOIS_SEL<0) return '';
   const cle = CFG.cleRepart || {}, L = clesRepart().filter(k=>Number(cle[k])>0 && libCle(k)).map(k=>({...libCle(k), pct:Number(cle[k])})), tot = L.reduce((s,x)=>s+x.pct,0);
   const T = MOIS_SEL===0 ? tresorerieCagnotte(M) : null;
   const piedI = T ? `Soldes (${T.soldes.map(x=>`${esc(x.nom)} <b>${eur(x.v)}</b>`).join(' + ')}) <b>${eur(T.soldes.reduce((s,x)=>s+x.v,0))}</b> − encours CB <b>${eur(-T.encours)}</b> − reste à dépenser du mois <b>${eur(T.reste)}</b> = <b>${eur(T.total)}</b>` : '';
@@ -2767,10 +2766,10 @@ function carteEconomie(M, reste, restePrevu){
     const parts = L.map(x=>`<span class="ecoP" title="${esc(x.nom)} · ${x.pct} %"><i>${esc(x.emo)}</i><span class="n">${esc(x.nom)}</span><small>${x.pct} %</small><b>${eur(Math.floor(v*x.pct/100))}</b></span>`).join('');
     const nonR = tot < 100 && L.length ? `<span class="ecoP nr"><span class="n">Non réparti</span><small>${Math.round((100-tot)*10)/10} %</small><b>${eur(v - L.reduce((s,x)=>s+Math.floor(v*x.pct/100),0))}</b></span>` : '';
     return `<span class="ecoLib">${lib}</span><b class="ecoM pos">${eur(v)}</b><span class="ecoR" style="--n:${L.length + (nonR ? 1 : 0)}">${L.length ? parts + nonR : `<span class="hint">Clé de répartition à définir dans Budget prévisionnel &amp; Catégories (⚖️ Clé de répartition).</span>`}</span>`; };
-  const l2 = MOIS_SEL===0 ? ligne('Réel à virer le 5 du mois', T ? T.total : null, 'Trop dépensé ! Montant à retirer des réserves !') : ligne('Cagnottage réalisé', reste, 'Trop dépensé ! Montant à retirer des réserves !');
+  const l2 = MOIS_SEL<0 ? '' : MOIS_SEL===0 ? ligne('Réel à virer le 5 du mois', T ? T.total : null, 'Trop dépensé ! Montant à retirer des réserves !') : ligne('Cagnottage réalisé', reste, 'Trop dépensé ! Montant à retirer des réserves !');
   return `<section class="card eco"><h2><span>🧦 Cagnotte${infoI(piedI, 'Détail du calcul')}</span><span class="pgr" data-pgcag="1" role="button" title="Cagnottage mois par mois" aria-label="Cagnottage mois par mois">📈</span></h2>
     ${MOIS_SEL===0 && M.alertesCB && M.alertesCB.length ? `<div class="alCB">${M.alertesCB.map(t=>`<div>⚠️ ${esc(t)}</div>`).join('')}</div>` : ''}
-    <div class="ecoG">${ligne(MOIS_SEL===0 ? 'Estimé ce mois' : 'Cagnottage estimé', restePrevu, 'Prévisionnel en déficit : montant à prendre sur les réserves !')}${l2}</div>${pied}</section>`;
+    <div class="ecoG">${ligne(MOIS_SEL<=0 ? 'Estimé ce mois' : 'Cagnottage estimé', restePrevu, 'Prévisionnel en déficit : montant à prendre sur les réserves !')}${l2}</div>${pied}</section>`;
 }
 function vueAccueil(M){
   const sorties = M.fixReel + M.envReel + M.epReel + M.libReel, reste = M.revReel - sorties, restePrevu = M.revPrevu - (M.fixPrevu + M.envPrevu + M.epPrevu);
@@ -2806,7 +2805,8 @@ const piedTend = (x, k, M) => { const n = x.ops.length; return `<div class="tnM"
 function carteTendance(M){
   const x = M.poches.find(z=>/aliment/.test(sansAccent(z.p.nom||''))); if(!x || !x.budget) return '';
   // mois à venir : même carte (pour garder la disposition), sans tendance tant que le mois n'a pas commencé
-  if(MOIS_SEL<0) return `<section class="card tend tendN">${teteTend(M, x)}${piedTend(x, 'tend', M)}<p class="hint" style="text-align:center;margin-top:24px">Mois à venir : la tendance s'affichera dès le début du mois.</p></section>`;
+  if(MOIS_SEL<0){ const [ya, ma] = M.A.split('-').map(Number), Na = new Date(ya, ma, 0).getDate();
+    return `<section class="card tend tendN">${teteTend(M, x)}<div class="tendStats num"><div></div><div><b>${eur2(x.budget/Na)}</b><span>Recommandé par jour (budget ÷ ${Na} jours)</span></div></div>${piedTend(x, 'tend', M)}<p class="hint" style="text-align:center;margin-top:24px">Mois à venir : la tendance s'affichera dès le début du mois.</p></section>`; }
   const [y, m] = M.A.split('-').map(Number), N = new Date(y, m, 0).getDate(), auj = new Date(), enCours = MOIS_SEL===0;
   const jA = enCours ? auj.getDate() : N, ops = M.mvts.filter(o=>x.idsEnv.has(o.cat) && o.r[1]>=M.A && o.r[1]<=M.B);
   const cum = []; let c = 0; for(let d=1; d<=jA; d++){ const j = M.A.slice(0,8)+String(d).padStart(2,'0'); c += ops.filter(o=>o.r[1]===j).reduce((s,o)=>s-o.r[2],0); cum.push(Math.max(0,c)); }
