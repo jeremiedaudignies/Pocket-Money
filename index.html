@@ -1475,6 +1475,11 @@ html body .pjPoches th{font-weight:600;color:var(--ink2);text-align:right;paddin
 html body .pjPoches td{text-align:right;padding:2px 6px;border-top:1px solid var(--line)}html body .pjPoches td:first-child{text-align:left;padding-left:0}
 html body .pjPoches td small{color:var(--ink2);margin-left:4px}html body .pjPoches td:nth-child(2),html body .pjPoches td:nth-child(3){font-weight:700;color:var(--ink);width:90px}
 html body .pjPt{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:.05em}html body .pjEsc{margin:0 0 8px}
+
+/* Indicateur du budget du mois (sous « Générer un rapport ») */
+html body .month .mBud{grid-column:1 / -1 !important;flex-basis:100%;width:100%;white-space:nowrap;text-align:center;font-size:12px;color:var(--ink2);padding:2px 0 0}
+html body .month .mBud.perso{color:var(--ok,#30d158);font-weight:600}
+html body .pjEp tr.tot td{color:var(--ink);font-weight:700;border-top:1px solid var(--ink2)}
 </style>
 </head>
 <body>
@@ -1486,7 +1491,7 @@ html body .pjPt{display:inline-block;width:9px;height:9px;border-radius:50%;marg
   <div class="top">
     <button class="avatar" id="goProfil" aria-label="Profil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg></button>
     <div class="hello" id="hello"></div>
-    <div id="todoLine" data-open="todo" role="status"></div><div class="month" id="monthBar"><button id="mPrev" aria-label="Mois précédent">‹</button><span id="mLabel"></span><button id="mNext" aria-label="Mois suivant">›</button><button id="mNow" title="Afficher le prévisionnel du mois suivant">Mois prochain (prévisionnel)</button><button id="mRapport" title="Créer une page à joindre à un mail pour consulter le mois sur iPhone">📄 Générer un rapport</button></div>
+    <div id="todoLine" data-open="todo" role="status"></div><div class="month" id="monthBar"><button id="mPrev" aria-label="Mois précédent">‹</button><span id="mLabel"></span><button id="mNext" aria-label="Mois suivant">›</button><button id="mNow" title="Afficher le prévisionnel du mois suivant">Mois prochain (prévisionnel)</button><button id="mRapport" title="Créer une page à joindre à un mail pour consulter le mois sur iPhone">📄 Générer un rapport</button><div id="mBud" class="mBud" role="status"></div></div>
 
   </div>
 
@@ -1552,7 +1557,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '3.49';
+const VERSION = '3.50';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -1788,7 +1793,7 @@ function figerMois(){
     const o = {_fige: Date.now()}; [...B.revenus, ...B.depenses].forEach(l=>{ const v = prevuBase(l, ym); if(v) o[l.id] = Math.round(v*100)/100; });
     CFG.prevFige[ym] = o; }
 }
-const moisEditable = () => estAdmin() && Math.abs(MOIS_SEL) <= 1;   // mois précédent, en cours ou suivant
+const moisEditable = () => estAdmin() && MOIS_SEL <= 1 && MOIS_SEL >= -12;   // mois précédent, en cours et 12 mois à venir
 function ensureIds(){
   const B = budget();
   [...B.revenus, ...B.depenses].forEach(l=>{ l.id ||= nouvelId(); });
@@ -2665,7 +2670,9 @@ function graphProjection(M){
   const fin = P[n-1].v, moy = (fin - depart.v)/PROJ_H, pctE = projPct(), ymF = P[n-1].ym;
   // Part de l'excédent non épargnée, mois par mois sur l'horizon : le tableau retient le minimum (montant garanti chaque mois)
   // Moyenne par périodes de 12 mois (les dépenses et revenus annuels, impôts ou primes, sont ainsi lissés)
-  const brut = proj.slice(1).map(p=>excedentMois(p.ym).exc), horsM = proj.slice(1).map((p,i)=>{ const a = Math.floor(i/12)*12, bloc = brut.slice(a, a+12);
+  const decM = proj.slice(1).map(p=>excedentMois(p.ym)), moyH = a => a.length ? a.reduce((s,v)=>s+v,0)/a.length : 0;
+  const epPrev = moyH(decM.map(d=>d.ep)), epSup = moyH(decM.map(d=>Math.max(0, d.exc) * pctE / 100));
+  const brut = decM.map(d=>d.exc), horsM = proj.slice(1).map((p,i)=>{ const a = Math.floor(i/12)*12, bloc = brut.slice(a, a+12);
     return {ym:p.ym, h: Math.max(0, bloc.reduce((s,v)=>s+v,0) / bloc.length) * (100 - pctE) / 100}; });
   const horsEp = horsM.length ? Math.min(...horsM.map(x=>x.h)) : 0, excF = horsEp * 100 / Math.max(1, 100 - pctE);
   const cle = CFG.cleRepart || {}, LC = clesRepart().filter(k=>Number(cle[k])>0 && libCle(k)).map(k=>({...libCle(k), pct:Number(cle[k])})), totC = LC.reduce((s,x)=>s+x.pct,0);
@@ -2683,6 +2690,10 @@ function graphProjection(M){
       g2 += `<path d="${d}" fill="none" stroke="${COULP[k % COULP.length]}" stroke-width="2.5"><title>${esc(p.nom)} : de ${eur(Math.min(...horsM.map((x,i)=>v(i))))} à ${eur(Math.max(...horsM.map((x,i)=>v(i))))} par mois</title></path>`; });
     return `<svg class="gsvg pjEsc" viewBox="0 0 ${W2} ${H2}" role="img" aria-label="Budget mensuel des poches sur l'horizon">${g2}</svg>`; })();
   const poches = `<div class="pjCurs"><label>Part de l'excédent épargnée <input type="range" min="0" max="100" step="5" value="${pctE}" data-projpct aria-label="Part de l'excédent réinjectée en épargne"><b class="num" data-projpctv>${pctE} %</b></label></div>
+    <table class="pjPoches pjEp num"><thead><tr><th>Épargne · moyenne sur ${esc(HORIZONS.find(h=>h[0]===PROJ_H)[1])}</th><th>par mois</th><th>par an</th></tr></thead><tbody>
+      <tr><td>Prévue au budget</td><td>${eur(epPrev)}</td><td>${eur(epPrev*12)}</td></tr>
+      <tr><td>Part de l'excédent épargnée <small>${pctE} %</small></td><td>${eur(epSup)}</td><td>${eur(epSup*12)}</td></tr>
+      <tr class="tot"><td>Effort d'épargne total</td><td>${eur(epPrev+epSup)}</td><td>${eur((epPrev+epSup)*12)}</td></tr></tbody></table>
     ${LC.length ? `<table class="pjPoches num"><thead><tr><th>Poches · minimum sur ${esc(HORIZONS.find(h=>h[0]===PROJ_H)[1])}</th><th>par mois</th><th>par an</th></tr></thead><tbody>${LC.map(x=>{ const m = totC ? horsEp * x.pct / totC : 0;
       return `<tr><td><i class="pjPt" style="background:${COULP[LC.indexOf(x) % COULP.length]}"></i>${esc(x.emo)} ${esc(x.nom)} <small>${x.pct} %</small></td><td>${eur(m)}</td><td>${eur(m*12)}</td></tr>`; }).join('')}</tbody></table>${escalier}` : ''}`;
   return `<div class="gemba"><div class="gh ghP"><h3>Projection</h3><span class="gseg" role="group" aria-label="Horizon">${HORIZONS.map(([m,t])=>`<button type="button" data-projh="${m}" aria-pressed="${m===PROJ_H}">${t}</button>`).join('')}</span></div>
@@ -3665,7 +3676,9 @@ function render(){
   { const d = new Date(); YM_BUDGET = new Date(d.getFullYear(), d.getMonth()-MOIS_SEL, 1).toISOString().slice(0,7); const x = new Date(d.getFullYear(), d.getMonth()-MOIS_SEL, 15); YM_BUDGET = x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0'); }
   const now = new Date(), dm = new Date(now.getFullYear(), now.getMonth()-MOIS_SEL, 1);
   $('mLabel').textContent = MOIS_LONG[dm.getMonth()] + ' ' + dm.getFullYear();
-  $('mNext').disabled = MOIS_SEL<=-1;
+  $('mNext').disabled = MOIS_SEL<=-12;
+  { const aj = CFG.budgetMois && CFG.budgetMois[YM_BUDGET], perso = !!aj && Object.keys(aj).some(k=>!k.startsWith('_'));
+    $('mBud').textContent = perso ? 'Budget personnalisé' : 'Budget prévisionnel par défaut'; $('mBud').classList.toggle('perso', perso); }
   $('hello').innerHTML = `Bonjour${CFG.prenom ? ' '+esc(CFG.prenom) : ''},<span class="ver"><img src="${LOGO}" alt="">v${VERSION}</span><small><span class="majS">${CACHE && CACHE.lastSync ? 'mis à jour le '+new Date(CACHE.lastSync).toLocaleDateString('fr-FR')+' à '+new Date(CACHE.lastSync).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}) : 'pas encore synchronisé'}</span>${LECTURE_SEULE ? ' · consultation seule (modifications sur le PC)' : ''}</small>`;
   $('syncI').innerHTML = CACHE && CACHE.lastSync ? `Dernière synchronisation Wallet<b>${new Date(CACHE.lastSync).toLocaleDateString('fr-FR')} à ${new Date(CACHE.lastSync).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}</b>` : 'Wallet : pas encore synchronisé';
   { const av = $('goProfil').innerHTML; $('navUser').innerHTML = `<span class="avatar">${av}</span><span class="nu">${$('hello').innerHTML}</span>`; }
@@ -4038,7 +4051,7 @@ document.querySelector('.tabbar').addEventListener('click', e=>{ const b = e.tar
 $('goProfil').addEventListener('click', ()=>allerA('profil'));
 $('navUser').addEventListener('click', ()=>allerA('profil'));
 $('mPrev').addEventListener('click', ()=>{ MOIS_SEL = Math.min(MOIS_SEL+1, 11); render(); });
-$('mNext').addEventListener('click', ()=>{ MOIS_SEL = Math.max(MOIS_SEL-1, -1); render(); });
+$('mNext').addEventListener('click', ()=>{ MOIS_SEL = Math.max(MOIS_SEL-1, -12); render(); });
 $('sheetClose').addEventListener('click', ()=>{ if(PILE.length){ EDITION.clear(); FEUILLE = PILE.pop(); $('sheetBody').innerHTML = ''; dessinerFeuille(); } else fermerFeuille(); });
 $('sheetBg').addEventListener('click', e=>{ if(e.target.id==='sheetBg') fermerFeuille(); });
 $('view').addEventListener('click', e=>{ const c = e.target.closest('[data-env]'); if(!c || e.target.closest('.cmt, button, select, input, textarea, a')) return; ouvrirFeuille('env', c.dataset.env); });
