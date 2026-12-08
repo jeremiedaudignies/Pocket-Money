@@ -1480,6 +1480,8 @@ html body .pjPt{display:inline-block;width:9px;height:9px;border-radius:50%;marg
 html body .month .mBud{grid-column:1 / -1 !important;flex-basis:100%;width:100%;white-space:nowrap;text-align:center;font-size:12px;color:var(--ink2);padding:2px 0 0}
 html body .month .mBud.perso{color:var(--ok,#30d158);font-weight:600}
 html body .pjEp tr.tot td{color:var(--ink);font-weight:700;border-top:1px solid var(--ink2)}
+
+html body .tabbar #monthBar #mRapport{justify-content:center !important;text-align:center !important;display:flex !important;align-items:center;gap:4px}
 </style>
 </head>
 <body>
@@ -1557,7 +1559,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '3.51';
+const VERSION = '3.52';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -3253,14 +3255,14 @@ function rapportMois(M, ext){
   const tot = Math.max(M.revPrevu, M.revReel, som(dP), som(dR), 1);
   const barre = (lib, rev, deps) => { const reste = rev - som(deps), segs = [...deps, Math.max(0, reste)];
     return `<div class="bb"><div class="bl">${lib}</div><div class="bt">${segs.map((v,i)=>v>0 ? `<i style="width:${v/tot*100}%;background:${PARTS_RAV[i][1]}"></i>` : '').join('')}<b style="left:${rev/tot*100}%"></b></div></div>`; };
-  const balance = `<section><h2>Balance du mois</h2><p class="q">Comment les revenus du mois se répartissent-ils entre les dépenses et le reste à vivre ?</p>
+  const balance = `<section><h2>Revenus &amp; Dépenses</h2>
     ${barre('Prévu', M.revPrevu, dP)}${futur ? '<p class="s">Réalisé : mois pas encore commencé</p>' : barre('Réalisé', M.revReel, dR)}
     <p class="s">Trait blanc : revenus du mois.</p><div class="leg">${PARTS_RAV.map(([n,c])=>`<span><i style="background:${c}"></i>${n}</span>`).join('')}</div>
     <table><thead><tr><th></th><th>Prévu</th><th>Réalisé</th></tr></thead><tbody>
-    <tr><td><b>Revenus</b></td><td>${eur(M.revPrevu)}</td><td><b>${futur?'—':eur(M.revReel)}</b></td></tr>
-    <tr><td><b>Dépenses</b></td><td>${eur(som(dP))}</td><td><b>${futur?'—':eur(som(dR))}</b></td></tr>
+    <tr><td><b>Revenus</b></td><td><b>${eur(M.revPrevu)}</b></td><td><b>${futur?'—':eur(M.revReel)}</b></td></tr>
+    <tr><td><b>Dépenses</b></td><td><b>${eur(som(dP))}</b></td><td><b>${futur?'—':eur(som(dR))}</b></td></tr>
     ${P.map((x,i)=>`<tr class="sl"><td><i class="pt" style="background:${PARTS_RAV[i][1]}"></i>${esc(maj(x.titre.replace('Dépenses ','')))}</td><td>${x.prevu==null?'—':eur(x.prevu)}</td><td>${futur?'—':eur(x.reel)}</td></tr>`).join('')}
-    <tr class="tt"><td>Total</td><td>${soldeTexte(M.revPrevu-som(dP))}</td><td><b>${futur?'—':soldeTexte(M.revReel-som(dR))}</b></td></tr></tbody></table></section>`;
+    <tr class="tt"><td>Total</td><td>${soldeTexte(M.revPrevu-som(dP))}</td><td><b>${futur?'—':soldeTexte(M.revReel-som(dR))}</b></td></tr></tbody></table>${ext.pies||''}</section>`;
   const ligne = o => `<div class="op"><span>${o.r[1].slice(8,10)}/${o.r[1].slice(5,7)}</span><span>${esc(noteOp(o.id) || o.r[6] || 'Opération')}</span><b class="${o.r[2]>0?'pos':''}">${o.r[2]>0?'+':''}${eur2(o.r[2])}</b></div>`;
   // Provisions : chiffres à gauche, graphique de la provision à droite, sur la même ligne
   const envs = M.poches.filter(x=>x.p.id!=='_sans' && (x.env.length || x.comptes.length || x.ep.length));
@@ -3286,7 +3288,18 @@ function rapportMois(M, ext){
   const mouvements = `<section><h2>Mouvements du mois</h2>${nc.length ? `<details open><summary><span class="neg">À classer (${nc.length})</span><b>${eur2(nc.reduce((s,o)=>s+o.r[2],0))}</b></summary>${nc.sort((a,b)=>b.r[1].localeCompare(a.r[1])).map(ligne).join('')}</details>` : ''}
     ${[...grp.entries()].sort((a,b)=>a[0].localeCompare(b[0],'fr')).map(([k,L])=>`<details><summary><span>${esc(k)} (${L.length})</span><b>${eur2(L.reduce((s,o)=>s+o.r[2],0))}</b></summary>${L.sort((a,b)=>b.r[1].localeCompare(a.r[1])).map(ligne).join('')}</details>`).join('') || '<p class="s">Aucun mouvement.</p>'}</section>`;
   const feuilles = `<section class="fe"><h2>Dépenses</h2>${ext.dep}</section><section class="fe"><h2>Revenus</h2>${ext.rev}</section>`;
-  return balance + provisions + feuilles + richesse + mouvements;
+  return balance + provisions + (ext.eco||'') + (ext.tend||'') + (ext.rich||richesse) + feuilles + mouvements;
+}
+function carteStatique(sel){
+  const src = document.querySelector('#view '+sel); if(!src) return '';
+  const t = src.cloneNode(true);
+  t.querySelectorAll('.cmt, .segR, .pgr, .pact, .tnM, textarea, .ecoC, .nv').forEach(e=>e.remove());
+  t.querySelectorAll('.gseg').forEach(g=>{ const b = g.querySelector('[aria-pressed="true"]'); const d = document.createElement('span'); d.className = 'gsegT'; d.textContent = b ? b.textContent : ''; g.replaceWith(d); });
+  t.querySelectorAll('input[type=range]').forEach(i=>i.remove());
+  t.querySelectorAll('.soldesD').forEach(d=>d.removeAttribute('open'));
+  t.querySelectorAll('[data-det],[data-detm],[data-camgrp],[role],[tabindex]').forEach(e=>{ ['data-det','data-detm','data-camgrp','role','tabindex'].forEach(a=>e.removeAttribute(a)); });
+  t.querySelectorAll('button').forEach(b=>{ const d = document.createElement('div'); d.className = b.className; d.innerHTML = b.innerHTML; b.replaceWith(d); });
+  t.classList.remove('card'); return t.outerHTML;
 }
 // Feuille « Dépenses » ou « Revenus » du mois courant du modèle, en HTML statique (lignes du prévisionnel déployées, sans boutons)
 function feuilleStatique(arg){
@@ -3328,7 +3341,22 @@ input.o{position:absolute;opacity:0;pointer-events:none}.pane{display:none}#o1:c
 .pv .pvm{grid-column:1/-1;border-top:0}.pv .pvm summary{padding:2px 0;font-size:13px;color:#56B4E9}.fe details.mv{border-top:0}.fe details.mv summary{padding:4px 0;font-size:12px;color:#56B4E9}
 .fe .op{grid-template-columns:40px 1fr auto;padding-left:4px;font-size:12px}.fe .op .m{font-weight:700}
 .ctip{position:fixed;z-index:9;max-width:260px;background:#f5f5f7;color:#111;font-size:13px;line-height:1.35;padding:8px 10px;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.5);pointer-events:none;transform:translate(-50%,-100%)}
-footer{color:#8e8e93;font-size:12px;text-align:center;margin-top:18px}`;
+footer{color:#8e8e93;font-size:12px;text-align:center;margin-top:18px}
+.bud{text-align:center;color:#aeaeb2;font-size:13px;margin:0 0 4px}tr.sl td:nth-child(2){color:#aeaeb2}
+svg{max-width:100%;height:auto}.gsvg{width:100%}.num{font-variant-numeric:tabular-nums}.hint{color:#8e8e93}
+.ginfo{display:inline-block;border-top:0;vertical-align:middle;margin-left:6px}.ginfo summary{display:inline-block;padding:0;width:20px;height:20px;line-height:17px;font-size:12px}.ginfo summary span:before{content:none}
+.ginfo .gnote{display:block;font:400 12px/1.45 -apple-system,sans-serif;color:#aeaeb2;background:#2c2c2e;border-radius:8px;padding:6px 8px;margin:6px 0}.ginfo:not([open]) .gnote{display:none}.ginfo[open]{display:block;margin-left:0}
+h2{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.tnH{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:6px}.tnH h2{margin:0}.tnBig{font-size:22px;font-weight:800}.tnR{display:flex;gap:6px;align-items:baseline}.tnSur{font-size:12px}
+.pies{margin-top:14px;border-top:1px solid #2c2c2e;padding-top:8px}.pie{display:grid;grid-template-columns:120px minmax(0,1fr);gap:4px 12px;align-items:center;margin:8px 0}.pieH{grid-column:1/-1}.pieH h3{margin:4px 0}.pieS{width:120px}
+.pieL{font-size:12px}.pieL>div{display:grid;grid-template-columns:10px minmax(0,1fr) auto 34px;gap:6px;align-items:center;padding:2px 0}.pieL i{width:9px;height:9px;border-radius:50%;display:block}.pieL span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pieL small{text-align:right;font-size:10px}
+.eco h2{justify-content:flex-start}.ecoG{display:grid;grid-template-columns:auto auto;gap:6px 12px;align-items:center}.ecoLib{font-size:13px;color:#d1d1d6}.ecoM{font-size:20px;font-weight:800;text-align:right}.ecoR{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.ecoP{display:inline-flex;gap:5px;align-items:baseline;background:#2c2c2e;border-radius:8px;padding:3px 8px;font-size:12px}.ecoP i{font-style:normal}.ecoAl{font-size:12px}.alCB{color:#ffb340;font-size:12px}
+.tendStats{display:flex;justify-content:space-between;gap:12px;margin:6px 0}.tendStats div{display:flex;flex-direction:column}.tendStats div:last-child{text-align:right}.tendStats b{font-size:20px}.tendStats span{font-size:11px;color:#aeaeb2}
+.gq{color:#d1d1d6;font-size:13px;margin:6px 0}.gh{display:flex;justify-content:space-between;align-items:center;gap:8px}.gh h3{margin:0}.gsegT{font-size:12px;background:#636366;border-radius:8px;padding:3px 8px}
+.rnTend{font-size:13px;color:#aeaeb2;margin:4px 0}.rnTend b.pos{color:#30d158}.rnTend b.neg{color:#ff6b5b}.triT{font-size:.7em;margin-right:5px}
+.soldesD summary span:before{content:'▸ '}.soldesR>div{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-top:1px solid #2c2c2e;font-size:13px}.soldesR .totR{font-weight:700}
+.projR{margin-top:10px;border-top:1px solid #2c2c2e;padding-top:8px}.pjPoches{font-size:13px;margin:6px 0}.pjPoches th{font-size:11px}.pjPoches td{padding:4px}.pjEp tr.tot td{font-weight:700;border-top:1px solid #8e8e93}.pjPt{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.pjCurs{display:none}.legI .ginfo{margin-left:auto}`;
 // Infobulle du rapport : clic (tap) sur un point → valeur, comme dans l'appli
 const JS_RAPPORT = `(function(){var NS='http://www.w3.org/2000/svg';function cacher(){document.querySelectorAll('.ctip,.tipMark').forEach(function(e){e.remove()})}
 document.addEventListener('click',function(e){var h=e.target.closest&&e.target.closest('svg [data-tip]');cacher();if(!h)return;var svg=h.ownerSVGElement,cx=h.getAttribute('cx'),cy=h.getAttribute('cy');
@@ -3341,13 +3369,14 @@ function genererRapport(){
   const sauv = {sel:MOIS_SEL, ong:ONGLET, f:FEUILLE, t:$('sheetTitle').textContent, b:$('sheetBody').innerHTML, ouv:[...OUVERTS]}, panes = [];
   VU_OFF = true;
   try{
-    ONGLET = 'accueil';
+    ONGLET = 'accueil'; sauv.tv = TEND_VUE; sauv.rv = RICH_VUE; TEND_VUE = 't'; RICH_VUE = 'tot';
     for(const [k, lib] of [[sauv.sel+1, 'Bilan du mois précédent'], [sauv.sel, 'Mois à venir']]){
-      MOIS_SEL = k; render(); const M = DERNIER_M;
-      panes.push({lib, mois: nomMoisLong(M.A.slice(0,7)), ym: M.A.slice(0,7), html: rapportMois(M, {dep: feuilleStatique('dep'), rev: feuilleStatique('rev')})});
+      MOIS_SEL = k; render(); const M = DERNIER_M, bud = $('mBud').textContent;
+      const ext = {pies: carteStatique('.overview .pies'), eco: carteStatique('.eco'), tend: carteStatique('.tendN'), rich: carteStatique('.richN')};
+      panes.push({lib, mois: nomMoisLong(M.A.slice(0,7)), ym: M.A.slice(0,7), html: `<p class="bud">${esc(bud)}</p>` + rapportMois(M, {...ext, dep: feuilleStatique('dep'), rev: feuilleStatique('rev')})});
     }
   } finally {
-    VU_OFF = false; MOIS_SEL = sauv.sel; ONGLET = sauv.ong; FEUILLE = sauv.f; OUVERTS.clear(); sauv.ouv.forEach(x=>OUVERTS.add(x)); render();
+    VU_OFF = false; if(sauv.tv) TEND_VUE = sauv.tv; if(sauv.rv) RICH_VUE = sauv.rv; MOIS_SEL = sauv.sel; ONGLET = sauv.ong; FEUILLE = sauv.f; OUVERTS.clear(); sauv.ouv.forEach(x=>OUVERTS.add(x)); render();
     $('sheetTitle').textContent = sauv.t; $('sheetBody').innerHTML = sauv.b;
   }
   const gen = new Date().toLocaleString('fr-FR', {dateStyle:'long', timeStyle:'short'}), ym = panes[1].ym, nom = `Pocket-Money_rapport_${ym}.html`;
@@ -3677,7 +3706,9 @@ function render(){
   const now = new Date(), dm = new Date(now.getFullYear(), now.getMonth()-MOIS_SEL, 1);
   $('mLabel').textContent = MOIS_LONG[dm.getMonth()] + ' ' + dm.getFullYear();
   $('mNext').disabled = MOIS_SEL<=-12;
-  { const aj = CFG.budgetMois && CFG.budgetMois[YM_BUDGET], perso = !!aj && Object.keys(aj).some(k=>!k.startsWith('_'));
+  { const aj = CFG.budgetMois && CFG.budgetMois[YM_BUDGET], B = budget(), lig = Object.fromEntries([...B.revenus, ...B.depenses].map(l=>[l.id, l])), fg = CFG.prevFige && CFG.prevFige[YM_BUDGET];
+    const defaut = id => fg ? Number(fg[id])||0 : prevuBase(lig[id], YM_BUDGET);
+    const perso = !!aj && Object.entries(aj).some(([id, v])=>!id.startsWith('_') && v!=null && lig[id] && Math.abs((Number(v)||0) - defaut(id)) > 0.005);
     $('mBud').textContent = perso ? 'Budget personnalisé' : 'Budget prévisionnel par défaut'; $('mBud').classList.toggle('perso', perso); }
   $('hello').innerHTML = `Bonjour${CFG.prenom ? ' '+esc(CFG.prenom) : ''},<span class="ver"><img src="${LOGO}" alt="">v${VERSION}</span><small><span class="majS">${CACHE && CACHE.lastSync ? 'mis à jour le '+new Date(CACHE.lastSync).toLocaleDateString('fr-FR')+' à '+new Date(CACHE.lastSync).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}) : 'pas encore synchronisé'}</span>${LECTURE_SEULE ? ' · consultation seule (modifications sur le PC)' : ''}</small>`;
   $('syncI').innerHTML = CACHE && CACHE.lastSync ? `Dernière synchronisation Wallet<b>${new Date(CACHE.lastSync).toLocaleDateString('fr-FR')} à ${new Date(CACHE.lastSync).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}</b>` : 'Wallet : pas encore synchronisé';
