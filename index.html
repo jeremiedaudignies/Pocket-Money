@@ -1482,6 +1482,7 @@ html body .month .mBud.perso{color:var(--ok,#30d158);font-weight:600}
 html body .pjEp tr.tot td{color:var(--ink);font-weight:700;border-top:1px solid var(--ink2)}
 
 html body .tabbar #monthBar #mRapport{justify-content:center !important;text-align:center !important;display:flex !important;align-items:center;gap:4px}
+html body .pjEp tr.sec td{color:var(--ink2) !important;font-weight:400 !important}
 </style>
 </head>
 <body>
@@ -1559,7 +1560,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '3.52';
+const VERSION = '3.53';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -2635,13 +2636,15 @@ let PROJ_H = (()=>{ try{ return Number(localStorage.getItem('budget.projh')) || 
 const gainMois = ym => { const B = budget();
   return B.revenus.reduce((s,l)=>s+prevu(l, ym),0) - B.depenses.filter(l=>l.t!=='epargne').reduce((s,l)=>s+prevu(l, ym),0); };
 // Excédent prévu du mois (revenus − toutes les dépenses, épargne comprise) et épargne prévue
-const excedentMois = ym => { const B = budget(), ep = B.depenses.filter(l=>l.t==='epargne').reduce((s,l)=>s+prevu(l, ym),0);
-  return {ep, exc: B.revenus.reduce((s,l)=>s+prevu(l, ym),0) - B.depenses.reduce((s,l)=>s+prevu(l, ym),0)}; };
+// Catégorie « Épargne enfants » : versée aux enfants, elle sort du patrimoine du foyer (comptée comme une dépense)
+const estEpEnfant = l => /epargne enfant/.test(sansAccent(String(l.g||'')).toLowerCase());
+const excedentMois = ym => { const B = budget(), epL = B.depenses.filter(l=>l.t==='epargne'), ep = epL.filter(l=>!estEpEnfant(l)).reduce((s,l)=>s+prevu(l, ym),0), epEnf = epL.filter(estEpEnfant).reduce((s,l)=>s+prevu(l, ym),0);
+  return {ep, epEnf, exc: B.revenus.reduce((s,l)=>s+prevu(l, ym),0) - B.depenses.reduce((s,l)=>s+prevu(l, ym),0)}; };
 // Part de l'excédent réinjectée en épargne (curseur) ; le reste alimente les poches selon la clé de répartition
 const projPct = () => { const v = Number(CFG.projPct); return isFinite(v) && CFG.projPct!=null ? Math.max(0, Math.min(100, v)) : 100; };
 const gainProj = ym => { const {ep, exc} = excedentMois(ym); return ep + (exc > 0 ? exc * projPct() / 100 : exc); };
 function graphProjection(M){
-  const cpts = M.accsTous.filter(a=>[...MOBILISABLE,'nonmob','enfants'].includes(roleDe(a)));
+  const cpts = M.accsTous.filter(a=>[...MOBILISABLE,'nonmob'].includes(roleDe(a)));   // comptes des enfants exclus
   const hist = soldeHisto(M, cpts).filter(p=>!p.courant), cur = ymCourant();
   const depart = hist.length ? hist[hist.length-1] : {ym: ymDecale(cur,-1), v: Math.round(cpts.reduce((s,a)=>s+M.balAt(a, finMoisYm(ymDecale(cur,-1))),0))};
   const proj = [{ym: depart.ym, v: depart.v}]; let v = depart.v;
@@ -2673,7 +2676,7 @@ function graphProjection(M){
   // Part de l'excédent non épargnée, mois par mois sur l'horizon : le tableau retient le minimum (montant garanti chaque mois)
   // Moyenne par périodes de 12 mois (les dépenses et revenus annuels, impôts ou primes, sont ainsi lissés)
   const decM = proj.slice(1).map(p=>excedentMois(p.ym)), moyH = a => a.length ? a.reduce((s,v)=>s+v,0)/a.length : 0;
-  const epPrev = moyH(decM.map(d=>d.ep)), epSup = moyH(decM.map(d=>Math.max(0, d.exc) * pctE / 100));
+  const epPrev = moyH(decM.map(d=>d.ep)), epEnf = moyH(decM.map(d=>d.epEnf||0)), epSup = moyH(decM.map(d=>Math.max(0, d.exc) * pctE / 100));
   const brut = decM.map(d=>d.exc), horsM = proj.slice(1).map((p,i)=>{ const a = Math.floor(i/12)*12, bloc = brut.slice(a, a+12);
     return {ym:p.ym, h: Math.max(0, bloc.reduce((s,v)=>s+v,0) / bloc.length) * (100 - pctE) / 100}; });
   const horsEp = horsM.length ? Math.min(...horsM.map(x=>x.h)) : 0, excF = horsEp * 100 / Math.max(1, 100 - pctE);
@@ -2695,7 +2698,8 @@ function graphProjection(M){
     <table class="pjPoches pjEp num"><thead><tr><th>Épargne · moyenne sur ${esc(HORIZONS.find(h=>h[0]===PROJ_H)[1])}</th><th>par mois</th><th>par an</th></tr></thead><tbody>
       <tr><td>Prévue au budget</td><td>${eur(epPrev)}</td><td>${eur(epPrev*12)}</td></tr>
       <tr><td>Part de l'excédent épargnée <small>${pctE} %</small></td><td>${eur(epSup)}</td><td>${eur(epSup*12)}</td></tr>
-      <tr class="tot"><td>Effort d'épargne total</td><td>${eur(epPrev+epSup)}</td><td>${eur((epPrev+epSup)*12)}</td></tr></tbody></table>
+      <tr class="tot"><td>Effort d'épargne total</td><td>${eur(epPrev+epSup)}</td><td>${eur((epPrev+epSup)*12)}</td></tr>
+      ${epEnf ? `<tr class="sec"><td>Épargne enfants <small>hors richesse</small></td><td>${eur(epEnf)}</td><td>${eur(epEnf*12)}</td></tr>` : ''}</tbody></table>
     ${LC.length ? `<table class="pjPoches num"><thead><tr><th>Poches · minimum sur ${esc(HORIZONS.find(h=>h[0]===PROJ_H)[1])}</th><th>par mois</th><th>par an</th></tr></thead><tbody>${LC.map(x=>{ const m = totC ? horsEp * x.pct / totC : 0;
       return `<tr><td><i class="pjPt" style="background:${COULP[LC.indexOf(x) % COULP.length]}"></i>${esc(x.emo)} ${esc(x.nom)} <small>${x.pct} %</small></td><td>${eur(m)}</td><td>${eur(m*12)}</td></tr>`; }).join('')}</tbody></table>${escalier}` : ''}`;
   return `<div class="gemba"><div class="gh ghP"><h3>Projection</h3><span class="gseg" role="group" aria-label="Horizon">${HORIZONS.map(([m,t])=>`<button type="button" data-projh="${m}" aria-pressed="${m===PROJ_H}">${t}</button>`).join('')}</span></div>
@@ -2710,7 +2714,7 @@ document.addEventListener('change', e=>{ const t = e.target; if(!t.dataset || t.
 document.addEventListener('click', e=>{ const b = e.target.closest && e.target.closest('[data-projh]'); if(!b) return;
   e.stopPropagation(); PROJ_H = Number(b.dataset.projh); try{ localStorage.setItem('budget.projh', PROJ_H); }catch(err){} render(); if(FEUILLE && FEUILLE.type==='gzoom' && !$('sheetBg').hidden) dessinerFeuille(); }, true);
 function carteRichesse(M){
-  const V = {tot:{t:'Richesse totale', roles:[...MOBILISABLE,'nonmob','enfants']}, cpt:{t:'Comptes', roles:['courant','carte']}, liv:{t:'Livrets', roles:['securite','ldd']}, plac:{t:'Placements', roles:['nonmob']}, enf:{t:'Enfants', roles:['enfants']}};
+  const V = {tot:{t:'Richesse totale', roles:[...MOBILISABLE,'nonmob']}, cpt:{t:'Comptes', roles:['courant','carte']}, liv:{t:'Livrets', roles:['securite','ldd']}, plac:{t:'Placements', roles:['nonmob']}, enf:{t:'Enfants', roles:['enfants']}};
   const v = V[RICH_VUE] || V.tot, det = M.detailTous.filter(x=>v.roles.includes(x.role)).sort((a,b)=>v.roles.indexOf(a.role)-v.roles.indexOf(b.role));
   const add = (...L) => M.fins.map((_,i)=>L.reduce((s,a)=>s+a[i],0));
   const cptsV = M.accsTous.filter(a=>v.roles.includes(roleDe(a))), pts = soldeHisto(M, cptsV);
