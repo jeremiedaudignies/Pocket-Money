@@ -1483,6 +1483,21 @@ html body .pjEp tr.tot td{color:var(--ink);font-weight:700;border-top:1px solid 
 
 html body .tabbar #monthBar #mRapport{justify-content:center !important;text-align:center !important;display:flex !important;align-items:center;gap:4px}
 html body .pjEp tr.sec td{color:var(--ink2) !important;font-weight:400 !important}
+
+/* Répartition CB */
+html body .provs .envs>.cbRep{flex:0 0 470px !important;max-width:none !important;width:470px}
+html body .cbRep .cbH{display:flex;align-items:center;gap:8px;font-size:15px}html body .cbRep .cbH b{flex:1}
+html body .cbRep .cbSeg{display:inline-flex;background:var(--chip,#2c2c2e);border-radius:8px;padding:2px}
+html body .cbRep .cbSeg button{border:0;background:none;color:var(--ink2);font:600 11px inherit;font-family:inherit;padding:3px 8px;border-radius:6px;cursor:pointer}
+html body .cbRep .cbSeg button[aria-pressed=true]{background:#636366;color:#fff}
+html body .cbRep .cbG{display:flex;flex-direction:column;gap:5px;margin-top:8px}
+html body .cbRep .cbL{display:grid;grid-template-columns:minmax(0,96px) 66px minmax(0,1fr) 66px;gap:8px;align-items:center;font-size:12px}
+html body .cbRep .cbL .cbN{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink2)}html body .cbRep .cbL b{text-align:right;font-weight:700}html body .cbRep .cbL b:last-child{text-align:left}
+html body .cbRep .cbL.tot{font-size:13px;padding-bottom:5px;border-bottom:1px solid var(--line)}html body .cbRep .cbL.tot .cbN{color:var(--ink);font-weight:700}
+html body .cbRep .cbT{font-size:11px;color:var(--ink2)}html body .cbRep .cbT b{color:var(--ink2);font-weight:600}html body .cbRep .cbT .leg{display:none}
+html body .cbRep .cbB{display:flex;height:18px;border-radius:5px;overflow:hidden;background:#2c2c2e}
+html body .cbRep .cbB i{display:flex;align-items:center;justify-content:center;font:700 10px/1 inherit;font-family:inherit;color:#111;font-style:normal;white-space:nowrap;overflow:hidden}
+@media (max-width:699px){html body .provs .envs>.cbRep{grid-column:1 / -1;width:auto}html body .cbRep .cbL{grid-template-columns:minmax(0,80px) 58px minmax(0,1fr) 58px;gap:6px}}
 </style>
 </head>
 <body>
@@ -1560,7 +1575,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '3.53';
+const VERSION = '3.54';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -2942,6 +2957,27 @@ window.addEventListener('resize', ()=>{ if(LECTURE_SEULE || window.innerWidth===
 // Provision affichée dans la carte « Suivi dépense alimentaire » (et donc retirée du carrousel)
 const idAlimTend = M => { const x = M.poches.find(z=>/aliment/.test(sansAccent(z.p.nom||''))); return x && x.budget ? x.p.id : null; };
 let KPI_TEND = '';
+// Répartition des dépenses entre les cartes bancaires (rôle « Carte à débit différé ») : total et cagnottes suivies
+let CB_PER = (()=>{ try{ return localStorage.getItem('budget.cbper') || 'm'; }catch(e){ return 'm'; } })();
+document.addEventListener('click', e=>{ const b = e.target.closest && e.target.closest('[data-cbper]'); if(!b) return; e.stopPropagation();
+  CB_PER = b.dataset.cbper; try{ localStorage.setItem('budget.cbper', CB_PER); }catch(err){} render(); }, true);
+function carteRepartCB(M){
+  const cartes = M.accsTous.filter(a=>roleDe(a)==='carte'); if(!cartes.length) return '';
+  const nb = {m:1, t:3, a:12}[CB_PER] || 1, [y, mo] = M.A.split('-').map(Number), deb = iso(y, mo-nb, 1), idC = new Set(cartes.map(a=>a.id));
+  const ops = M.mvts.filter(o=>idC.has(o.r[0]) && o.r[1]>=deb && o.r[1]<=M.B && ![INTERNE, PRELCARTE, DOUBLON].includes(o.cat));
+  const parCarte = f => cartes.map(a=>ops.filter(o=>o.r[0]===a.id && f(o)).reduce((s,o)=>s-o.r[2],0));
+  const COUL = [OI.bleu, OI.orange, OI.vert, OI.rose];
+  const nomC = a => a.name.replace(/^\s*CB\s*(visa|mastercard)?\s*/i,'').replace(/\s*\d{3,}\s*$/,'').trim() || a.name;
+  const lignes = [{nom:'Total', v:parCarte(()=>true), tot:1},
+    ...M.poches.filter(x=>x.p.id!=='_sans' && x.env.length).map(x=>({nom:x.p.emo+' '+x.p.nom, v:parCarte(o=>x.idsEnv.has(o.cat))}))];
+  const deux = cartes.length===2;
+  const ligne = l => { const t = l.v.reduce((s,v)=>s+Math.max(0,v),0);
+    const barre = `<div class="cbB">${t>0 ? l.v.map((v,i)=>v>0 ? `<i style="width:${v/t*100}%;background:${COUL[i%4]}" title="${esc(nomC(cartes[i]))} : ${eur(v)}">${v/t>=.16 ? Math.round(v/t*100)+' %' : ''}</i>` : '').join('') : ''}</div>`;
+    return `<div class="cbL${l.tot ? ' tot' : ''}"><span class="cbN">${esc(l.nom)}</span>${deux ? `<b class="num">${eur(l.v[0])}</b>${barre}<b class="num">${eur(l.v[1])}</b>` : `${barre}<b class="num">${eur(l.v.reduce((s,v)=>s+v,0))}</b>`}</div>`; };
+  return `<div class="env card envN cbRep"><div class="cbH"><span>💳</span><b>Répartition CB</b>
+      <span class="gseg cbSeg">${[['m','Mois'],['t','Trimestre'],['a','Année']].map(([k,l])=>`<button type="button" data-cbper="${k}" aria-pressed="${CB_PER===k}">${l}</button>`).join('')}</span></div>
+    <div class="cbG">${deux ? `<div class="cbL cbT"><span></span><b>${esc(nomC(cartes[0]))}</b><span></span><b>${esc(nomC(cartes[1]))}</b></div>` : ''}${lignes.map(ligne).join('')}</div></div>`;
+}
 function cartesProvisions(M){
   const adm = estAdmin(), envs = M.poches.filter(x=>x.p.id!=='_sans' && (x.env.length || x.comptes.length || adm));
   const ouvert = envs.find(x=>x.p.id===ENV_OUVERT && x.p.id!==idAlimTend(M));
@@ -2961,7 +2997,7 @@ function cartesProvisions(M){
         <div class="eh"><span class="e">${esc(x.p.emo)}</span><span class="n">${esc(x.p.nom)}</span><b class="enBig num ${ep ? '' : Math.round(big)>0 ? 'neg' : Math.round(big)<0 ? 'pos' : ''}">${!ep && Math.round(big)<0 ? '+'+eur(-big) : eur(big)}</b></div>${lignes}${solde}
         ${x.prevuMois && !ep && !cag ? `<div class="pb ${over?'over':''}" title="${Math.round(x.depense/x.prevuMois*100)} % du prévu"><i style="width:${Math.min(100,x.depense/x.prevuMois*100)}%"></i></div>` : ''}
         <div class="enM"><span class="envmv" data-envmv="${esc(x.p.id)}" role="button">${etoile(nouvVu(M, 'p:'+x.p.id))}${n} mouvement${n>1?'s':''} ${ENV_OUVERT===x.p.id?'▾':'▸'}</span><span class="enAct">${blocNote('p:'+x.p.id)}<span class="pgr" data-pgraph="${esc(x.p.id)}" role="button" title="Évolution mois par mois" aria-label="Évolution mois par mois">📈</span>${adm && CFG.poches.some(p=>p.id===x.p.id) ? `<span class="pgr" data-pedit="${esc(x.p.id)}" role="button" title="Modifier la provision" aria-label="Modifier la provision">✏️</span>` : ''}</span></div>
-        ${miniCourbe(serieCats(M, ep ? new Set(x.ep.map(c=>c.id)) : x.idsEnv, ep ? (o=>Math.abs(o.r[2])) : (o=>-o.r[2]), ym=>(ep ? x.ep : x.env).reduce((s,c)=>s+prevu(c.l, ym),0)), ep ? 'Versé' : 'Dépensé', OI.bleu)}</div>`; }).map((h,i)=>{ if(envs[i].p.id===idT){ KPI_TEND = h.replace('class="env card', 'class="env envIn'); return ''; } return h; }).join('') || vide('Aucune provision.'); })()}</div></div>
+        ${miniCourbe(serieCats(M, ep ? new Set(x.ep.map(c=>c.id)) : x.idsEnv, ep ? (o=>Math.abs(o.r[2])) : (o=>-o.r[2]), ym=>(ep ? x.ep : x.env).reduce((s,c)=>s+prevu(c.l, ym),0)), ep ? 'Versé' : 'Dépensé', OI.bleu)}</div>`; }).map((h,i)=>{ if(envs[i].p.id===idT){ KPI_TEND = h.replace('class="env card', 'class="env envIn'); return ''; } return h; }).join('') + carteRepartCB(M) || vide('Aucune provision.'); })()}</div></div>
     ${ouvert ? `<div class="envDet card"><h3>${esc(ouvert.p.emo+' '+ouvert.p.nom)} · flux du mois</h3>${ouvert.ops.map(o=>ligneOp(M,o,false)).join('') || vide('Aucun mouvement rattaché ce mois-ci.')}</div>` : ''}</section>`;
 }
 
