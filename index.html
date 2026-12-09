@@ -1590,7 +1590,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '3.58';
+const VERSION = '3.59';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -2952,7 +2952,9 @@ function ajusterHauteurs(){
     const svgs = ids.map(k=>c.querySelector(k==='tend' ? 'svg.tendance' : k==='proj' ? '.projR svg' : '.gemba svg')).filter(Boolean); if(!svgs.length) return;
     // espace libre = hauteur de la carte − hauteur occupée par le contenu
     const css = getComputedStyle(c), occupe = [...c.children].reduce((s,e)=>s + e.getBoundingClientRect().height + parseFloat(getComputedStyle(e).marginTop||0) + parseFloat(getComputedStyle(e).marginBottom||0), 0) + parseFloat(css.paddingTop) + parseFloat(css.paddingBottom);
-    const libre = c.clientHeight - occupe, parSvg = libre / svgs.length;
+    // Dépenses alimentaires : le graphique doit tenir dans la fenêtre, sans défiler vers le bas
+    const haut = c.classList.contains('tend') ? Math.min(c.clientHeight, window.innerHeight - (c.getBoundingClientRect().top + window.scrollY) - 14) : c.clientHeight;
+    const libre = haut - occupe, parSvg = libre / svgs.length;
     svgs.forEach((svg,i)=>{ const k = ids.filter(k=>c.querySelector(k==='tend' ? 'svg.tendance' : k==='proj' ? '.projR svg' : '.gemba svg'))[i], ech = 660 / svg.getBoundingClientRect().width;
       GH_EXTRA[k] = Math.max(k==='proj' ? -80 : k==='tend' ? -80 : -100, Math.round((GH_EXTRA[k]||0) + parSvg*ech)); }); });
   if(JSON.stringify(GH_EXTRA)!==avant){ AJUST_EN_COURS = true; try{ const y = window.scrollY; render(); window.scrollTo(0, y); } finally { AJUST_EN_COURS = false; } }
