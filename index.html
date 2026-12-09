@@ -1498,6 +1498,15 @@ html body .cbRep .cbT{font-size:11px;color:var(--ink2)}html body .cbRep .cbT b{c
 html body .cbRep .cbB{display:flex;height:18px;border-radius:5px;overflow:hidden;background:#2c2c2e}
 html body .cbRep .cbB i{display:flex;align-items:center;justify-content:center;font:700 10px/1 inherit;font-family:inherit;color:#111;font-style:normal;white-space:nowrap;overflow:hidden}
 @media (max-width:699px){html body .provs .envs>.cbRep{grid-column:1 / -1;width:auto}html body .cbRep .cbL{grid-template-columns:minmax(0,80px) 58px minmax(0,1fr) 58px;gap:6px}}
+
+/* Répartition CB : dans Revenus & Dépenses (PC), carte au-dessus des cagnottes (iPhone) */
+html body .cbCard{display:none}
+html body .overview .pies>.cbBal{grid-column:1 / -1;margin:6px 0 10px}
+html body .cbBal .cbH{display:flex;align-items:center;gap:8px}html body .cbBal .cbH h3{flex:1;margin:0}
+html body .cbRep [data-cbd]{cursor:pointer}html body .cbRep b[data-cbd]:hover{text-decoration:underline;text-underline-offset:3px}html body .cbRep .cbB[data-cbd]:hover{filter:brightness(1.15)}
+html body .cbDet{display:grid !important;grid-template-columns:repeat(var(--nc,2),minmax(0,1fr));gap:0 16px}
+html body .cbDet .cbCol+.cbCol{border-left:1px solid var(--line);padding-left:14px}html body .cbDet h3{display:flex;align-items:center;gap:6px;margin:0 0 6px}html body .cbDet h3 b{margin-left:auto}
+@media (max-width:699px){html body .overview .pies>.cbBal{display:none}html body .cbCard{display:block;order:2}html body .cbDet{grid-template-columns:1fr}html body .cbDet .cbCol+.cbCol{border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:10px;margin-top:10px}}
 </style>
 </head>
 <body>
@@ -1575,7 +1584,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '3.54';
+const VERSION = '3.55';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -2446,7 +2455,7 @@ function camembertsBalance(M, P, dP){
   if(CAM_GRP && grp.has(CAM_GRP)){ const e = grp.get(CAM_GRP), m = new Map(); e.plan.forEach(({c,pv})=>m.set(c.nom, (m.get(c.nom)||0)+pv));
     pCat = [...m.entries()].sort((a,b)=>b[1]-a[1]).map(([nom,v],i)=>({nom, v, c:PAL_CAM[i%PAL_CAM.length], det:'sub:'+CAM_GRP+'|'+nom})); titre3 = e.nom; retour = `<button type="button" class="camRet" data-camgrp="">‹ Toutes</button>`; }
   else pCat = [...grp.entries()].sort((a,b)=>b[1].v-a[1].v).map(([k,e],i)=>({nom:e.nom, v:e.v, c:PAL_CAM[i%PAL_CAM.length], clic:k, det:'grp:'+k}));
-  return {typ: camembert2('Types de mouvement', pTyp, {seul:true}), autres: camembert2('Sources de revenus', pRev) + camembert2(titre3, pCat, {retour})};
+  return {typ: camembert2('Types de mouvement', pTyp, {seul:true}), autres: camembert2('Sources de revenus', pRev) + blocRepartCB(M, 'bal') + camembert2(titre3, pCat, {retour})};
 }
 document.addEventListener('click', e=>{ const b = e.target.closest && e.target.closest('[data-camgrp]'); if(!b || !b.closest('.overview') || e.target.closest('[data-det]')) return;
   e.stopPropagation(); CAM_GRP = b.dataset.camgrp; render(); }, true);
@@ -2796,7 +2805,7 @@ function vueAccueil(M){
   const sorties = M.fixReel + M.envReel + M.epReel + M.libReel, reste = M.revReel - sorties, restePrevu = M.revPrevu - (M.fixPrevu + M.envPrevu + M.epPrevu);
   const der = M.fins[11];
   return `<div class="grid two">
-    ${cartesProvisions(M)}
+    ${blocRepartCB(M, 'card')}${cartesProvisions(M)}
     <section class="card overview"><h2>⚖️ Revenus & Dépenses</h2>
       ${carteBalance(M, restePrevu, reste)}
       ${M.aClasser.filter(o=>o.r[1]>=M.A && o.r[1]<=M.B).length ? `<p class="hint">⚠️ ${M.aClasser.filter(o=>o.r[1]>=M.A && o.r[1]<=M.B).length} mouvement(s) non classé(s) ce mois-ci ne sont pas comptés : à classer dans l'onglet État des comptes et transactions (« Derniers mouvements »).</p>` : ''}</section>
@@ -2961,23 +2970,30 @@ let KPI_TEND = '';
 let CB_PER = (()=>{ try{ return localStorage.getItem('budget.cbper') || 'm'; }catch(e){ return 'm'; } })();
 document.addEventListener('click', e=>{ const b = e.target.closest && e.target.closest('[data-cbper]'); if(!b) return; e.stopPropagation();
   CB_PER = b.dataset.cbper; try{ localStorage.setItem('budget.cbper', CB_PER); }catch(err){} render(); }, true);
-function carteRepartCB(M){
-  const cartes = M.accsTous.filter(a=>roleDe(a)==='carte'); if(!cartes.length) return '';
+function donneesCB(M){
+  const cartes = M.accsTous.filter(a=>roleDe(a)==='carte'); if(!cartes.length) return null;
   const nb = {m:1, t:3, a:12}[CB_PER] || 1, [y, mo] = M.A.split('-').map(Number), deb = iso(y, mo-nb, 1), idC = new Set(cartes.map(a=>a.id));
-  const ops = M.mvts.filter(o=>idC.has(o.r[0]) && o.r[1]>=deb && o.r[1]<=M.B && ![INTERNE, PRELCARTE, DOUBLON].includes(o.cat));
-  const parCarte = f => cartes.map(a=>ops.filter(o=>o.r[0]===a.id && f(o)).reduce((s,o)=>s-o.r[2],0));
-  const COUL = [OI.bleu, OI.orange, OI.vert, OI.rose];
+  const ops = M.mvts.filter(o=>idC.has(o.r[0]) && o.r[1]>=deb && o.r[1]<=M.B && ![INTERNE, PRELCARTE, DOUBLON].includes(o.cat)).sort((a,b)=>b.r[1].localeCompare(a.r[1]));
+  const ligne = (k, nom, f) => { const o2 = cartes.map(a=>ops.filter(o=>o.r[0]===a.id && f(o))); return {k, nom, ops:o2, v:o2.map(L=>L.reduce((s,o)=>s-o.r[2],0))}; };
+  const lignes = [ligne('tot', 'Total', ()=>true), ...M.poches.filter(x=>x.p.id!=='_sans' && x.env.length).map(x=>ligne(x.p.id, x.p.emo+' '+x.p.nom, o=>x.idsEnv.has(o.cat)))];
   const nomC = a => a.name.replace(/^\s*CB\s*(visa|mastercard)?\s*/i,'').replace(/\s*\d{3,}\s*$/,'').trim() || a.name;
-  const lignes = [{nom:'Total', v:parCarte(()=>true), tot:1},
-    ...M.poches.filter(x=>x.p.id!=='_sans' && x.env.length).map(x=>({nom:x.p.emo+' '+x.p.nom, v:parCarte(o=>x.idsEnv.has(o.cat))}))];
-  const deux = cartes.length===2;
-  const ligne = l => { const t = l.v.reduce((s,v)=>s+Math.max(0,v),0);
-    const barre = `<div class="cbB">${t>0 ? l.v.map((v,i)=>v>0 ? `<i style="width:${v/t*100}%;background:${COUL[i%4]}" title="${esc(nomC(cartes[i]))} : ${eur(v)}">${v/t>=.16 ? Math.round(v/t*100)+' %' : ''}</i>` : '').join('') : ''}</div>`;
-    return `<div class="cbL${l.tot ? ' tot' : ''}"><span class="cbN">${esc(l.nom)}</span>${deux ? `<b class="num">${eur(l.v[0])}</b>${barre}<b class="num">${eur(l.v[1])}</b>` : `${barre}<b class="num">${eur(l.v.reduce((s,v)=>s+v,0))}</b>`}</div>`; };
-  return `<div class="env card envN cbRep"><div class="cbH"><span>💳</span><b>Répartition CB</b>
-      <span class="gseg cbSeg">${[['m','Mois'],['t','Trimestre'],['a','Année']].map(([k,l])=>`<button type="button" data-cbper="${k}" aria-pressed="${CB_PER===k}">${l}</button>`).join('')}</span></div>
-    <div class="cbG">${deux ? `<div class="cbL cbT"><span></span><b>${esc(nomC(cartes[0]))}</b><span></span><b>${esc(nomC(cartes[1]))}</b></div>` : ''}${lignes.map(ligne).join('')}</div></div>`;
+  const per = nb===1 ? nomMoisLong(M.A.slice(0,7)) : `${nomMoisLong(deb.slice(0,7))} → ${nomMoisLong(M.A.slice(0,7))}`;
+  return {cartes, lignes, nomC, per};
 }
+const COUL_CB = () => [OI.bleu, OI.orange, OI.vert, OI.rose];
+// Répartition des dépenses entre les cartes : sous « Sources de revenus » (PC), carte au-dessus des cagnottes (iPhone)
+function blocRepartCB(M, cls){
+  const D = donneesCB(M); if(!D) return '';
+  const {cartes, lignes, nomC} = D, COUL = COUL_CB(), deux = cartes.length===2;
+  const ligne = l => { const t = l.v.reduce((s,v)=>s+Math.max(0,v),0), dk = ` data-cbd="${esc(l.k)}" role="button" title="Détail des mouvements"`;
+    const barre = `<div class="cbB"${dk}>${t>0 ? l.v.map((v,i)=>v>0 ? `<i style="width:${v/t*100}%;background:${COUL[i%4]}">${v/t>=.16 ? Math.round(v/t*100)+' %' : ''}</i>` : '').join('') : ''}</div>`;
+    return `<div class="cbL${l.tot||l.k==='tot' ? ' tot' : ''}"><span class="cbN">${esc(l.nom)}</span>${deux ? `<b class="num"${dk}>${eur(l.v[0])}</b>${barre}<b class="num"${dk}>${eur(l.v[1])}</b>` : `${barre}<b class="num"${dk}>${eur(l.v.reduce((s,v)=>s+v,0))}</b>`}</div>`; };
+  const seg = `<span class="gseg cbSeg">${[['m','Mois'],['t','Trimestre'],['a','Année']].map(([k,l])=>`<button type="button" data-cbper="${k}" aria-pressed="${CB_PER===k}">${l}</button>`).join('')}</span>`;
+  const grille = `<div class="cbG">${deux ? `<div class="cbL cbT"><span></span><b>${esc(nomC(cartes[0]))}</b><span></span><b>${esc(nomC(cartes[1]))}</b></div>` : ''}${lignes.map(ligne).join('')}</div>`;
+  return cls==='card' ? `<section class="card cbRep cbCard"><div class="cbH"><span>💳</span><b>Répartition CB</b>${seg}</div>${grille}</section>`
+    : `<div class="cbRep cbBal"><div class="cbH"><h3>Répartition CB</h3>${seg}</div>${grille}</div>`;
+}
+document.addEventListener('click', e=>{ const d = e.target.closest && e.target.closest('#view [data-cbd]'); if(!d) return; e.stopPropagation(); e.preventDefault(); ouvrirFeuille('cbdet', d.dataset.cbd); }, true);
 function cartesProvisions(M){
   const adm = estAdmin(), envs = M.poches.filter(x=>x.p.id!=='_sans' && (x.env.length || x.comptes.length || adm));
   const ouvert = envs.find(x=>x.p.id===ENV_OUVERT && x.p.id!==idAlimTend(M));
@@ -2997,7 +3013,7 @@ function cartesProvisions(M){
         <div class="eh"><span class="e">${esc(x.p.emo)}</span><span class="n">${esc(x.p.nom)}</span><b class="enBig num ${ep ? '' : Math.round(big)>0 ? 'neg' : Math.round(big)<0 ? 'pos' : ''}">${!ep && Math.round(big)<0 ? '+'+eur(-big) : eur(big)}</b></div>${lignes}${solde}
         ${x.prevuMois && !ep && !cag ? `<div class="pb ${over?'over':''}" title="${Math.round(x.depense/x.prevuMois*100)} % du prévu"><i style="width:${Math.min(100,x.depense/x.prevuMois*100)}%"></i></div>` : ''}
         <div class="enM"><span class="envmv" data-envmv="${esc(x.p.id)}" role="button">${etoile(nouvVu(M, 'p:'+x.p.id))}${n} mouvement${n>1?'s':''} ${ENV_OUVERT===x.p.id?'▾':'▸'}</span><span class="enAct">${blocNote('p:'+x.p.id)}<span class="pgr" data-pgraph="${esc(x.p.id)}" role="button" title="Évolution mois par mois" aria-label="Évolution mois par mois">📈</span>${adm && CFG.poches.some(p=>p.id===x.p.id) ? `<span class="pgr" data-pedit="${esc(x.p.id)}" role="button" title="Modifier la provision" aria-label="Modifier la provision">✏️</span>` : ''}</span></div>
-        ${miniCourbe(serieCats(M, ep ? new Set(x.ep.map(c=>c.id)) : x.idsEnv, ep ? (o=>Math.abs(o.r[2])) : (o=>-o.r[2]), ym=>(ep ? x.ep : x.env).reduce((s,c)=>s+prevu(c.l, ym),0)), ep ? 'Versé' : 'Dépensé', OI.bleu)}</div>`; }).map((h,i)=>{ if(envs[i].p.id===idT){ KPI_TEND = h.replace('class="env card', 'class="env envIn'); return ''; } return h; }).join('') + carteRepartCB(M) || vide('Aucune provision.'); })()}</div></div>
+        ${miniCourbe(serieCats(M, ep ? new Set(x.ep.map(c=>c.id)) : x.idsEnv, ep ? (o=>Math.abs(o.r[2])) : (o=>-o.r[2]), ym=>(ep ? x.ep : x.env).reduce((s,c)=>s+prevu(c.l, ym),0)), ep ? 'Versé' : 'Dépensé', OI.bleu)}</div>`; }).map((h,i)=>{ if(envs[i].p.id===idT){ KPI_TEND = h.replace('class="env card', 'class="env envIn'); return ''; } return h; }).join('') || vide('Aucune provision.'); })()}</div></div>
     ${ouvert ? `<div class="envDet card"><h3>${esc(ouvert.p.emo+' '+ouvert.p.nom)} · flux du mois</h3>${ouvert.ops.map(o=>ligneOp(M,o,false)).join('') || vide('Aucun mouvement rattaché ce mois-ci.')}</div>` : ''}</section>`;
 }
 
@@ -3902,7 +3918,7 @@ function dessinerFeuille(){
   if(!FEUILLE || !DERNIER_M) return;
   const M = DERNIER_M;
   if(['projet','projreal','projtx'].includes(FEUILLE.type)){ $('sheetBg').querySelector('.sheetBox').classList.remove('large'); feuilleProjet(M); return; }
-  $('sheetBg').querySelector('.sheetBox').classList.toggle('large', ['todo','type','cat','libre','env','op','gzoom','det','pgraph'].includes(FEUILLE.type));
+  $('sheetBg').querySelector('.sheetBox').classList.toggle('large', ['todo','type','cat','libre','env','op','gzoom','det','pgraph','cbdet'].includes(FEUILLE.type));
   if(FEUILLE.type==='todo'){
     $('sheetTitle').textContent = `À classer (${M.aClasser.length})`;
     if(!$('opsList')) $('sheetBody').innerHTML = (estAdmin() ? '' : `<p class="ro-banner card" style="margin:0 0 10px">🔒 <b>Lecture seule</b> — le classement est réservé à l'appareil administrateur (Profil → Administrateur).</p>`) + barreFiltres(M) + `<div class="fltRes" id="opsRes"></div><section class="card" id="opsList"></section>`;
@@ -3965,6 +3981,11 @@ function dessinerFeuille(){
     } finally { GH_EXTRA = sv; if(tv!==null) TEND_VUE = tv; }
     d.querySelectorAll('[data-zoom]').forEach(e=>e.removeAttribute('data-zoom'));
     $('sheetBody').innerHTML = `<section class="card zoomG">${d.innerHTML}</section>`;
+  } else if(FEUILLE.type==='cbdet'){
+    const D = donneesCB(M), l = D && D.lignes.find(x=>x.k===FEUILLE.arg);
+    $('sheetTitle').textContent = ['Répartition CB', l && l.nom, D && D.per].filter(Boolean).join(' · ');
+    $('sheetBody').innerHTML = !l ? vide('Aucune carte à débit différé.') : `<section class="card cbDet" style="--nc:${D.cartes.length}">${D.cartes.map((a,i)=>`<div class="cbCol"><h3><i class="pjPt" style="background:${COUL_CB()[i%4]}"></i>${esc(D.nomC(a))} <b class="num">${eur(l.v[i])}</b></h3>
+      ${l.ops[i].map(o=>ligneOp(M,o,false)).join('') || vide('Aucun mouvement.')}</div>`).join('')}</section>`;
   } else if(FEUILLE.type==='cagg'){
     const ids = new Set(Object.values(M.catById).filter(estCagnottage).map(c=>c.id));
     $('sheetTitle').textContent = 'Cagnottage · évolution';
