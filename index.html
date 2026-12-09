@@ -1590,7 +1590,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '3.57';
+const VERSION = '3.58';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
@@ -2848,14 +2848,14 @@ function carteTendance(M){
   const cum = []; let c = 0; for(let d=1; d<=jA; d++){ const j = M.A.slice(0,8)+String(d).padStart(2,'0'); c += ops.filter(o=>o.r[1]===j).reduce((s,o)=>s-o.r[2],0); cum.push(Math.max(0,c)); }
   const restJ = Math.max(0, N - jA), moy = c/jA, reco = enCours ? (restJ ? (x.budget - c)/restJ : x.budget - c) : x.budget/N, proj = [c]; for(let d=jA+1; d<=N; d++) proj.push(c + moy*(d-jA));
   const etroit = window.innerWidth < 600, f = etroit ? 1.7 : 1;
-  const fin = proj[proj.length-1], W = 660, H = (etroit ? 320 : 250) + (GH_EXTRA.tend||0), pl = 58*f, pr = 92*f, pt = 18*f, pb = 30*f, max = Math.max(x.budget, fin, c, 1)*1.12;
+  const fin = proj[proj.length-1], W = 660, H = (etroit ? 320 : 250) + (GH_EXTRA.tend||0), pl = 58*f, pr = 14*f, pt = 18*f, pb = 30*f, max = Math.max(x.budget, fin, c, 1)*1.25;
   const X = d => pl + (W-pl-pr)*(d-1)/Math.max(1,N-1), Y = v => pt + (H-pt-pb)*(1-v/max), yb = Y(x.budget), fs = 12*f;
   const lig = pts => pts.map((p,k)=>(k?'L':'M')+X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join(' ');
   const pR = cum.map((v,k)=>[k+1,v]), pP = proj.map((v,k)=>[jA+k,v]);
   const tous = [...pR, ...pP.slice(1)], ic = tous.findIndex(p=>p[1]>=x.budget);
   let cx = null; if(ic>=0){ const a = tous[ic-1] || tous[ic], b = tous[ic]; cx = b[1]===a[1] ? b[0] : a[0] + (b[0]-a[0])*(x.budget-a[1])/(b[1]-a[1]); }
   const court = v => new Intl.NumberFormat('fr-FR',{maximumFractionDigits:0}).format(v);
-  const grille = [0, x.budget, max/1.12].map(v=>`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="#3a3a3c" stroke-dasharray="4 6"/><text x="${pl-8}" y="${Y(v)+4*f}" font-size="${fs}" fill="#aeaeb2" text-anchor="end">${court(v)}</text>`).join('')
+  const grille = [0, x.budget, max/1.25].map(v=>`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="#3a3a3c" stroke-dasharray="4 6"/><text x="${pl-8}" y="${Y(v)+4*f}" font-size="${fs}" fill="#aeaeb2" text-anchor="end">${court(v)}</text>`).join('')
     + [1, 10, 20, N].map(d=>`<text x="${X(d)}" y="${H-8*f}" font-size="${fs}" fill="#aeaeb2" text-anchor="middle">${d}</text>`).join('');
   const hits = [...pR.map(p=>[p, `${p[0]} ${MOIS_LONG[m-1]} : ${eur2(p[1])} dépensés (cumul)`, OI.bleu]), ...(enCours ? pP.slice(1).map(p=>[p, `Projection au ${p[0]} ${MOIS_LONG[m-1]} : ${eur(p[1])}`, p[1]>x.budget ? OI.vermillon : OI.bleu]) : [])]
     .map(([p,t,co])=>`<circle class="hit" cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="${12*f}" fill="transparent" data-c="${co}" data-tip="${esc(t)}"/>`).join('');
@@ -2863,11 +2863,19 @@ function carteTendance(M){
   const svg = `<p class="gq">Au rythme actuel, le budget du mois sera-t-il tenu ?</p><svg data-zoom="tend" class="gsvg tendance" viewBox="0 0 ${W} ${H}" data-y0="${pt}" data-y1="${H-pb}" role="img" aria-label="Cumul des dépenses ${esc(x.p.nom)} : ${eur(c)} sur ${eur(x.budget)}">
     <rect x="${pl}" y="${pt}" width="${W-pl-pr}" height="${H-pt-pb}" fill="#141416"/>${grille}
     <line x1="${pl}" x2="${W-pr}" y1="${Y(0)}" y2="${Y(0)}" stroke="#8e8e93"/>
-    <line x1="${pl}" x2="${W-pr}" y1="${yb}" y2="${yb}" stroke="#f5f5f7" stroke-width="2" stroke-dasharray="6 5"/><text x="${W-pr+6}" y="${yb+4*f}" font-size="${11*f}" fill="#f5f5f7">Budget</text>
+    <line x1="${pl}" x2="${W-pr}" y1="${yb}" y2="${yb}" stroke="#f5f5f7" stroke-width="2" stroke-dasharray="6 5"/>
     <path d="${lig(pR)}" fill="none" stroke="${OI.bleu}" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
-    ${enCours && pP.length>1 ? `<path d="${lig(pP)}" fill="none" stroke="${depasse ? OI.vermillon : OI.bleu}" stroke-width="2.5" stroke-dasharray="7 6"/><text x="${W-pr+6}" y="${Y(fin)+4*f}" font-size="${11*f}" fill="${depasse ? '#ff8a65' : OI.bleu}">Projection</text>` : ''}
+    ${enCours && pP.length>1 ? `<path d="${lig(pP)}" fill="none" stroke="${depasse ? OI.vermillon : OI.bleu}" stroke-width="2.5" stroke-dasharray="7 6"/>` : ''}
+    ${(()=>{ // Libellés dans le graphique, à droite : budget au-dessus de sa ligne, projection sous la fin de sa courbe
+      const xr = W-pr-6, fl = 11*f, lh = 13*f, yP = enCours && pP.length>1 ? Y(fin) - 8*f - lh : null;
+      const fond = (x0, y0, n, w) => `<rect x="${x0.toFixed(1)}" y="${(y0 - fl).toFixed(1)}" width="${w.toFixed(1)}" height="${(n*lh + 4*f).toFixed(1)}" fill="#141416" opacity=".85" pointer-events="none"/>`;
+      const yBl = etroit ? yb + 6*f + fl : yb - 6*f;   // téléphone : sous la ligne, pour laisser la place au « Reste à dépenser »
+      let t = fond(pl + 2*f, yBl, 1, 140*f) + `<text x="${pl + 6*f}" y="${yBl.toFixed(1)}" font-size="${fl}" fill="#f5f5f7" pointer-events="none">Budget à ne pas dépasser</text>`;
+      if(yP!==null) t += fond(xr - 160*f, yP, 2, 164*f) + `<text x="${xr}" y="${yP.toFixed(1)}" font-size="${fl}" fill="${depasse ? '#ff8a65' : OI.bleu}" text-anchor="end" pointer-events="none"><tspan x="${xr}">Projection au rythme actuel</tspan><tspan x="${xr}" dy="${lh}" font-weight="700">estimée à ${eur(fin)}</tspan></text>`;
+      return t; })()}
     ${enCours ? `<line x1="${X(jA)}" x2="${X(jA)}" y1="${pt}" y2="${H-pb}" stroke="#aeaeb2" stroke-dasharray="3 4"/><text x="${X(jA)}" y="${pt-4}" font-size="${11*f}" fill="#aeaeb2" text-anchor="middle">Aujourd'hui</text>` : ''}
-    ${cx!==null ? `<g transform="translate(${X(cx).toFixed(1)} ${yb})"><path d="M0 -15 L14 9 H-14 Z" fill="${OI.jaune}"/><rect x="-1.8" y="-7" width="3.6" height="9" rx="1.5" fill="#1c1c1e"/><circle cx="0" cy="5.5" r="2" fill="#1c1c1e"/><title>Budget dépassé${cx>jA?' (projection)':''} vers le ${Math.ceil(cx)}</title></g>` : ''}
+    ${cx!==null ? `<g transform="translate(${X(cx).toFixed(1)} ${yb})"><path d="M0 -15 L14 9 H-14 Z" fill="${OI.jaune}"/><rect x="-1.8" y="-7" width="3.6" height="9" rx="1.5" fill="#1c1c1e"/><circle cx="0" cy="5.5" r="2" fill="#1c1c1e"/><title>Budget dépassé${cx>jA?' (projection)':''} vers le ${Math.ceil(cx)}</title></g>${(()=>{ const xd = Math.max(pl + 70*f, Math.min(W - pr - 70*f, X(cx))), proche = enCours && Math.abs(Y(fin) - yb) < 44*f && xd > W - pr - 240*f, y1 = proche ? yb + 26*f : yb - 34*f;
+      return `<rect x="${(xd - 66*f).toFixed(1)}" y="${(y1 - 12*f).toFixed(1)}" width="${132*f}" height="${31*f}" rx="${4*f}" fill="#2c2c2e" pointer-events="none"/><text x="${xd.toFixed(1)}" y="${y1.toFixed(1)}" font-size="${11*f}" fill="#ffd60a" text-anchor="middle" pointer-events="none"><tspan x="${xd.toFixed(1)}">${cx>jA ? 'Dépassement prévu' : 'Budget dépassé'}</tspan><tspan x="${xd.toFixed(1)}" dy="${13*f}" font-weight="700">le ${Math.ceil(cx)} du mois</tspan></text>`; })()}` : ''}
     ${(()=>{ const r = x.prevuMois - x.depense, t = (r<0 ? 'Dépassement : ' : 'Reste à dépenser : ') + eur(Math.abs(r)), cxm = pl + (W-pl-pr)/2, cym = pt + (H-pt-pb)*0.32, lw = t.length*7.2*f + 24*f;
       return `<rect x="${(cxm-lw/2).toFixed(1)}" y="${(cym-14*f).toFixed(1)}" width="${lw.toFixed(1)}" height="${22*f}" fill="#2c2c2e" pointer-events="none"/><text x="${cxm.toFixed(1)}" y="${(cym+1*f).toFixed(1)}" font-size="${13*f}" fill="${r<0?'#ff8a65':'#e5e5ea'}" text-anchor="middle" pointer-events="none">${r<0?'Dépassement':'Reste à dépenser'} : <tspan font-weight="700">${eur(Math.abs(r))}</tspan></text>`; })()}
     ${hits}</svg>
