@@ -1507,6 +1507,8 @@ html body .cbRep [data-cbd]{cursor:pointer}html body .cbRep b[data-cbd]:hover{te
 html body .cbDet{display:grid !important;grid-template-columns:repeat(var(--nc,2),minmax(0,1fr));gap:0 16px}
 html body .cbDet .cbCol+.cbCol{border-left:1px solid var(--line);padding-left:14px}html body .cbDet h3{display:flex;align-items:center;gap:6px;margin:0 0 6px}html body .cbDet h3 b{margin-left:auto}
 @media (max-width:699px){html body .overview .pies>.cbBal{display:none}html body .cbCard{display:block;order:2}html body .cbDet{grid-template-columns:1fr}html body .cbDet .cbCol+.cbCol{border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:10px;margin-top:10px}}
+html body .overview .pies>.cbBal{border-top:1px solid #2c2c2e;border-bottom:1px solid #2c2c2e;padding:6px 0 8px;margin:4px 0 6px !important}
+html body .cbBal .cbH h3{font-size:13px !important;font-weight:700 !important;margin:0 !important}
 </style>
 </head>
 <body>
@@ -1584,7 +1586,7 @@ const MOIS = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const iso = (y,m,d) => new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION = '3.55';
+const VERSION = '3.56';
 // L'application se modifie uniquement sur PC ; iPhone, iPad et Android : consultation seule (aucune modification possible)
 const LECTURE_SEULE = (()=>{ const ua = navigator.userAgent || ''; return /iPhone|iPod|iPad|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
 document.body.classList.toggle('lecture', LECTURE_SEULE);
